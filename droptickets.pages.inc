@@ -204,14 +204,14 @@ function _droptickets_assignee_field(DropTicket $ticket) {
  * Returns inline priority select for editors, or static label for viewers.
  */
 function _droptickets_priority_field(DropTicket $ticket) {
-  $priority_labels = drop_base_priority_labels();
+  $priority_labels = drop_suite_priority_labels();
 
   if (!droptickets_ticket_access('update', $ticket)) {
     $label = isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '—';
     return check_plain($label);
   }
 
-  $select = '<select class="droptickets-priority-select drop-priority-' . check_plain(drop_base_priority_class($ticket->priority)) . '"'
+  $select = '<select class="droptickets-priority-select drop-priority-' . check_plain(drop_suite_priority_class($ticket->priority)) . '"'
     . ' data-endpoint="' . url('drop/tickets/' . $ticket->tid . '/inline-priority') . '"'
     . ' data-token="' . backdrop_get_token('droptickets_inline_priority') . '"'
     . ' data-current="' . (int) $ticket->priority . '">';
@@ -558,7 +558,7 @@ function droptickets_list_page() {
 
   $type_options     = droptickets_type_options();
   $status_options   = droptickets_all_status_options();
-  $priority_labels  = drop_base_priority_labels();
+  $priority_labels  = drop_suite_priority_labels();
 
   // Load current flags for quick lookup.
   // Bulk-load the flag map: tid → list of type_tids. Old code loaded just a
@@ -618,7 +618,7 @@ function droptickets_list_page() {
     if (!$project) {
       $proj_name = t('—');
     }
-    elseif (module_exists('dropcrm') && drop_base_project_access('view', $project)) {
+    elseif (module_exists('dropcrm') && drop_suite_project_access('view', $project)) {
       $proj_name = l($project->name, 'drop/projects/' . $project->pid);
     }
     else {
@@ -627,7 +627,7 @@ function droptickets_list_page() {
     $assignee  = droptickets_assignee_label($ticket, $accounts);
     $type_label   = isset($type_options[$ticket->type]) ? $type_options[$ticket->type] : $ticket->type;
     $status_label = isset($status_options[$ticket->status]) ? $status_options[$ticket->status] : $ticket->status;
-    $priority_class = 'drop-priority-' . drop_base_priority_class($ticket->priority);
+    $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
 
     // Flags column: render the chip row (term-driven color + optional icon).
     // For users with the flag permission, the cell is wrapped in a link to
@@ -638,7 +638,7 @@ function droptickets_list_page() {
       : '';
     $flag_cell = $flag_chips;
 
-    $priority_dot = '<span class="droptickets-priority-dot drop-priority-' . check_plain(drop_base_priority_class($ticket->priority)) . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
+    $priority_dot = '<span class="droptickets-priority-dot drop-priority-' . check_plain(drop_suite_priority_class($ticket->priority)) . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
 
     $parent_indicator = '';
     if (!empty($ticket->parent_tid) && isset($list_parent_titles[$ticket->parent_tid])) {
@@ -748,7 +748,7 @@ function droptickets_member_page($account) {
   );
 
   $status_options   = droptickets_all_status_options();
-  $priority_labels  = drop_base_priority_labels();
+  $priority_labels  = drop_suite_priority_labels();
   $show_list_tags   = droptickets_show_list_tags_get($user->uid);
 
   // Fetch assigned tickets (active statuses only).
@@ -779,7 +779,7 @@ function droptickets_member_page($account) {
       $label   = droptickets_ticket_label($ticket, $project);
       $proj_name      = $project ? check_plain($project->name) : '—';
       $status_label   = isset($status_options[$ticket->status]) ? $status_options[$ticket->status] : $ticket->status;
-      $priority_class = 'drop-priority-' . drop_base_priority_class($ticket->priority);
+      $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
       $priority_dot   = '<span class="droptickets-priority-dot ' . $priority_class . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
       $member_tag_terms = isset($member_tags_map[$ticket->tid]) ? $member_tags_map[$ticket->tid] : array();
       $title_cell_html  = l($ticket->title, 'drop/tickets/' . $ticket->tid)
@@ -870,7 +870,7 @@ function droptickets_kanban_page() {
     $js_settings['modalAssignees']      = $assignee_list;
     $js_settings['modalProjects']       = $project_list;
     $js_settings['modalTypes']          = droptickets_type_options();
-    $js_settings['modalPriorities']     = drop_base_priority_labels();
+    $js_settings['modalPriorities']     = drop_suite_priority_labels();
     $js_settings['modalQuickAddUrl']    = url('drop/tickets/kanban/quick-add');
     $js_settings['tokenAssignee']       = backdrop_get_token('droptickets_inline_assignee');
     $js_settings['tokenPriority']       = backdrop_get_token('droptickets_inline_priority');
@@ -1162,7 +1162,7 @@ function droptickets_kanban_page() {
         $project    = isset($projects[$ticket->pid]) ? $projects[$ticket->pid] : NULL;
         $label      = droptickets_ticket_label($ticket, $project);
         $type_label = isset($type_options[$ticket->type]) ? $type_options[$ticket->type] : $ticket->type;
-        $priority_class = 'drop-priority-' . drop_base_priority_class($ticket->priority);
+        $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
         $is_flagged = isset($flagged_tids[$ticket->tid]);
 
         if ($ticket->assignee_mode === 'user' && !empty($ticket->assignee_uid) && isset($accounts[$ticket->assignee_uid])) {
@@ -1365,7 +1365,7 @@ function droptickets_inline_set_priority(DropTicket $ticket) {
     exit();
   }
 
-  $valid = array_keys(drop_base_priority_labels());
+  $valid = array_keys(drop_suite_priority_labels());
   if (!in_array($priority, $valid)) {
     print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid priority.'));
     exit();
@@ -1795,7 +1795,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
 
   $status_options  = droptickets_all_status_options();
   $type_options    = droptickets_type_options();
-  $priority_labels = drop_base_priority_labels();
+  $priority_labels = drop_suite_priority_labels();
 
   // Owner field hidden from UI — see ticket #436 on simplo.
 
@@ -2368,7 +2368,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $main .= '</div>'; // close droptickets-view-main
 
   // Assemble output.
-  $reactions_assets = drop_base_reactions_attached();
+  $reactions_assets = drop_suite_reactions_attached();
   $output = array(
     '#attached' => array(
       'css' => array_merge(
@@ -2489,7 +2489,7 @@ function droptickets_comment_image_upload() {
 /**
  * Renders the reaction button bar for a ticket or comment.
  *
- * Delegates to drop_base_render_reactions() so the chip UI is shared across
+ * Delegates to drop_suite_render_reactions() so the chip UI is shared across
  * Drop Suite modules.
  *
  * @param int $tid
@@ -2500,7 +2500,7 @@ function droptickets_comment_image_upload() {
 function droptickets_render_reactions($tid, $tcid, array $reactions, array $accounts = array()) {
   $entity_type = $tcid > 0 ? 'comment' : 'ticket';
   $entity_id   = $tcid > 0 ? $tcid : $tid;
-  return drop_base_render_reactions($reactions, $accounts, array(
+  return drop_suite_render_reactions($reactions, $accounts, array(
     'react_url' => url('drop/tickets/react/' . $entity_type . '/' . (int) $entity_id),
     'data'      => array('tid' => (int) $tid, 'tcid' => (int) $tcid),
   ));
@@ -2614,7 +2614,7 @@ function droptickets_react_ajax($entity_type, $entity_id) {
   // Return fresh reaction counts and reactor names for tooltip updates.
   $reactions = droptickets_reactions_get($tid, $tcid);
   backdrop_json_output(array(
-    'reactions' => drop_base_format_reactions_response($reactions, $user->uid),
+    'reactions' => drop_suite_format_reactions_response($reactions, $user->uid),
   ));
 }
 
@@ -3130,7 +3130,7 @@ function droptickets_recent_page() {
   $accounts = $accounts + $commenter_accounts;
 
   $status_options   = droptickets_all_status_options();
-  $priority_labels  = drop_base_priority_labels();
+  $priority_labels  = drop_suite_priority_labels();
   // Bulk-load flag map for chip rendering.
   $recent_flag_rows = db_query('SELECT tid, type_tid FROM {drop_ticket_flag} ORDER BY created ASC')->fetchAll();
   $recent_flags_map = array();
@@ -3151,14 +3151,14 @@ function droptickets_recent_page() {
 
     $proj_name = '—';
     if ($project) {
-      $proj_name = module_exists('dropcrm') && drop_base_project_access('view', $project)
+      $proj_name = module_exists('dropcrm') && drop_suite_project_access('view', $project)
         ? l($project->name, 'drop/projects/' . $project->pid)
         : check_plain($project->name);
     }
 
     $assignee = droptickets_assignee_label($ticket, $accounts);
     $status_label = isset($status_options[$row->status]) ? $status_options[$row->status] : $row->status;
-    $priority_class = 'drop-priority-' . drop_base_priority_class($ticket->priority);
+    $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
     $priority_dot = '<span class="droptickets-priority-dot ' . $priority_class . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
     $flag_icon = isset($recent_flags_map[$row->tid])
       ? droptickets_ticket_flags_render($recent_flags_map[$row->tid], 'compact')
@@ -3373,7 +3373,7 @@ function droptickets_flagged_page() {
 
   $type_options    = droptickets_type_options();
   $status_options  = droptickets_all_status_options();
-  $priority_labels = drop_base_priority_labels();
+  $priority_labels = drop_suite_priority_labels();
 
   // Bulk-load drop_tags terms for the untagged indicator + chip strip.
   $flagged_tags_map = _droptickets_bulk_tags_map($tids_in_order);
@@ -3388,7 +3388,7 @@ function droptickets_flagged_page() {
     $assignee  = droptickets_assignee_label($ticket, $accounts);
     $type_label     = isset($type_options[$ticket->type]) ? $type_options[$ticket->type] : $ticket->type;
     $status_label   = isset($status_options[$ticket->status]) ? $status_options[$ticket->status] : $ticket->status;
-    $priority_class = 'drop-priority-' . drop_base_priority_class($ticket->priority);
+    $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
     $priority_dot   = '<span class="droptickets-priority-dot ' . $priority_class . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
 
     // Render all flag chips for this ticket (not just the filter type) so
@@ -4013,7 +4013,7 @@ function droptickets_review_page() {
       'class' => array(
         'droptickets-review-row',
         $is_reviewed ? 'droptickets-review-row--done' : '',
-        drop_base_priority_class($t->priority) ? 'drop-priority-' . drop_base_priority_class($t->priority) : '',
+        drop_suite_priority_class($t->priority) ? 'drop-priority-' . drop_suite_priority_class($t->priority) : '',
       ),
       'data-tid' => (int) $t->tid,
     );

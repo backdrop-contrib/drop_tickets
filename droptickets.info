@@ -4,6 +4,6 @@ package = Drop Suite Lab
 version = 1.x-1.0.0
 backdrop = 1.x
 
-dependencies[] = drop_base
+dependencies[] = drop_suite
 dependencies[] = entity_plus
 dependencies[] = colorfield

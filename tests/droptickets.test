@@ -1410,7 +1410,7 @@ class DropTicketsActivityLogTest extends DropTicketsTestBase {
   }
 
   public function setUp() {
-    parent::setUp('drop_base', 'dropcrm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'dropcrm', 'entity_plus', 'droptickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
       'administer droptickets',
@@ -1550,7 +1550,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
   }
 
   public function setUp() {
-    parent::setUp('drop_base', 'dropcrm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'dropcrm', 'entity_plus', 'droptickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
       'administer droptickets',
@@ -2011,7 +2011,7 @@ class DropTicketsInlinePriorityTest extends DropTicketsTestBase {
    * Priority labels cover all five levels (0–4).
    */
   public function testPriorityLabelsComplete() {
-    $labels = drop_base_priority_labels();
+    $labels = drop_suite_priority_labels();
     for ($i = 0; $i <= 4; $i++) {
       $this->assertTrue(isset($labels[$i]), format_string('Priority label exists for level @level.', array('@level' => $i)));
     }
@@ -2262,7 +2262,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
 
     $file = entity_create('file', array(
       'uri'      => $uri,
-      'filename' => backdrop_basename($uri),
+      'filename' => backdrop_suitename($uri),
       'filemime' => 'text/plain',
       'filesize' => strlen($content),
       'uid'      => $this->adminUser->uid,
@@ -2372,7 +2372,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
     $uri = file_unmanaged_save_data($content, 'private://unrelated.txt', FILE_EXISTS_RENAME);
     $file = entity_create('file', array(
       'uri'      => $uri,
-      'filename' => backdrop_basename($uri),
+      'filename' => backdrop_suitename($uri),
       'filemime' => 'text/plain',
       'filesize' => strlen($content),
       'uid'      => $this->adminUser->uid,

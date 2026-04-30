@@ -1,7 +1,7 @@
 /**
  * @file
  * DropTickets — datepicker, body toggle, inline status, activity log.
- * Emoji reactions are handled by the shared drop_base.reactions.js behavior.
+ * Emoji reactions are handled by the shared drop_suite.reactions.js behavior.
  */
 
 (function ($) {

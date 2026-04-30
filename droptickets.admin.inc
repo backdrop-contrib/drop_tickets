@@ -163,7 +163,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   $form['layout']['sidebar']['priority'] = array(
     '#type'          => 'select',
     '#title'         => t('Priority'),
-    '#options'       => array_reverse(drop_base_priority_labels(), TRUE),
+    '#options'       => array_reverse(drop_suite_priority_labels(), TRUE),
     '#default_value' => $is_edit ? $ticket->priority : 2,
     '#weight'        => -16,
   );

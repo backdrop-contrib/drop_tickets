@@ -489,7 +489,7 @@ function droptickets_menu() {
     'title'            => 'Projects',
     'page callback'    => 'backdrop_goto',
     'page arguments'   => array('drop/projects'),
-    'access callback'  => 'drop_base_project_view_access',
+    'access callback'  => 'drop_suite_project_view_access',
     'type'             => MENU_CALLBACK,
   );
 
@@ -1341,11 +1341,11 @@ function droptickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL) {
 /**
  * Returns the allowed reactions as code => emoji character.
  *
- * Thin forwarder around drop_base_reaction_emojis() so droptickets, dropupdates
+ * Thin forwarder around drop_suite_reaction_emojis() so droptickets, dropupdates
  * and any other Drop Suite consumer share a single palette.
  */
 function droptickets_reaction_emojis() {
-  return drop_base_reaction_emojis();
+  return drop_suite_reaction_emojis();
 }
 
 /**
@@ -1417,7 +1417,7 @@ function _droptickets_review_access() {
  *   Flat array of integer ticket IDs.
  */
 function droptickets_review_get($uid) {
-  return drop_base_review_get('tickets', $uid);
+  return drop_suite_review_get('tickets', $uid);
 }
 
 /**
@@ -1430,7 +1430,7 @@ function droptickets_review_get($uid) {
  *   TRUE if the ticket is now reviewed, FALSE if it was unmarked.
  */
 function droptickets_review_toggle_state($uid, $tid) {
-  return drop_base_review_toggle('tickets', $uid, $tid);
+  return drop_suite_review_toggle('tickets', $uid, $tid);
 }
 
 /**
@@ -1439,7 +1439,7 @@ function droptickets_review_toggle_state($uid, $tid) {
  * @param int $uid
  */
 function droptickets_review_clear_all($uid) {
-  drop_base_review_clear('tickets', $uid);
+  drop_suite_review_clear('tickets', $uid);
 }
 
 /**
@@ -2109,7 +2109,7 @@ function droptickets_entity_update($entity, $type) {
     }
   }
   if ($priority_changed) {
-    $priority_labels = drop_base_priority_labels();
+    $priority_labels = drop_suite_priority_labels();
     $old_label = isset($priority_labels[$original->priority]) ? $priority_labels[$original->priority] : $original->priority;
     $new_label = isset($priority_labels[$entity->priority])   ? $priority_labels[$entity->priority]   : $entity->priority;
     droptickets_event_write($entity->tid, $user->uid, t('changed priority from @old to @new', array('@old' => $old_label, '@new' => $new_label)));
@@ -2182,7 +2182,7 @@ function droptickets_schema_alter(&$schema) {
  *
  * Adds prefix field to the DropCRM project form.
  */
-function droptickets_form_drop_base_project_form_alter(&$form, &$form_state) {
+function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
   $project = isset($form_state['build_info']['args'][0]) ? $form_state['build_info']['args'][0] : NULL;
 
   $default_prefix = '';
@@ -2207,7 +2207,7 @@ function droptickets_form_drop_base_project_form_alter(&$form, &$form_state) {
   $form['#validate'][] = 'droptickets_project_prefix_validate';
 
   if (empty($form['#submit'])) {
-    $form['#submit'] = array('drop_base_project_form_submit');
+    $form['#submit'] = array('drop_suite_project_form_submit');
   }
   array_unshift($form['#submit'], 'droptickets_project_form_pre_submit');
 }

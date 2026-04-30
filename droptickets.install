@@ -831,7 +831,7 @@ function droptickets_install() {
     }
   }
 
-  drop_base_grant_admin_permissions('droptickets');
+  drop_suite_grant_admin_permissions('droptickets');
 
   // Align the mentions module's input syntax with how droptickets inserts
   // @mentions. See _droptickets_ensure_mentions_plain_syntax() for why.
