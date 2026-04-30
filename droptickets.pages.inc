@@ -618,7 +618,7 @@ function droptickets_list_page() {
     if (!$project) {
       $proj_name = t('—');
     }
-    elseif (module_exists('dropcrm') && drop_suite_project_access('view', $project)) {
+    elseif (module_exists('drop_crm') && drop_suite_project_access('view', $project)) {
       $proj_name = l($project->name, 'drop/projects/' . $project->pid);
     }
     else {
@@ -3151,7 +3151,7 @@ function droptickets_recent_page() {
 
     $proj_name = '—';
     if ($project) {
-      $proj_name = module_exists('dropcrm') && drop_suite_project_access('view', $project)
+      $proj_name = module_exists('drop_crm') && drop_suite_project_access('view', $project)
         ? l($project->name, 'drop/projects/' . $project->pid)
         : check_plain($project->name);
     }

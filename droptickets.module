@@ -2180,7 +2180,7 @@ function droptickets_schema_alter(&$schema) {
 /**
  * Implements hook_form_FORM_ID_alter().
  *
- * Adds prefix field to the DropCRM project form.
+ * Adds prefix field to the Drop CRM project form.
  */
 function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
   $project = isset($form_state['build_info']['args'][0]) ? $form_state['build_info']['args'][0] : NULL;
@@ -2275,7 +2275,7 @@ function droptickets_drop_project_presave($project) {
 // ---------------------------------------------------------------------------
 
 // Note: project list header/row alters are no longer needed — the Prefix
-// column is rendered directly in dropcrm_project_list() which now owns
+// column is rendered directly in drop_crm_project_list() which now owns
 // the project admin UI.
 
 // ---------------------------------------------------------------------------
@@ -2817,12 +2817,12 @@ function droptickets_assignee_options() {
 }
 
 /**
- * Implements hook_dropcrm_contact_view_alter().
+ * Implements hook_drop_crm_contact_view_alter().
  *
  * Adds a Tickets section to the CRM contact view page, showing open tickets
  * on projects linked to this contact.
  */
-function droptickets_dropcrm_contact_view_alter(&$output, $contact) {
+function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
   if (!module_exists('droptime_crm')) {
     return;
   }
@@ -2865,11 +2865,11 @@ function droptickets_dropcrm_contact_view_alter(&$output, $contact) {
 
   $output['tickets'] = array(
     '#weight'   => 30,
-    '#prefix'   => dropcrm_accordion_prefix(
+    '#prefix'   => drop_crm_accordion_prefix(
       t('Open Tickets'),
       l(t('+ Add ticket'), 'drop/tickets/add', array('attributes' => array('class' => array('drop-section-add'))))
     ),
-    '#suffix'   => dropcrm_accordion_suffix(),
+    '#suffix'   => drop_crm_accordion_suffix(),
     '#attached' => array(
       'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
     ),

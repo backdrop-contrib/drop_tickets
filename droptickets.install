@@ -534,7 +534,7 @@ function _droptickets_ensure_tags_field() {
     taxonomy_vocabulary_save($vocab);
   }
 
-  // Base field (shared with droptasks, dropcrm, etc.).
+  // Base field (shared with droptasks, drop_crm, etc.).
   if (!field_info_field('field_drop_tags')) {
     field_create_field(array(
       'field_name'  => 'field_drop_tags',
@@ -762,7 +762,7 @@ function _droptickets_ensure_flag_types_vocabulary() {
  * Team Member role.
  */
 function droptickets_install() {
-  // Add prefix column to drop_project (may already exist if dropcrm installed).
+  // Add prefix column to drop_project (may already exist if drop_crm installed).
   if (!db_field_exists('drop_project', 'prefix')) {
     db_add_field('drop_project', 'prefix', array(
       'description' => 'Short prefix for ticket numbers, e.g. TRIP for TRIP-42.',

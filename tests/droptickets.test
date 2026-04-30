@@ -1410,7 +1410,7 @@ class DropTicketsActivityLogTest extends DropTicketsTestBase {
   }
 
   public function setUp() {
-    parent::setUp('drop_suite', 'dropcrm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'droptickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
       'administer droptickets',
@@ -1550,7 +1550,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
   }
 
   public function setUp() {
-    parent::setUp('drop_suite', 'dropcrm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'droptickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
       'administer droptickets',

@@ -56,7 +56,7 @@ Context-preserving navigation — when viewing tickets from a report page,
 ## Dependencies
 
 - drop_suite
-- dropcrm (for `drop_project` entity)
+- drop_crm (for `drop_project` entity)
 - entity_plus
 
 ## Permissions
