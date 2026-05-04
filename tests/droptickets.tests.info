@@ -81,3 +81,9 @@ name = DropTickets Recent filter round-trip
 description = The Recent report filter form submits to a URL that resolves (not 404).
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsStaleFilterRoundTripTest]
+name = DropTickets Stale filter round-trip
+description = The Stale report filter form submits to a URL that resolves (not 404).
+group = DropTickets
+file = droptickets.test

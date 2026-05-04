@@ -3536,19 +3536,19 @@ function droptickets_stale_report_page() {
   $stale_mode_active = $project_mode && !empty($project_mode['report']) && $project_mode['report'] === 'stale';
 
   if (isset($_GET['enter_mode'])) {
-    droptickets_project_mode_set($user->uid, 'stale', t('Stale'), 'drop/tickets/stale', array(
+    droptickets_project_mode_set($user->uid, 'stale', t('Stale'), 'drop/tickets/reports/stale', array(
       'pid'      => $pid_filter ?: NULL,
       'assignee' => $assignee_filter ?: NULL,
       'status'   => $status_filter ?: NULL,
     ));
     $rq = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
-    backdrop_goto('drop/tickets/stale', array('query' => $rq));
+    backdrop_goto('drop/tickets/reports/stale', array('query' => $rq));
     return;
   }
   if (isset($_GET['exit_mode'])) {
     droptickets_project_mode_clear($user->uid);
     $rq = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
-    backdrop_goto('drop/tickets/stale', array('query' => $rq));
+    backdrop_goto('drop/tickets/reports/stale', array('query' => $rq));
     return;
   }
   if ($stale_mode_active && !isset($_GET['pid']) && !isset($_GET['assignee']) && !isset($_GET['status'])) {
@@ -3558,7 +3558,7 @@ function droptickets_stale_report_page() {
     $status_filter   = !empty($f['status'])   ? (string) $f['status']   : '';
   }
   elseif ($stale_mode_active && (isset($_GET['pid']) || isset($_GET['assignee']) || isset($_GET['status']))) {
-    droptickets_project_mode_set($user->uid, 'stale', t('Stale'), 'drop/tickets/stale', array(
+    droptickets_project_mode_set($user->uid, 'stale', t('Stale'), 'drop/tickets/reports/stale', array(
       'pid'      => $pid_filter ?: NULL,
       'assignee' => $assignee_filter ?: NULL,
       'status'   => $status_filter ?: NULL,
@@ -3602,18 +3602,18 @@ function droptickets_stale_report_page() {
   // Mode button.
   $stale_mode_query = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
   if ($stale_mode_active) {
-    $exit_url  = url('drop/tickets/stale', array('query' => array('exit_mode' => 1) + $stale_mode_query));
+    $exit_url  = url('drop/tickets/reports/stale', array('query' => array('exit_mode' => 1) + $stale_mode_query));
     $mode_btn  = '<a href="' . $exit_url . '" class="droptickets-project-mode-btn droptickets-project-mode-btn--active" title="' . t('Project Mode is active. Current filters are frozen. Click to exit.') . '">'
       . icon('x-circle', array('attributes' => array('width' => 14, 'height' => 14))) . ' ' . t('Exit Project Mode') . '</a>';
   }
   else {
-    $enter_url = url('drop/tickets/stale', array('query' => array('enter_mode' => 1) + $stale_mode_query));
+    $enter_url = url('drop/tickets/reports/stale', array('query' => array('enter_mode' => 1) + $stale_mode_query));
     $mode_btn  = '<a href="' . $enter_url . '" class="droptickets-project-mode-btn" title="' . t('Enter Project Mode to freeze the current filters. A persistent back link will appear on each ticket, making it easy to work through this list.') . '">'
       . icon('play-circle', array('attributes' => array('width' => 14, 'height' => 14))) . ' ' . t('Enter Project Mode') . '</a>';
   }
 
   // Filter form.
-  $filter_form = '<form method="get" action="' . url('drop/tickets/stale') . '" class="droptickets-filter-form">'
+  $filter_form = '<form method="get" action="' . url('drop/tickets/reports/stale') . '" class="droptickets-filter-form">'
     . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()">' . _droptickets_status_select_html($status_filter) . '</select>'
     . '<select name="pid" class="droptickets-filter-select" onchange="this.form.submit()">' . $proj_opts_html . '</select>'
     . '<select name="assignee" class="droptickets-filter-select" onchange="this.form.submit()">' . $assignee_opts_html . '</select>'

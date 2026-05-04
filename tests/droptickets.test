@@ -2200,6 +2200,59 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
   }
 }
 
+/**
+ * Tests the Stale report's filter form submits to a URL that resolves.
+ *
+ * Same class of bug as the Recent fix above: the Stale report is served
+ * at drop/tickets/reports/stale, but its filter form had hard-coded
+ * action="drop/tickets/stale" (the old renamed path) along with several
+ * other internal references (Project Mode enter/exit URLs, post-mode
+ * backdrop_goto redirects). Selecting any filter on the Stale page 404'd.
+ *
+ * Mirrors DropTicketsRecentFilterRoundTripTest — extracts whatever URL
+ * the form claims to submit to and verifies it resolves, so it survives
+ * future path renames.
+ *
+ * tid 616.
+ */
+class DropTicketsStaleFilterRoundTripTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Stale filter round-trip',
+      'description' => 'The Stale report filter form submits to a URL that resolves (not 404).',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+  }
+
+  public function testStaleFilterSubmissionResolves() {
+    $this->backdropLogin($this->adminUser);
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Round-trip stale ticket'));
+
+    $this->backdropGet('drop/tickets/reports/stale');
+    $this->assertResponse(200);
+
+    $forms = $this->xpath('//form[contains(@class, "droptickets-filter-form")]');
+    $this->assertTrue(!empty($forms), 'Stale report renders a filter form.');
+    $action_url = (string) $forms[0]['action'];
+    $this->assertTrue(!empty($action_url), 'Filter form has an action attribute.');
+
+    // Simulate the form's GET submission with a project selected.
+    $path = ltrim((string) parse_url($action_url, PHP_URL_PATH), '/');
+    $this->backdropGet($path, array('query' => array('pid' => $project->pid)));
+    $this->assertResponse(200, 'Filter form action URL resolves (not 404) when a filter is submitted.');
+  }
+}
+
 // ---------------------------------------------------------------------------
 // File download access
 //
