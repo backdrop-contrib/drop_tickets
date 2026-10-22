@@ -109,10 +109,12 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     ->execute()
     ->fetchAll();
 
-  // Build a map of cid => sorted client name.
+  // Build a map of cid => sorted client name. Projects can carry a cid
+  // without Drop CRM enabled (e.g. data copied from a CRM site), so only
+  // look names up when the crm_contact table exists.
   $cids = array_filter(array_unique(array_map(function($r) { return $r->cid; }, $project_rows)));
   $client_names = array();
-  if ($cids) {
+  if ($cids && module_exists('drop_crm')) {
     $client_names = db_select('crm_contact', 'c')
       ->fields('c', array('cid', 'name'))
       ->condition('c.cid', $cids, 'IN')
