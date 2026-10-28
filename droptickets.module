@@ -2178,6 +2178,23 @@ function droptickets_schema_alter(&$schema) {
 // ---------------------------------------------------------------------------
 
 /**
+ * Implements hook_field_extra_fields_alter().
+ *
+ * Registers the Ticket prefix form element on the project bundle so it can
+ * be reordered via Manage Fields alongside drop_suite's own elements.
+ */
+function droptickets_field_extra_fields_alter(&$extra) {
+  if (!isset($extra['drop_project']['drop_project']['form'])) {
+    return;
+  }
+  $extra['drop_project']['drop_project']['form']['prefix'] = array(
+    'label'       => t('Ticket prefix'),
+    'description' => t('Short identifier for ticket numbers.'),
+    'weight'      => -15,
+  );
+}
+
+/**
  * Implements hook_form_FORM_ID_alter().
  *
  * Adds prefix field to the Drop CRM project form.
@@ -2200,7 +2217,7 @@ function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
     '#size'          => 8,
     '#maxlength'     => 10,
     '#description'   => t('Short uppercase identifier for ticket numbers, e.g. <em>TRIP</em> → TRIP-1, TRIP-2. Leave blank to auto-generate.'),
-    '#weight'        => 6,
+    '#weight'        => -15,
     '#attributes'    => array('style' => 'text-transform:uppercase;'),
   );
 
