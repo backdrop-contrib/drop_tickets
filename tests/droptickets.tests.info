@@ -87,3 +87,15 @@ name = DropTickets Stale filter round-trip
 description = The Stale report filter form submits to a URL that resolves (not 404).
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsTriageFlagTest]
+name = DropTickets triage (New) flag
+description = New tickets with no project or in the triage project get the New flag; moving them to a real project removes it.
+group = DropTickets
+file = droptickets.test
+
+[DropTicketsFlagCountTest]
+name = DropTickets flag counts
+description = Flag counts count existing tickets once each, and deleting a ticket removes its flags.
+group = DropTickets
+file = droptickets.test

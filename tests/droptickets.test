@@ -2443,3 +2443,193 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Triage ("New") flag and flag counts
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests the automatic "New" flag on tickets that need triage.
+ */
+class DropTicketsTriageFlagTest extends DropTicketsTestBase {
+
+  /** @var DropProject The triage (holding) project. */
+  protected $triageProject;
+
+  /** @var DropProject An ordinary project. */
+  protected $realProject;
+
+  /** @var int The New flag type term ID. */
+  protected $newFlag;
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->triageProject = $this->createTestProject('Unassigned');
+    $this->realProject   = $this->createTestProject('Client work');
+    config_set('droptickets.settings', 'triage_pid', (int) $this->triageProject->pid);
+    $this->newFlag = droptickets_new_flag_tid();
+  }
+
+  /**
+   * Returns TRUE if the ticket currently carries the New flag.
+   */
+  protected function hasNewFlag($ticket) {
+    return in_array($this->newFlag, droptickets_ticket_flags_load($ticket->tid));
+  }
+
+  /**
+   * Saves a change to a ticket the way the edit form does.
+   */
+  protected function updateTicket($ticket, array $values) {
+    $ticket = entity_load_unchanged('drop_ticket', $ticket->tid);
+    foreach ($values as $key => $value) {
+      $ticket->$key = $value;
+    }
+    $ticket->save();
+    return $ticket;
+  }
+
+  /**
+   * The install seeds a New flag type and selects it.
+   */
+  public function testInstallSeedsNewFlag() {
+    $this->assertTrue($this->newFlag > 0, 'A New flag type is selected after install.');
+    $types = droptickets_flag_types_load();
+    $this->assertEqual($types[$this->newFlag]->name, 'New', 'The selected flag type is called New.');
+  }
+
+  /**
+   * New tickets in the triage project or with no project get the flag.
+   */
+  public function testNewTicketsNeedingTriageAreFlagged() {
+    $in_triage = $this->createTestTicket($this->triageProject);
+    $this->assertTrue($this->hasNewFlag($in_triage), 'A new ticket in the triage project is flagged New.');
+
+    $no_project = entity_create('drop_ticket', array(
+      'pid'    => 0,
+      'title'  => 'No project',
+      'body'   => 'x',
+      'status' => 'open',
+      'type'   => 'task',
+    ));
+    $no_project->save();
+    $this->assertTrue($this->hasNewFlag($no_project), 'A new ticket with no project is flagged New.');
+
+    $assigned = $this->createTestTicket($this->triageProject, array('assignee_uid' => 1));
+    $this->assertTrue($this->hasNewFlag($assigned), 'An assigned ticket in the triage project is still flagged New.');
+  }
+
+  /**
+   * Tickets that already belong to a real project are not flagged.
+   */
+  public function testTicketsInRealProjectsAreNotFlagged() {
+    $ticket = $this->createTestTicket($this->realProject);
+    $this->assertFalse($this->hasNewFlag($ticket), 'A new unassigned ticket in a real project is not flagged.');
+
+    $imported = $this->createTestTicket($this->triageProject, array('import_id' => 'JIRA-1'));
+    $this->assertFalse($this->hasNewFlag($imported), 'An imported ticket is not flagged, even in the triage project.');
+  }
+
+  /**
+   * The flag comes off when the ticket moves to a real project, not before.
+   */
+  public function testFlagRemovedWhenMovedToRealProject() {
+    $ticket = $this->createTestTicket($this->triageProject);
+
+    $ticket = $this->updateTicket($ticket, array('assignee_uid' => 1, 'suppress_notifications' => TRUE));
+    $this->assertTrue($this->hasNewFlag($ticket), 'Assigning someone does not remove the New flag.');
+
+    $ticket = $this->updateTicket($ticket, array('pid' => $this->realProject->pid));
+    $this->assertFalse($this->hasNewFlag($ticket), 'Moving the ticket to a real project removes the New flag.');
+  }
+
+  /**
+   * Choosing "None" for the flag turns the feature off.
+   */
+  public function testFeatureCanBeTurnedOff() {
+    config_set('droptickets.settings', 'new_flag_tid', 0);
+    $ticket = $this->createTestTicket($this->triageProject);
+    $this->assertEqual(droptickets_ticket_flags_load($ticket->tid), array(), 'No flag is added when the setting is None.');
+  }
+
+}
+
+/**
+ * Tests that flag counts count existing tickets, once each.
+ */
+class DropTicketsFlagCountTest extends DropTicketsTestBase {
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    // Keep the automatic New flag out of the way of these counts.
+    config_set('droptickets.settings', 'new_flag_tid', 0);
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+      'flag droptickets',
+    ));
+  }
+
+  /**
+   * Creates a second flag type and returns the two type term IDs.
+   */
+  protected function twoFlagTypes() {
+    $term = new TaxonomyTerm(array(
+      'name'       => 'Blocked',
+      'vocabulary' => 'ticket_flag_types',
+      'parent'     => array(0),
+    ));
+    taxonomy_term_save($term);
+    backdrop_static_reset('droptickets_flag_types_load');
+    return array_slice(array_keys(droptickets_flag_types_load()), 0, 2);
+  }
+
+  /**
+   * A ticket with two flags counts once, on the badge and the All pill.
+   */
+  public function testTicketWithTwoFlagsCountsOnce() {
+    list($first, $second) = $this->twoFlagTypes();
+    $project = $this->createTestProject();
+    $ticket  = $this->createTestTicket($project);
+    droptickets_ticket_flag_set($ticket->tid, $first);
+    droptickets_ticket_flag_set($ticket->tid, $second);
+
+    $this->assertEqual(droptickets_flagged_ticket_count(), 1, 'A ticket with two flags counts as one flagged ticket.');
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/flagged');
+    $this->assertResponse(200);
+    $this->assertRaw(t('All') . ' <span class="droptickets-flag-pill-count">1</span>', 'The All pill shows one ticket.');
+  }
+
+  /**
+   * Deleting a ticket removes its flags, so the count goes down.
+   */
+  public function testDeletingTicketRemovesItsFlags() {
+    list($first) = $this->twoFlagTypes();
+    $project = $this->createTestProject();
+    $keep    = $this->createTestTicket($project, array('title' => 'Keep'));
+    $remove  = $this->createTestTicket($project, array('title' => 'Remove'));
+    droptickets_ticket_flag_set($keep->tid, $first);
+    droptickets_ticket_flag_set($remove->tid, $first);
+    $this->assertEqual(droptickets_flagged_ticket_count(), 2, 'Two flagged tickets before the delete.');
+
+    $remove->delete();
+
+    $left = db_query('SELECT COUNT(*) FROM {drop_ticket_flag} WHERE tid = :tid', array(':tid' => $remove->tid))->fetchField();
+    $this->assertEqual($left, 0, 'The deleted ticket has no flags left in the database.');
+    $this->assertEqual(droptickets_flagged_ticket_count(), 1, 'The flagged count drops after the delete.');
+  }
+
+  /**
+   * Flags left behind by an earlier deleted ticket are not counted.
+   */
+  public function testOrphanFlagsAreNotCounted() {
+    list($first) = $this->twoFlagTypes();
+    db_insert('drop_ticket_flag')
+      ->fields(array('tid' => 999999, 'type_tid' => $first, 'created' => REQUEST_TIME, 'flagged_by' => 1))
+      ->execute();
+    $this->assertEqual(droptickets_flagged_ticket_count(), 0, 'A flag on a ticket that no longer exists is not counted.');
+  }
+
+}
