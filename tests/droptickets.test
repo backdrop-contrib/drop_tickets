@@ -2315,7 +2315,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
 
     $file = entity_create('file', array(
       'uri'      => $uri,
-      'filename' => backdrop_suitename($uri),
+      'filename' => backdrop_basename($uri),
       'filemime' => 'text/plain',
       'filesize' => strlen($content),
       'uid'      => $this->adminUser->uid,
@@ -2425,7 +2425,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
     $uri = file_unmanaged_save_data($content, 'private://unrelated.txt', FILE_EXISTS_RENAME);
     $file = entity_create('file', array(
       'uri'      => $uri,
-      'filename' => backdrop_suitename($uri),
+      'filename' => backdrop_basename($uri),
       'filemime' => 'text/plain',
       'filesize' => strlen($content),
       'uid'      => $this->adminUser->uid,
