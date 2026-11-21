@@ -1007,10 +1007,23 @@ function droptickets_settings_form($form, &$form_state) {
   }
   $form['defaults']['new_flag_tid'] = array(
     '#type'          => 'select',
-    '#title'         => t('Flag for unassigned new tickets'),
-    '#description'   => t('New tickets created without an assignee (including tickets from email) get this flag, so they show on the Flagged report until someone triages them. The flag comes off when the ticket is assigned to a person, The Team, or On Hold.'),
+    '#title'         => t('Flag for new tickets that need triage'),
+    '#description'   => t('New tickets with no project, or in the triage project below (including tickets from email), get this flag, so they show on the Flagged report. The flag comes off when the ticket is moved to another project.'),
     '#options'       => $new_flag_options,
     '#default_value' => (int) $config->get('new_flag_tid'),
+  );
+  $triage_project_options = array(0 => t('— None (only tickets with no project) —'))
+    + db_select('drop_project', 'p')
+      ->fields('p', array('pid', 'name'))
+      ->orderBy('p.name')
+      ->execute()
+      ->fetchAllKeyed();
+  $form['defaults']['triage_pid'] = array(
+    '#type'          => 'select',
+    '#title'         => t('Triage project'),
+    '#description'   => t('The holding project for tickets nobody has sorted yet, such as "Unassigned". Usually the default project for inbound email.'),
+    '#options'       => $triage_project_options,
+    '#default_value' => (int) $config->get('triage_pid'),
   );
 
   // --- Notifications ---

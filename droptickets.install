@@ -758,7 +758,7 @@ function _droptickets_ensure_flag_types_vocabulary() {
 /**
  * Seeds the "New" flag type and selects it for unassigned new tickets.
  *
- * Unassigned new tickets get this flag so they show on the Flagged report
+ * New tickets that need triage get this flag so they show on the Flagged report
  * until someone triages them. Idempotent: an existing "New" term is reused,
  * and a flag type a Site Architect already chose (or turned off by saving
  * "None") is left alone once the setting exists.
@@ -782,7 +782,7 @@ function _droptickets_ensure_new_flag_type() {
     $term = new TaxonomyTerm(array(
       'name'        => 'New',
       'vocabulary'  => 'ticket_flag_types',
-      'description' => 'Added automatically to new tickets with no assignee. Comes off when the ticket is assigned.',
+      'description' => 'Added automatically to new tickets with no project or in the triage project. Comes off when the ticket is moved to another project.',
       'parent'      => array(0),
     ));
     $term->field_flag_color[LANGUAGE_NONE][0]['value'] = '#0d6efd';
@@ -1952,4 +1952,20 @@ function droptickets_update_1038() {
 function droptickets_update_1039() {
   _droptickets_ensure_new_flag_type();
   return t('Added the "New" flag for unassigned new tickets.');
+}
+
+/**
+ * Flag new tickets by project instead of assignee: set the triage project.
+ *
+ * The "New" flag now marks tickets with no project or in the triage
+ * project. The triage project starts as the inbound email default project.
+ */
+function droptickets_update_1040() {
+  $config = config('droptickets.settings');
+  if ($config->get('triage_pid') === NULL) {
+    $pid = module_exists('dropbridge') ? (int) config_get('dropbridge.inbound', 'default_pid') : 0;
+    $config->set('triage_pid', $pid);
+    $config->save();
+    return t('Triage project set to project @pid. Check it on the ticket settings page.', array('@pid' => $pid));
+  }
 }

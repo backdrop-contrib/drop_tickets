@@ -1000,7 +1000,7 @@ function droptickets_flag_types_load() {
 }
 
 /**
- * Returns the flag type applied to unassigned new tickets.
+ * Returns the flag type applied to new tickets that need triage.
  *
  * @return int
  *   The flag type term ID, or 0 when the feature is off or the term no
@@ -1016,20 +1016,25 @@ function droptickets_new_flag_tid() {
 }
 
 /**
- * Checks whether a ticket has nobody responsible for it yet.
+ * Checks whether a ticket has not been sorted into a real project yet.
  *
- * "The Team" and "On Hold" are deliberate choices, so only a ticket in
- * person mode with no person set counts as unassigned.
+ * A ticket needs triage when it has no project, or when it sits in the
+ * triage project chosen on drop/tickets/settings (e.g. "Unassigned", where
+ * inbound email lands).
  *
  * @param object $ticket
  *   A DropTicket entity.
  *
  * @return bool
- *   TRUE if the ticket is unassigned.
+ *   TRUE if the ticket still needs triage.
  */
-function droptickets_ticket_is_unassigned($ticket) {
-  $mode = !empty($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
-  return $mode === 'user' && empty($ticket->assignee_uid);
+function droptickets_ticket_needs_triage($ticket) {
+  $pid = !empty($ticket->pid) ? (int) $ticket->pid : 0;
+  if (!$pid) {
+    return TRUE;
+  }
+  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
+  return $triage_pid && $pid === $triage_pid;
 }
 
 /**
@@ -1747,10 +1752,10 @@ function droptickets_entity_insert($entity, $type) {
   if (!empty($entity->assignee_uid)) {
     droptickets_watcher_add($entity->tid, $entity->assignee_uid);
   }
-  // Flag unassigned new tickets so they land on the Flagged report for
-  // triage. Imported tickets are history, not new work, so skip them.
+  // Flag new tickets that have no real project yet, so they land on the
+  // Flagged report for triage. Imported tickets are history, not new work.
   $new_flag_tid = droptickets_new_flag_tid();
-  if ($new_flag_tid && empty($entity->import_id) && droptickets_ticket_is_unassigned($entity)) {
+  if ($new_flag_tid && empty($entity->import_id) && droptickets_ticket_needs_triage($entity)) {
     droptickets_ticket_flag_set($entity->tid, $new_flag_tid);
   }
   droptickets_track_inline_images($entity);
@@ -2111,9 +2116,10 @@ function droptickets_entity_update($entity, $type) {
     $entity->assignee_uid != $original->assignee_uid ||
     (isset($entity->assignee_mode) && isset($original->assignee_mode) && $entity->assignee_mode !== $original->assignee_mode)
   );
-  // Triaged: once a ticket has an assignee (a person, The Team, or On Hold),
-  // the "new ticket" flag has done its job.
-  if ($assignee_changed && !droptickets_ticket_is_unassigned($entity)) {
+  // Triaged: once a ticket is moved into a real project, the "new ticket"
+  // flag has done its job.
+  $pid_changed = $original && (int) $entity->pid !== (int) $original->pid;
+  if ($pid_changed && !droptickets_ticket_needs_triage($entity)) {
     $new_flag_tid = droptickets_new_flag_tid();
     if ($new_flag_tid) {
       droptickets_ticket_flag_unset($entity->tid, $new_flag_tid);
