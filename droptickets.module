@@ -1038,6 +1038,19 @@ function droptickets_ticket_needs_triage($ticket) {
 }
 
 /**
+ * Counts tickets that have at least one flag.
+ *
+ * Counts each ticket once, however many flags it has, and only tickets
+ * that still exist.
+ *
+ * @return int
+ *   The number of flagged tickets.
+ */
+function droptickets_flagged_ticket_count() {
+  return (int) db_query('SELECT COUNT(DISTINCT f.tid) FROM {drop_ticket_flag} f INNER JOIN {drop_ticket} t ON t.tid = f.tid')->fetchField();
+}
+
+/**
  * Returns the type_tids currently flagged on a single ticket.
  */
 function droptickets_ticket_flags_load($tid) {
@@ -1811,6 +1824,11 @@ function droptickets_entity_delete($entity, $type) {
     return;
   }
   droptickets_untrack_inline_images($entity->tid);
+  // A deleted ticket's flags would otherwise linger and inflate the
+  // Flagged counts.
+  db_delete('drop_ticket_flag')
+    ->condition('tid', $entity->tid)
+    ->execute();
 }
 
 /**
@@ -3023,7 +3041,7 @@ function droptickets_drop_section_links($section) {
 
   // Flagged — badge shows count of currently flagged tickets.
   if (user_access('flag droptickets') || user_access('administer droptickets')) {
-    $flagged_count = db_query('SELECT COUNT(*) FROM {drop_ticket_flag}')->fetchField();
+    $flagged_count = droptickets_flagged_ticket_count();
     $links['flagged'] = array(
       'title'        => t('Flagged'),
       'href'         => 'drop/tickets/flagged',

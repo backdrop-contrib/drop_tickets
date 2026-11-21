@@ -1969,3 +1969,16 @@ function droptickets_update_1040() {
     return t('Triage project set to project @pid. Check it on the ticket settings page.', array('@pid' => $pid));
   }
 }
+
+/**
+ * Remove flags left behind by deleted tickets.
+ */
+function droptickets_update_1041() {
+  $orphans = db_query('SELECT f.tid FROM {drop_ticket_flag} f LEFT JOIN {drop_ticket} t ON t.tid = f.tid WHERE t.tid IS NULL')->fetchCol();
+  if ($orphans) {
+    db_delete('drop_ticket_flag')
+      ->condition('tid', array_unique($orphans), 'IN')
+      ->execute();
+  }
+  return t('Removed @count flags left behind by deleted tickets.', array('@count' => count($orphans)));
+}

@@ -3227,11 +3227,13 @@ function droptickets_flagged_page() {
   // ---- Counts per flag type for the filter pills + the badge ----
   $flag_types = droptickets_flag_types_load();
   $counts_by_type = array();
-  $count_query = db_query('SELECT type_tid, COUNT(*) AS c FROM {drop_ticket_flag} GROUP BY type_tid');
+  // Join tickets so flags left behind by deleted tickets are not counted.
+  $count_query = db_query('SELECT f.type_tid, COUNT(*) AS c FROM {drop_ticket_flag} f INNER JOIN {drop_ticket} t ON t.tid = f.tid GROUP BY f.type_tid');
   foreach ($count_query as $cr) {
     $counts_by_type[(int) $cr->type_tid] = (int) $cr->c;
   }
-  $total_count = array_sum($counts_by_type);
+  // "All" counts tickets, not flags: a ticket with two flags counts once.
+  $total_count = droptickets_flagged_ticket_count();
 
   // ---- Filter pills ----
   $pills = array();
