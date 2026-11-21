@@ -756,6 +756,45 @@ function _droptickets_ensure_flag_types_vocabulary() {
 }
 
 /**
+ * Seeds the "New" flag type and selects it for unassigned new tickets.
+ *
+ * Unassigned new tickets get this flag so they show on the Flagged report
+ * until someone triages them. Idempotent: an existing "New" term is reused,
+ * and a flag type a Site Architect already chose (or turned off by saving
+ * "None") is left alone once the setting exists.
+ */
+function _droptickets_ensure_new_flag_type() {
+  _droptickets_ensure_flag_types_vocabulary();
+
+  $config = config('droptickets.settings');
+  if ($config->get('new_flag_tid') !== NULL) {
+    return;
+  }
+
+  $existing = taxonomy_term_load_multiple(array(), array(
+    'name'       => 'New',
+    'vocabulary' => 'ticket_flag_types',
+  ));
+  if ($existing) {
+    $term = reset($existing);
+  }
+  else {
+    $term = new TaxonomyTerm(array(
+      'name'        => 'New',
+      'vocabulary'  => 'ticket_flag_types',
+      'description' => 'Added automatically to new tickets with no assignee. Comes off when the ticket is assigned.',
+      'parent'      => array(0),
+    ));
+    $term->field_flag_color[LANGUAGE_NONE][0]['value'] = '#0d6efd';
+    $term->field_flag_icon[LANGUAGE_NONE][0]['value']  = 'sparkle';
+    taxonomy_term_save($term);
+  }
+
+  $config->set('new_flag_tid', (int) $term->tid);
+  $config->save();
+}
+
+/**
  * Implements hook_install().
  *
  * Adds prefix and ticket_counter columns to drop_project, and creates the
@@ -794,6 +833,9 @@ function droptickets_install() {
   // Create the ticket_flag_types vocabulary, the color/icon term fields,
   // and seed a Priority term.
   _droptickets_ensure_flag_types_vocabulary();
+
+  // Seed the "New" flag type for unassigned new tickets and select it.
+  _droptickets_ensure_new_flag_type();
 
   // Create the private attachments field on drop_ticket so fresh installs
   // have it without waiting for update 1008.
@@ -1902,4 +1944,12 @@ function droptickets_update_1038() {
     $config->save();
   }
   return t('Seeded default_status on droptickets.settings.');
+}
+
+/**
+ * Add a "New" flag type that is applied to unassigned new tickets.
+ */
+function droptickets_update_1039() {
+  _droptickets_ensure_new_flag_type();
+  return t('Added the "New" flag for unassigned new tickets.');
 }

@@ -1001,6 +1001,17 @@ function droptickets_settings_form($form, &$form_state) {
     '#options'       => $assignee_default_options,
     '#default_value' => (string) $config->get('default_assignee'),
   );
+  $new_flag_options = array(0 => t('— None —'));
+  foreach (droptickets_flag_types_load() as $flag_type) {
+    $new_flag_options[$flag_type->tid] = $flag_type->name;
+  }
+  $form['defaults']['new_flag_tid'] = array(
+    '#type'          => 'select',
+    '#title'         => t('Flag for unassigned new tickets'),
+    '#description'   => t('New tickets created without an assignee (including tickets from email) get this flag, so they show on the Flagged report until someone triages them. The flag comes off when the ticket is assigned to a person, The Team, or On Hold.'),
+    '#options'       => $new_flag_options,
+    '#default_value' => (int) $config->get('new_flag_tid'),
+  );
 
   // --- Notifications ---
   $form['notifications'] = array(
