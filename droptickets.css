@@ -2079,7 +2079,8 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 }
 
 .droptickets-child-item--done a,
-.droptickets-child-item--closed a {
+.droptickets-child-item--closed a,
+.droptickets-related-item--closed a {
   text-decoration: line-through;
   color: var(--drop-text-secondary, #888);
 }

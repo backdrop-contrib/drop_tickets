@@ -2363,7 +2363,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
       $rp      = isset($related_projects[$rt->pid]) ? $related_projects[$rt->pid] : NULL;
       $rlabel  = droptickets_ticket_label($rt, $rp);
       $rstatus = isset($status_options[$rt->status]) ? $status_options[$rt->status] : $rt->status;
-      $main .= '<tr>';
+      $main .= '<tr class="droptickets-related-item' . (in_array($rt->status, $done_statuses) ? ' droptickets-related-item--closed' : '') . '">';
       $main .= '<td><span class="droptickets-ticket-id">' . check_plain($rlabel) . '</span></td>';
       $main .= '<td>' . l($rt->title, 'drop/tickets/' . $rt->tid) . '</td>';
       $main .= '<td><span class="droptickets-rel-type">' . check_plain($rel->rel_label) . '</span></td>';
