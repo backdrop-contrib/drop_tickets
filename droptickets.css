@@ -2458,3 +2458,45 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 .droptickets-flag-pill--active .droptickets-flag-pill-count {
   opacity: 0.85;
 }
+
+/* Inline tag editor on the single-ticket view. */
+.droptickets-tags-editor.droptickets-saving {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.droptickets-tags-editor .droptickets-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.droptickets-tag-remove {
+  background: none;
+  border: 0;
+  padding: 0 0.15rem;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.6;
+  line-height: 1;
+}
+
+.droptickets-tag-remove:hover,
+.droptickets-tag-remove:focus {
+  opacity: 1;
+  color: var(--drop-danger, #c62828);
+}
+
+.droptickets-tags-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 0.85em;
+}
+
+.droptickets-tags-message:not(:empty) {
+  margin-top: 0.25rem;
+  font-size: 0.8em;
+  color: var(--drop-danger, #c62828);
+}

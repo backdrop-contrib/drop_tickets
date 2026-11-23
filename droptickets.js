@@ -214,6 +214,71 @@
   };
 
   /**
+   * Inline tag editor on the ticket view page.
+   *
+   * Picking an existing tag (datalist) and pressing Enter or leaving the
+   * field adds it; the x on a chip removes it. Established tags only.
+   */
+  Backdrop.behaviors.dropticketsInlineTags = {
+    attach: function (context, settings) {
+      $('.droptickets-tags-editor', context).once('droptickets-inline-tags').each(function () {
+        var $editor = $(this);
+        var $chips  = $editor.find('.droptickets-tags');
+        var $input  = $editor.find('.droptickets-tags-input');
+        var $msg    = $editor.find('.droptickets-tags-message');
+
+        function send(data) {
+          $editor.addClass('droptickets-saving');
+          $msg.text('');
+          data.token = $editor.data('token');
+          $.ajax({
+            url:      $editor.data('endpoint'),
+            type:     'POST',
+            data:     data,
+            dataType: 'json',
+            success: function (resp) {
+              if (resp.ok) {
+                $chips.html(resp.html);
+                $input.val('');
+              }
+              else {
+                $msg.text(resp.message || Backdrop.t('Could not save the tags.'));
+              }
+            },
+            error: function () {
+              $msg.text(Backdrop.t('Could not save the tags. Reload the page and try again.'));
+            },
+            complete: function () {
+              $editor.removeClass('droptickets-saving');
+            }
+          });
+        }
+
+        function addFromInput() {
+          var name = $.trim($input.val());
+          if (name) {
+            send({op: 'add', name: name});
+          }
+        }
+
+        $input.on('keydown', function (e) {
+          if (e.which === 13) {
+            e.preventDefault();
+            addFromInput();
+          }
+        });
+        // Fires when a datalist option is picked or the field loses focus.
+        $input.on('change', addFromInput);
+
+        $chips.on('click', '.droptickets-tag-remove', function (e) {
+          e.preventDefault();
+          send({op: 'remove', tid: $(this).closest('.droptickets-tag').data('tid')});
+        });
+      });
+    }
+  };
+
+  /**
    * Review / triage toggle buttons.
    *
    * POSTs to the toggle endpoint and updates the button + row class in place

@@ -1344,6 +1344,148 @@ function droptickets_inline_set_assignee(DropTicket $ticket) {
 }
 
 /**
+ * Returns the drop_tags terms currently on a ticket, as tid => name.
+ *
+ * @param DropTicket $ticket
+ *
+ * @return array
+ */
+function _droptickets_ticket_tag_terms(DropTicket $ticket) {
+  $items = isset($ticket->field_drop_tags[LANGUAGE_NONE]) ? $ticket->field_drop_tags[LANGUAGE_NONE] : array();
+  $tids  = array_filter(array_column($items, 'tid'));
+  $terms = $tids ? taxonomy_term_load_multiple($tids) : array();
+  $out   = array();
+  foreach ($tids as $tid) {
+    if (!empty($terms[$tid])) {
+      $out[(int) $tid] = $terms[$tid]->name;
+    }
+  }
+  return $out;
+}
+
+/**
+ * Renders the inline tag editor (chips with remove buttons plus an input).
+ *
+ * Established tags only: the input is backed by a datalist of existing
+ * drop_tags terms and the endpoint never creates terms.
+ *
+ * @param DropTicket $ticket
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_tags_field(DropTicket $ticket) {
+  $current = _droptickets_ticket_tag_terms($ticket);
+  $html  = '<div class="droptickets-tags-editor"';
+  $html .= ' data-endpoint="' . url('drop/tickets/' . $ticket->tid . '/inline-tags') . '"';
+  $html .= ' data-token="' . backdrop_get_token('droptickets_inline_tags') . '">';
+  $html .= '<div class="droptickets-tags">' . _droptickets_tags_chips_html($current) . '</div>';
+
+  $options = '';
+  $vocab = taxonomy_vocabulary_load('drop_tags');
+  if ($vocab) {
+    $names = db_select('taxonomy_term_data', 'd')
+      ->fields('d', array('name'))
+      ->condition('d.vocabulary', 'drop_tags')
+      ->orderBy('d.name')
+      ->execute()
+      ->fetchCol();
+    foreach ($names as $name) {
+      $options .= '<option value="' . check_plain($name) . '"></option>';
+    }
+  }
+  $list_id = 'droptickets-tags-list-' . (int) $ticket->tid;
+  $html .= '<input type="text" class="droptickets-tags-input" list="' . $list_id . '"'
+    . ' placeholder="' . check_plain(t('Add tag…')) . '" autocomplete="off" />';
+  $html .= '<datalist id="' . $list_id . '">' . $options . '</datalist>';
+  $html .= '<div class="droptickets-tags-message" role="alert"></div>';
+  $html .= '</div>';
+  return $html;
+}
+
+/**
+ * Renders tag chips, each with a remove button.
+ *
+ * @param array $terms
+ *   Array of tid => name.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_tags_chips_html(array $terms) {
+  $chips = array();
+  foreach ($terms as $tid => $name) {
+    $chips[] = '<span class="droptickets-tag droptickets-tag--editable" data-tid="' . (int) $tid . '">'
+      . l($name, 'drop/tickets', array('query' => array('tag' => $tid)))
+      . ' <button type="button" class="droptickets-tag-remove" aria-label="'
+      . check_plain(t('Remove tag @name', array('@name' => $name))) . '">&times;</button></span>';
+  }
+  return implode(' ', $chips);
+}
+
+/**
+ * AJAX callback: add or remove one tag from the ticket view page.
+ *
+ * Expects POST fields: op (add|remove), token, and either name (add, an
+ * existing drop_tags term name) or tid (remove). Never creates terms.
+ * Returns JSON: {ok: true, html: '<chips>'} or {ok: false, message: '...'}.
+ */
+function droptickets_inline_update_tags(DropTicket $ticket) {
+  backdrop_add_http_header('Content-Type', 'application/json');
+
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'POST required.'));
+    exit();
+  }
+  $token = isset($_POST['token']) ? $_POST['token'] : '';
+  if (!backdrop_valid_token($token, 'droptickets_inline_tags')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid token.'));
+    exit();
+  }
+
+  $op      = isset($_POST['op']) ? $_POST['op'] : '';
+  $current = _droptickets_ticket_tag_terms($ticket);
+
+  if ($op === 'add') {
+    $name = isset($_POST['name']) ? trim($_POST['name']) : '';
+    $tid  = $name === '' ? 0 : (int) db_select('taxonomy_term_data', 'd')
+      ->fields('d', array('tid'))
+      ->condition('d.vocabulary', 'drop_tags')
+      ->where('LOWER(d.name) = :n', array(':n' => backdrop_strtolower($name)))
+      ->execute()
+      ->fetchField();
+    if (!$tid) {
+      print backdrop_json_encode(array('ok' => FALSE, 'message' => t('"@name" is not an existing tag. New tags are created in the admin UI.', array('@name' => $name))));
+      exit();
+    }
+    if (isset($current[$tid])) {
+      print backdrop_json_encode(array('ok' => TRUE, 'html' => _droptickets_tags_chips_html($current)));
+      exit();
+    }
+    $term = taxonomy_term_load($tid);
+    $current[$tid] = $term->name;
+  }
+  elseif ($op === 'remove') {
+    $tid = isset($_POST['tid']) ? (int) $_POST['tid'] : 0;
+    unset($current[$tid]);
+  }
+  else {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid operation.'));
+    exit();
+  }
+
+  $items = array();
+  foreach (array_keys($current) as $tid) {
+    $items[] = array('tid' => $tid);
+  }
+  $ticket->field_drop_tags[LANGUAGE_NONE] = $items;
+  $ticket->save();
+
+  print backdrop_json_encode(array('ok' => TRUE, 'html' => _droptickets_tags_chips_html($current)));
+  exit();
+}
+
+/**
  * AJAX callback: inline priority update from the ticket view page.
  *
  * Expects POST fields: priority (0-4), token.
@@ -1954,7 +2096,10 @@ function droptickets_ticket_view(DropTicket $ticket) {
     ($is_discussion ? t('Decision by') : t('Due')) => $due,
     t('Priority')                                  => _droptickets_priority_field($ticket),
   );
-  if ($tag_html) {
+  if (droptickets_ticket_access('update', $ticket)) {
+    $meta_items[t('Tags')] = _droptickets_tags_field($ticket);
+  }
+  elseif ($tag_html) {
     $meta_items[t('Tags')] = $tag_html;
   }
   if (module_exists('dropstrategic') && !empty($ticket->goal_id)) {
