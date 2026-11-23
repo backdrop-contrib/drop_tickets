@@ -2276,109 +2276,92 @@ function droptickets_ticket_view(DropTicket $ticket) {
   }
   $has_fields = element_children($field_output);
 
-  // Parent ticket indicator — shown when this ticket is a child.
-  // Hierarchy card — combines parent ticket + child tickets into one collapsible row.
+  // Linked tickets — one card for the parent, child and related tickets.
+  // Parent/child lives in parent_tid; related lives in drop_ticket_relationship.
   $done_statuses = array('done', 'closed');
   $total_count   = count($children);
-  $has_hierarchy = $parent_item || $total_count > 0 || droptickets_ticket_access('create');
+  $related       = droptickets_get_related($ticket->tid);
+  $related_tickets = array();
+  if ($related) {
+    $related_tickets = entity_load('drop_ticket', array_map(function($r) { return $r->related_tid; }, $related));
+  }
+  $can_create = droptickets_ticket_access('create');
+  $can_update = droptickets_ticket_access('update', $ticket);
 
-  if ($has_hierarchy) {
-    $child_count_label = format_plural($total_count, '1 child ticket', '@count child tickets');
+  // Load every project the rows need in one go.
+  $link_pids = array();
+  foreach ($children as $child) {
+    $link_pids[] = $child->pid;
+  }
+  foreach ($related_tickets as $rt) {
+    $link_pids[] = $rt->pid;
+  }
+  if (!empty($parent) && $parent_item) {
+    $link_pids[] = $parent->pid;
+  }
+  $link_pids     = array_unique(array_filter($link_pids));
+  $link_projects = $link_pids ? entity_load('drop_project', $link_pids) : array();
 
-    // Build summary line: parent info on left, child count on right.
-    $summary_left = $parent_item
-      ? '<span class="droptickets-parent-ticket-label">' . t('Parent Ticket') . '</span>' . $parent_item
-      : '';
-    $summary_right = '<span class="droptickets-hierarchy-child-count">' . check_plain($child_count_label) . '</span>';
-
-    $main .= '<details class="droptickets-card droptickets-hierarchy"' . ($total_count > 0 ? ' open' : '') . '>';
-    $main .= '<summary class="droptickets-hierarchy-summary">'
-      . '<span class="droptickets-hierarchy-left">' . $summary_left . '</span>'
-      . '<span class="droptickets-hierarchy-right">' . $summary_right . '</span>'
-      . '</summary>';
-
-    if ($total_count > 0) {
-      $child_pids     = array_unique(array_filter(array_column($children, 'pid')));
-      $child_projects = $child_pids ? entity_load('drop_project', $child_pids) : array();
-      $done_count     = count(array_filter($children, function($c) use ($done_statuses) {
-        return in_array($c->status, $done_statuses);
-      }));
-      $progress_pct = round($done_count / $total_count * 100);
-
-      $main .= '<div class="droptickets-children-bar"><div class="droptickets-children-bar-fill" style="width:' . $progress_pct . '%"></div></div>';
-      $main .= '<ul class="droptickets-children-list">';
-      foreach ($children as $child) {
-        $child_proj  = isset($child_projects[$child->pid]) ? $child_projects[$child->pid] : NULL;
-        $child_label = droptickets_ticket_label($child, $child_proj);
-        $is_done     = in_array($child->status, $done_statuses);
-        $main .= '<li class="droptickets-child-item' . ($is_done ? ' droptickets-child-item--done' : '') . '">'
-          . '<span class="droptickets-ticket-id">' . check_plain($child_label) . '</span> '
-          . l($child->title, 'drop/tickets/' . $child->tid)
-          . '</li>';
-      }
-      $main .= '</ul>';
-    }
-    else {
-      $main .= '<p class="droptickets-empty">' . t('No child tickets.') . '</p>';
-    }
-
-    if (droptickets_ticket_access('create')) {
-      $main .= '<p class="droptickets-child-add">'
-        . l(t('+ Add child ticket'), 'drop/tickets/add', array('query' => array('parent_tid' => $ticket->tid)))
-        . '</p>';
-    }
-
-    $main .= '</details>';
+  $rows = '';
+  if (!empty($parent) && $parent_item) {
+    $rows .= _droptickets_linked_ticket_row($parent, $link_projects, t('Parent'), $status_options, $done_statuses);
+  }
+  foreach ($children as $child) {
+    $rows .= _droptickets_linked_ticket_row($child, $link_projects, t('Child'), $status_options, $done_statuses);
+  }
+  $related_count = 0;
+  foreach ($related as $rel) {
+    if (!isset($related_tickets[$rel->related_tid])) { continue; }
+    $related_count++;
+    $remove = l(t('Remove'), 'drop/tickets/' . $ticket->tid . '/unrelate/' . $rel->trid);
+    $rows .= _droptickets_linked_ticket_row($related_tickets[$rel->related_tid], $link_projects, $rel->rel_label, $status_options, $done_statuses, $remove);
   }
 
-  // Related tickets — collapsible, open by default when relations exist.
-  $related = droptickets_get_related($ticket->tid);
-  $related_open  = $related ? ' open' : '';
-  $related_count = $related ? count($related) : 0;
-  $related_count_label = format_plural($related_count, '1 related ticket', '@count related tickets');
-  $main .= '<details class="droptickets-card droptickets-related"' . $related_open . '>';
+  $count_parts = array();
+  if ($parent_item) {
+    $count_parts[] = t('1 parent');
+  }
+  if ($total_count) {
+    $count_parts[] = format_plural($total_count, '1 child', '@count children');
+  }
+  if ($related_count) {
+    $count_parts[] = format_plural($related_count, '1 related', '@count related');
+  }
+  $linked_label = $count_parts ? implode(', ', $count_parts) : t('No linked tickets');
+
+  // The hierarchy and related classes are kept so the existing card CSS applies.
+  $main .= '<details class="droptickets-card droptickets-hierarchy droptickets-related droptickets-linked"' . ($rows ? ' open' : '') . '>';
   $main .= '<summary class="droptickets-hierarchy-summary">'
-    . '<span class="droptickets-hierarchy-left">'
-    . '<span class="droptickets-parent-ticket-label">' . t('Related Tickets') . '</span>'
-    . '</span>'
-    . '<span class="droptickets-hierarchy-right">'
-    . '<span class="droptickets-hierarchy-child-count">' . check_plain($related_count_label) . '</span>'
-    . '</span>'
+    . '<span class="droptickets-hierarchy-left"><span class="droptickets-parent-ticket-label">' . t('Linked Tickets') . '</span></span>'
+    . '<span class="droptickets-hierarchy-right"><span class="droptickets-hierarchy-child-count">' . check_plain($linked_label) . '</span></span>'
     . '</summary>';
 
-  if ($related) {
-    $related_tids     = array_map(function($r) { return $r->related_tid; }, $related);
-    $related_tickets  = entity_load('drop_ticket', $related_tids);
-    $related_pids     = array_unique(array_map(function($t) { return $t->pid; }, $related_tickets));
-    $related_projects = entity_load('drop_project', $related_pids);
+  if ($total_count > 0) {
+    $done_count   = count(array_filter($children, function($c) use ($done_statuses) {
+      return in_array($c->status, $done_statuses);
+    }));
+    $progress_pct = round($done_count / $total_count * 100);
+    $main .= '<div class="droptickets-children-bar" title="' . check_plain(t('@done of @total child tickets done', array('@done' => $done_count, '@total' => $total_count))) . '"><div class="droptickets-children-bar-fill" style="width:' . $progress_pct . '%"></div></div>';
+  }
 
-    $main .= '<table class="droptickets-related-list">';
-    $main .= '<thead><tr>';
-    $main .= '<th>' . t('Ticket') . '</th><th>' . t('Title') . '</th><th>' . t('Relationship') . '</th><th>' . t('Status') . '</th><th>' . t('Actions') . '</th>';
-    $main .= '</tr></thead><tbody>';
-
-    foreach ($related as $rel) {
-      if (!isset($related_tickets[$rel->related_tid])) { continue; }
-      $rt      = $related_tickets[$rel->related_tid];
-      $rp      = isset($related_projects[$rt->pid]) ? $related_projects[$rt->pid] : NULL;
-      $rlabel  = droptickets_ticket_label($rt, $rp);
-      $rstatus = isset($status_options[$rt->status]) ? $status_options[$rt->status] : $rt->status;
-      $main .= '<tr class="droptickets-related-item' . (in_array($rt->status, $done_statuses) ? ' droptickets-related-item--closed' : '') . '">';
-      $main .= '<td><span class="droptickets-ticket-id">' . check_plain($rlabel) . '</span></td>';
-      $main .= '<td>' . l($rt->title, 'drop/tickets/' . $rt->tid) . '</td>';
-      $main .= '<td><span class="droptickets-rel-type">' . check_plain($rel->rel_label) . '</span></td>';
-      $main .= '<td><span class="droptickets-status droptickets-status--' . check_plain($rt->status) . '">' . check_plain($rstatus) . '</span></td>';
-      $main .= '<td>' . l(t('Remove'), 'drop/tickets/' . $ticket->tid . '/unrelate/' . $rel->trid) . '</td>';
-      $main .= '</tr>';
-    }
-    $main .= '</tbody></table>';
+  if ($rows) {
+    $main .= '<table class="droptickets-related-list droptickets-linked-list">';
+    $main .= '<thead><tr><th>' . t('Ticket') . '</th><th>' . t('Title') . '</th><th>' . t('Relationship') . '</th><th>' . t('Status') . '</th><th>' . t('Actions') . '</th></tr></thead>';
+    $main .= '<tbody>' . $rows . '</tbody></table>';
   }
   else {
-    $main .= '<p class="droptickets-empty">' . t('No related tickets.') . '</p>';
+    $main .= '<p class="droptickets-empty">' . t('No linked tickets.') . '</p>';
   }
 
-  if (droptickets_ticket_access('update', $ticket)) {
-    $main .= '<p class="droptickets-related-add">' . l(t('+ Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate') . '</p>';
+  $add_links = array();
+  if ($can_create) {
+    $add_links[] = l(t('+ Add child ticket'), 'drop/tickets/add', array('query' => array('parent_tid' => $ticket->tid)));
+  }
+  if ($can_update) {
+    $add_links[] = l(t('+ Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate');
+  }
+  if ($add_links) {
+    $main .= '<p class="droptickets-related-add">' . implode(' &nbsp;&middot;&nbsp; ', $add_links) . '</p>';
   }
   $main .= '</details>';
 
@@ -4215,3 +4198,38 @@ function droptickets_review_clear() {
   backdrop_goto('drop/tickets/review');
 }
 
+/**
+ * Builds one row of the Linked tickets table on a ticket page.
+ *
+ * Parent, child and related tickets all use this, so a closed ticket is
+ * struck through the same way in every group.
+ *
+ * @param object $linked
+ *   The linked ticket (needs tid, title, status, pid).
+ * @param array $projects
+ *   Loaded drop_project entities keyed by pid.
+ * @param string $relationship
+ *   Label for the Relationship column (Parent, Child, Relates to...).
+ * @param array $status_options
+ *   Status machine name => label.
+ * @param array $done_statuses
+ *   Status machine names that count as finished.
+ * @param string $actions
+ *   Optional HTML for the Actions column.
+ *
+ * @return string
+ *   The table row markup.
+ */
+function _droptickets_linked_ticket_row($linked, array $projects, $relationship, array $status_options, array $done_statuses, $actions = '') {
+  $project = isset($projects[$linked->pid]) ? $projects[$linked->pid] : NULL;
+  $label   = droptickets_ticket_label($linked, $project);
+  $status  = isset($status_options[$linked->status]) ? $status_options[$linked->status] : $linked->status;
+  $closed  = in_array($linked->status, $done_statuses);
+  return '<tr class="droptickets-related-item' . ($closed ? ' droptickets-related-item--closed' : '') . '">'
+    . '<td><span class="droptickets-ticket-id">' . check_plain($label) . '</span></td>'
+    . '<td>' . l($linked->title, 'drop/tickets/' . $linked->tid) . '</td>'
+    . '<td><span class="droptickets-rel-type">' . check_plain($relationship) . '</span></td>'
+    . '<td><span class="droptickets-status droptickets-status--' . check_plain($linked->status) . '">' . check_plain($status) . '</span></td>'
+    . '<td>' . $actions . '</td>'
+    . '</tr>';
+}
