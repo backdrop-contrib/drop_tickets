@@ -128,7 +128,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     // Searchable dropdown from the Select2 module, if enabled. Without it
     // this property is ignored and the native select is used. A search box
     // always shows, however few projects there are.
-    '#select2'       => drop_suite_select2('wide'),
+    '#select2'       => function_exists('drop_suite_select2') ? drop_suite_select2('wide') : array('minimumResultsForSearch' => 0),
   );
 
   $form['layout']['sidebar']['priority'] = array(
