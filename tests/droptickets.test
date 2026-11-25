@@ -2030,7 +2030,7 @@ class DropTicketsFlagRedirectTest extends DropTicketsTestBase {
   public static function getInfo() {
     return array(
       'name'        => 'DropTickets flag redirect',
-      'description' => 'Flagging or unflagging a ticket from its view page returns the user to that page.',
+      'description' => 'Flagging or unflagging a ticket from its view page returns the person to that page.',
       'group'       => 'DropTickets',
     );
   }
@@ -2045,6 +2045,21 @@ class DropTicketsFlagRedirectTest extends DropTicketsTestBase {
   }
 
   /**
+   * Follows a flag toggle link, keeping its destination query parameter.
+   */
+  protected function followFlagLink($href) {
+    $parts = parse_url(html_entity_decode($href));
+    $query = array();
+    parse_str(isset($parts['query']) ? $parts['query'] : '', $query);
+    $path = ltrim($parts['path'], '/');
+    $base = ltrim(base_path(), '/');
+    if ($base !== '' && strpos($path, $base) === 0) {
+      $path = substr($path, strlen($base));
+    }
+    $this->backdropGet($path, array('query' => $query));
+  }
+
+  /**
    * Tests that flagging a ticket from its view page redirects back to that page.
    */
   public function testFlagFromViewPageRedirectsBack() {
@@ -2056,13 +2071,22 @@ class DropTicketsFlagRedirectTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets/' . $ticket->tid);
     $this->assertResponse(200);
 
-    // Click the flag link. It should include a destination parameter.
-    $this->clickLink('Add flag');
-    $this->assertUrl('drop/tickets/' . $ticket->tid, array(), 'After flagging, user stays on the ticket view page.');
+    // The sidebar has one toggle link per flag type, each carrying a
+    // destination parameter back to this page.
+    $toggles = $this->xpath('//a[contains(@class, "droptickets-flag-toggle")]');
+    $this->assertTrue(!empty($toggles), 'The ticket view page has flag toggle links.');
+    $href = (string) $toggles[0]['href'];
+    $this->assertTrue(strpos($href, 'destination=') !== FALSE, 'The flag toggle link has a destination parameter.');
 
-    // Now unflag — should also stay on the ticket view page.
-    $this->clickLink('Remove flag');
-    $this->assertUrl('drop/tickets/' . $ticket->tid, array(), 'After unflagging, user stays on the ticket view page.');
+    // Toggle the flag. Following the link should land back on the ticket page.
+    // (New tickets may already carry the automatic New flag, so the first
+    // toggle can be either on or off; the redirect is the same.)
+    $this->followFlagLink($href);
+    $this->assertUrl('drop/tickets/' . $ticket->tid, array(), 'After toggling a flag, user stays on the ticket view page.');
+
+    // Toggle it back: should also stay on the ticket view page.
+    $this->followFlagLink($href);
+    $this->assertUrl('drop/tickets/' . $ticket->tid, array(), 'After toggling it back, user stays on the ticket view page.');
   }
 
   /**

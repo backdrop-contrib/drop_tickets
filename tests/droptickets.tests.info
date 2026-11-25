@@ -76,6 +76,18 @@ description = Private ticket attachments are downloadable by anyone who can view
 group = DropTickets
 file = droptickets.test
 
+[DropTicketsFlagRedirectTest]
+name = DropTickets flag redirect
+description = Flagging or unflagging a ticket from its view page returns the person to that page.
+group = DropTickets
+file = droptickets.test
+
+[DropTicketsImportedExclusionTest]
+name = DropTickets imported exclusion
+description = Imported tickets are hidden from Review, Recent, and Stale pages by default and visible with the Imported filter.
+group = DropTickets
+file = droptickets.test
+
 [DropTicketsRecentFilterRoundTripTest]
 name = DropTickets Recent filter round-trip
 description = The Recent report filter form submits to a URL that resolves (not 404).
