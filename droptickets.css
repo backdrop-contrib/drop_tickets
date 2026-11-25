@@ -240,7 +240,7 @@
   display: inline-block;
   font-size: 0.8em;
   font-weight: 600;
-  color: #1565c0;
+  color: var(--drop-primary, #1565c0);
   background: #e3f2fd;
   border-radius: 10px;
   padding: 1px 7px;
@@ -292,7 +292,7 @@
 
 .droptickets-type--bug         { background: #ffebee; color: #c62828; }
 .droptickets-type--feature     { background: #e8f5e9; color: #2e7d32; }
-.droptickets-type--task        { background: #e3f2fd; color: #1565c0; }
+.droptickets-type--task        { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
 .droptickets-type--improvement { background: #f3e5f5; color: #7b1fa2; }
 
 /* ---------------------------------------------------------------------------
@@ -308,7 +308,7 @@
 }
 
 .droptickets-status--icebox          { background: #eceff1; color: #546e7a; }
-.droptickets-status--open            { background: #e3f2fd; color: #1565c0; }
+.droptickets-status--open            { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
 .droptickets-status--todo            { background: #e8eaf6; color: #283593; }
 .droptickets-status--in_progress     { background: #fff8e1; color: #f57c00; }
 .droptickets-status--in_review       { background: #f3e5f5; color: #7b1fa2; }
@@ -739,7 +739,7 @@
   margin-top: 0.1rem;
 }
 
-.droptickets-comment-avatar--0 { background: #1565c0; }
+.droptickets-comment-avatar--0 { background: var(--drop-primary, #1565c0); }
 .droptickets-comment-avatar--1 { background: #2e7d32; }
 .droptickets-comment-avatar--2 { background: #6a1b9a; }
 .droptickets-comment-avatar--3 { background: #e65100; }
@@ -980,7 +980,7 @@ details.droptickets-related[open] > summary::after {
 .droptickets-watch-btn.is-watching {
   background: #e3f2fd;
   border-color: #90caf9;
-  color: #1565c0;
+  color: var(--drop-primary, #1565c0);
 }
 
 .droptickets-watcher-names {
@@ -1052,7 +1052,7 @@ details.droptickets-related[open] > summary::after {
 }
 
 .drop-notif-dot {
-  color: #1565c0;
+  color: var(--drop-primary, #1565c0);
   font-size: 0.7em;
 }
 
@@ -1387,7 +1387,7 @@ a.droptickets-flag-on svg,
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
-  color: #1565c0;
+  color: var(--drop-primary, #1565c0);
   background: #e3f2fd;
   border-radius: 10px;
   padding: 1px 6px;
@@ -1629,7 +1629,7 @@ a.droptickets-flag-on svg,
 }
 .droptickets-modal-body-save:hover,
 .droptickets-add-submit:hover {
-  background: #1565c0;
+  background: var(--drop-primary, #1565c0);
 }
 .droptickets-modal-body-save:disabled,
 .droptickets-add-submit:disabled {
@@ -1748,7 +1748,7 @@ a.droptickets-flag-on svg,
 .droptickets-popover-count {
   font-weight: 600;
   font-size: 0.74rem;
-  color: #1565c0;
+  color: var(--drop-primary, #1565c0);
   margin-bottom: 0.35rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
