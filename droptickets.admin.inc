@@ -101,44 +101,9 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#attributes'    => array('class' => array('droptickets-type-select')),
   );
 
-  // Load all active projects with their contact (client) info.
-  $project_rows = db_select('drop_project', 'p')
-    ->fields('p', array('pid', 'name', 'cid'))
-    ->condition('p.active', 1)
-    ->orderBy('p.name', 'ASC')
-    ->execute()
-    ->fetchAll();
-
-  // Build a map of cid => sorted client name. Projects can carry a cid
-  // without Drop CRM enabled (e.g. data copied from a CRM site), so only
-  // look names up when the crm_contact table exists.
-  $cids = array_filter(array_unique(array_map(function($r) { return $r->cid; }, $project_rows)));
-  $client_names = array();
-  if ($cids && module_exists('drop_crm')) {
-    $client_names = db_select('crm_contact', 'c')
-      ->fields('c', array('cid', 'name'))
-      ->condition('c.cid', $cids, 'IN')
-      ->execute()
-      ->fetchAllKeyed();
-    asort($client_names);
-  }
-
-  // Build grouped options: client name => array(pid => project name).
-  $grouped_options = array();
-  $ungrouped = array();
-  foreach ($project_rows as $row) {
-    if (!empty($row->cid) && isset($client_names[$row->cid])) {
-      $grouped_options[$client_names[$row->cid]][$row->pid] = $row->name;
-    }
-    else {
-      $ungrouped[$row->pid] = $row->name;
-    }
-  }
-  ksort($grouped_options);
-  $pid_options = $grouped_options;
-  if ($ungrouped) {
-    $pid_options[t('— No client —')] = $ungrouped;
-  }
+  // Active projects, as one flat alphabetical list: the standard Drop Suite
+  // project list (see the style guide, "Project lists").
+  $pid_options = drop_suite_project_options();
 
   // Determine default pid: explicit edit value, URL param, or last used.
   if ($is_edit) {
@@ -1267,12 +1232,7 @@ function droptickets_settings_form_save_kanban_limits($form, &$form_state) {
  * Also shows a history of past imports with delete links.
  */
 function droptickets_import_form($form, &$form_state) {
-  $all_projects = db_select('drop_project', 'p')
-    ->fields('p', array('pid', 'name'))
-    ->condition('p.active', 1)
-    ->orderBy('p.name', 'ASC')
-    ->execute()
-    ->fetchAllKeyed();
+  $all_projects = drop_suite_project_options();
 
   $form['pid'] = array(
     '#type'          => 'select',

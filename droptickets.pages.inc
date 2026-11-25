@@ -331,19 +331,14 @@ function droptickets_list_page() {
   $status_opts_html .= '<option value="imported"' . ($status === 'imported' ? ' selected' : '') . '>' . t('Imported') . '</option>';
   $status_opts_html .= '</optgroup>';
 
-  // Project select — all active projects.
-  $all_projects = db_select('drop_project', 'p')
-    ->fields('p', array('pid', 'name'))
-    ->condition('p.active', 1)
-    ->orderBy('p.name')
-    ->execute()
-    ->fetchAllAssoc('pid');
+  // Project select — all active projects (the standard flat list).
+  $all_projects = drop_suite_project_options();
 
   $proj_opts_html = '<option value="0"' . (!$pid_filter ? ' selected' : '') . '>' . t('— All projects —') . '</option>';
   $show_proj_select = FALSE;
   if (!empty($all_projects)) {
-    foreach ($all_projects as $proj) {
-      $proj_opts_html .= '<option value="' . (int) $proj->pid . '"' . ($pid_filter === (int) $proj->pid ? ' selected' : '') . '>' . check_plain($proj->name) . '</option>';
+    foreach ($all_projects as $pid => $name) {
+      $proj_opts_html .= '<option value="' . (int) $pid . '"' . ($pid_filter === (int) $pid ? ' selected' : '') . '>' . check_plain($name) . '</option>';
     }
     $show_proj_select = TRUE;
   }
@@ -857,11 +852,7 @@ function droptickets_kanban_page() {
     }
 
     // Project options.
-    $all_projects_raw = db_select('drop_project', 'p')
-      ->fields('p', array('pid', 'name'))
-      ->condition('p.active', 1)
-      ->orderBy('p.name')
-      ->execute()->fetchAllKeyed();
+    $all_projects_raw = drop_suite_project_options();
     $project_list = array();
     foreach ($all_projects_raw as $pid => $name) {
       $project_list[] = array('value' => (string) $pid, 'label' => $name);
@@ -967,11 +958,7 @@ function droptickets_kanban_page() {
   // Top-level only toggle.
   $toplevel_only = !empty($_GET['toplevel']) ? 1 : 0;
 
-  $all_projects = db_select('drop_project', 'p')
-    ->fields('p', array('pid', 'name'))
-    ->condition('p.active', 1)
-    ->orderBy('p.name')
-    ->execute()->fetchAllKeyed();
+  $all_projects = drop_suite_project_options();
 
   // Load team members who have tickets assigned to them.
   $assignee_uids = db_select('drop_ticket', 't')
