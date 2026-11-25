@@ -801,6 +801,9 @@ function _droptickets_ensure_new_flag_type() {
  * Team Member role.
  */
 function droptickets_install() {
+  // FULLTEXT indexes for ticket search (tables already exist at this point).
+  _droptickets_ensure_search_indexes();
+
   // Add prefix column to drop_project (may already exist if drop_crm installed).
   if (!db_field_exists('drop_project', 'prefix')) {
     db_add_field('drop_project', 'prefix', array(
@@ -1981,4 +1984,12 @@ function droptickets_update_1041() {
       ->execute();
   }
   return t('Removed @count flags left behind by deleted tickets.', array('@count' => count($orphans)));
+}
+
+/**
+ * Add FULLTEXT indexes so ticket search covers titles, bodies and comments.
+ */
+function droptickets_update_1042() {
+  _droptickets_ensure_search_indexes();
+  return t('Added FULLTEXT search indexes on tickets and ticket comments.');
 }

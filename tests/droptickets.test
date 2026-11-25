@@ -1175,6 +1175,37 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
   }
 
   /**
+   * Tests that search also matches ticket comments.
+   */
+  public function testSearchByComment() {
+    $project = $this->createTestProject();
+    $one = $this->createTestTicket($project, array('title' => 'Ticket One', 'status' => 'open'));
+    $this->createTestTicket($project, array('title' => 'Ticket Two', 'status' => 'open'));
+    db_insert('drop_ticket_comment')
+      ->fields(array('tid' => $one->tid, 'body' => 'The fix was a flamingo restart.', 'uid' => 1, 'created' => REQUEST_TIME))
+      ->execute();
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets', array('query' => array('search' => 'flamingo')));
+    $this->assertText('Ticket One', 'Ticket whose comment matches appears.');
+    $this->assertNoText('Ticket Two', 'Ticket without a matching comment is excluded.');
+  }
+
+  /**
+   * Tests that every word must match, in any order, and that word starts match.
+   */
+  public function testSearchMultipleWordsAndPrefix() {
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Invoice export broken', 'status' => 'open'));
+    $this->createTestTicket($project, array('title' => 'Invoice layout', 'status' => 'open'));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets', array('query' => array('search' => 'broken invoic')));
+    $this->assertText('Invoice export broken', 'Both words match in any order, with a word start.');
+    $this->assertNoText('Invoice layout', 'A ticket missing one of the words is excluded.');
+  }
+
+  /**
    * Tests that a search with no matches shows the empty state message.
    */
   public function testSearchWithNoMatchesShowsEmptyMessage() {

@@ -509,11 +509,14 @@ function droptickets_list_page() {
     $query->condition('ftag.field_drop_tags_tid', $tag_filter);
   }
   if ($search !== '') {
-    $query->condition(
-      db_or()
-        ->condition('t.title', '%' . db_like($search) . '%', 'LIKE')
-        ->condition('t.body',  '%' . db_like($search) . '%', 'LIKE')
-    );
+    // Words in title, body or comments, or a label like TRIP-42. Best title
+    // and body matches come first; ties keep the usual priority order.
+    $ft = droptickets_search_condition($query, $search);
+    if ($ft !== NULL) {
+      $query->addExpression('MATCH(t.title, t.body) AGAINST (:dt_rel IN BOOLEAN MODE)', 'search_relevance', array(':dt_rel' => $ft));
+      $order = &$query->getOrderBy();
+      $order = array('search_relevance' => 'DESC') + $order;
+    }
   }
 
   $tickets = $query->extend('PagerDefault')->limit(25)->execute()->fetchAll();

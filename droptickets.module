@@ -2512,33 +2512,8 @@ function droptickets_ticket_autocomplete($string) {
     ->fields('t', array('tid', 'pid', 'ticket_number', 'title'))
     ->range(0, 10);
 
-  // Match on title, or on PREFIX-N format if the string looks like one.
-  if (preg_match('/^([A-Za-z]+)-?(\d*)$/', $string, $m)) {
-    $prefix = strtoupper($m[1]);
-    $num    = $m[2];
-    // Find pids with this prefix.
-    $pids_with_prefix = array();
-    foreach ($prefix_map as $pid => $p) {
-      if (strtoupper($p) === $prefix) {
-        $pids_with_prefix[] = $pid;
-      }
-    }
-    if ($pids_with_prefix) {
-      $or = db_or()->condition('t.title', '%' . db_like($string) . '%', 'LIKE');
-      $cond = db_and()->condition('t.pid', $pids_with_prefix, 'IN');
-      if ($num !== '') {
-        $cond->condition('t.ticket_number', (int) $num);
-      }
-      $or->condition($cond);
-      $query->condition($or);
-    }
-    else {
-      $query->condition('t.title', '%' . db_like($string) . '%', 'LIKE');
-    }
-  }
-  else {
-    $query->condition('t.title', '%' . db_like($string) . '%', 'LIKE');
-  }
+  // Match on PREFIX-N or on words in the title and body (no comments here).
+  droptickets_search_condition($query, $string, FALSE);
 
   $tickets = $query->execute()->fetchAll();
 
@@ -2550,6 +2525,153 @@ function droptickets_ticket_autocomplete($string) {
   }
 
   backdrop_json_output($matches);
+}
+
+/**
+ * Minimum word length the FULLTEXT index can match (InnoDB default).
+ */
+define('DROPTICKETS_SEARCH_MIN_WORD', 3);
+
+/**
+ * Adds the FULLTEXT search indexes on tickets and comments.
+ *
+ * Called from hook_install() and the update hook. Safe to run again. Needs
+ * MySQL 5.6+ or MariaDB 10.0.5+ (InnoDB FULLTEXT); on other databases the
+ * search falls back to LIKE.
+ */
+function _droptickets_ensure_search_indexes() {
+  if (Database::getConnection()->databaseType() != 'mysql') {
+    return;
+  }
+  $indexes = array(
+    'drop_ticket' => 'title, body',
+    'drop_ticket_comment' => 'body',
+  );
+  foreach ($indexes as $table => $columns) {
+    if (!db_table_exists($table)) {
+      continue;
+    }
+    $exists = db_query("SHOW INDEX FROM {" . $table . "} WHERE Key_name = 'search_ft'")->fetchField();
+    if (!$exists) {
+      db_query("ALTER TABLE {" . $table . "} ADD FULLTEXT INDEX search_ft (" . $columns . ")");
+    }
+  }
+  backdrop_static_reset('droptickets_search_indexes_ready');
+}
+
+/**
+ * Whether the FULLTEXT search indexes exist on this site.
+ *
+ * @return bool
+ */
+function droptickets_search_indexes_ready() {
+  $ready = &backdrop_static(__FUNCTION__);
+  if (!isset($ready)) {
+    $ready = FALSE;
+    if (Database::getConnection()->databaseType() == 'mysql') {
+      try {
+        $ready = (bool) db_query("SHOW INDEX FROM {drop_ticket} WHERE Key_name = 'search_ft'")->fetchField()
+          && (bool) db_query("SHOW INDEX FROM {drop_ticket_comment} WHERE Key_name = 'search_ft'")->fetchField();
+      }
+      catch (Exception $e) {
+        $ready = FALSE;
+      }
+    }
+  }
+  return $ready;
+}
+
+/**
+ * Splits a search string into plain words.
+ *
+ * Boolean operators and punctuation are removed so people can't break the
+ * query. Words shorter than DROPTICKETS_SEARCH_MIN_WORD can't use the FULLTEXT
+ * index.
+ *
+ * @param string $search
+ *   Raw search text.
+ *
+ * @return array
+ *   Array with keys 'all' (every word) and 'long' (words the index can match).
+ */
+function droptickets_search_words($search) {
+  $clean = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', (string) $search);
+  $all = array_values(array_unique(preg_split('/\s+/u', trim($clean), -1, PREG_SPLIT_NO_EMPTY)));
+  $long = array();
+  foreach ($all as $word) {
+    if (drupal_strlen($word) >= DROPTICKETS_SEARCH_MIN_WORD) {
+      $long[] = $word;
+    }
+  }
+  return array('all' => $all, 'long' => $long);
+}
+
+/**
+ * Adds a search condition to a query on {drop_ticket} aliased as "t".
+ *
+ * Matches a ticket label such as TRIP-42, or every word typed (in any order,
+ * word starts count, so "invoic" finds "invoice") in the ticket title or body
+ * and, optionally, in its comments. Uses the FULLTEXT indexes when they exist
+ * and plain LIKE otherwise (or when every word is too short for the index).
+ *
+ * @param SelectQueryInterface $query
+ *   Query with {drop_ticket} as "t".
+ * @param string $search
+ *   Raw search text.
+ * @param bool $include_comments
+ *   Whether to also match ticket comments.
+ *
+ * @return string|null
+ *   The boolean-mode FULLTEXT query string, usable for a relevance
+ *   expression, or NULL when LIKE matching was used.
+ */
+function droptickets_search_condition(SelectQueryInterface $query, $search, $include_comments = TRUE) {
+  $search = trim($search);
+  $words = droptickets_search_words($search);
+  $or = db_or();
+  $ft = NULL;
+
+  // A ticket label such as TRIP-42 or TRIP42.
+  if (preg_match('/^([A-Za-z]+)-?(\d+)$/', $search, $m)) {
+    $pids = db_query('SELECT pid FROM {drop_project} WHERE UPPER(prefix) = :p', array(':p' => strtoupper($m[1])))->fetchCol();
+    if ($pids) {
+      // A real label: return just that ticket, not every word match.
+      $query->condition(db_and()
+        ->condition('t.pid', $pids, 'IN')
+        ->condition('t.ticket_number', (int) $m[2]));
+      return NULL;
+    }
+  }
+
+  if ($words['long'] && droptickets_search_indexes_ready()) {
+    // Every word is required; a trailing * matches word starts.
+    $ft = '+' . implode('* +', $words['long']) . '*';
+    $or->where('MATCH(t.title, t.body) AGAINST (:dt_ft1 IN BOOLEAN MODE)', array(':dt_ft1' => $ft));
+    if ($include_comments) {
+      $or->where('t.tid IN (SELECT c.tid FROM {drop_ticket_comment} c WHERE MATCH(c.body) AGAINST (:dt_ft2 IN BOOLEAN MODE))', array(':dt_ft2' => $ft));
+    }
+  }
+  elseif ($words['all']) {
+    // LIKE fallback: every word must appear somewhere in the searched text.
+    $and = db_and();
+    foreach ($words['all'] as $i => $word) {
+      $like = '%' . db_like($word) . '%';
+      $any = db_or()->condition('t.title', $like, 'LIKE');
+      if ($include_comments) {
+        $any->condition('t.body', $like, 'LIKE');
+        $any->where('t.tid IN (SELECT c.tid FROM {drop_ticket_comment} c WHERE c.body LIKE :dt_like' . $i . ')', array(':dt_like' . $i => $like));
+      }
+      $and->condition($any);
+    }
+    $or->condition($and);
+  }
+  else {
+    // Nothing searchable (only punctuation): match nothing.
+    $or->where('1 = 0');
+  }
+
+  $query->condition($or);
+  return $ft;
 }
 
 /**
