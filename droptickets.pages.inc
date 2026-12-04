@@ -674,7 +674,7 @@ function droptickets_list_page() {
       array('data' => $proj_name, 'class' => array('droptickets-col-project')),
       array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
       array('data' => $priority_dot, 'class' => array('droptickets-col-priority')),
-      array('data' => '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'),
+      array('data' => droptickets_status_cell_markup($ticket, $status_label, !empty($comment_info[$ticket->tid]['last_created']) ? (int) $comment_info[$ticket->tid]['last_created'] : 0)),
       array('data' => $board_cell, 'class' => array('droptickets-col-boards')),
     );
 
@@ -1187,16 +1187,9 @@ function droptickets_kanban_page() {
         $age_badge_html = '';
         $days_active = droptickets_ticket_active_days($ticket);
         if ($days_active !== NULL) {
-          $threshold = (int) config_get('droptickets.statuses', 'age_badge_threshold_days') ?: 3;
-          $severity = 'normal';
-          if ($days_active >= $threshold * 4) {
-            $severity = 'high';
-          }
-          elseif ($days_active >= $threshold * 2) {
-            $severity = 'med';
-          }
+          $severity = _droptickets_age_severity($days_active);
           $age_badge_html = ' <span class="droptickets-age-badge droptickets-age-badge--kanban droptickets-age-badge--' . $severity . '"'
-            . ' title="' . check_plain(format_plural($days_active, '1 day active', '@count days active')) . '">'
+            . ' title="' . check_plain(droptickets_ticket_dates_title($ticket)) . '">'
             . icon('clock', array('attributes' => array('width' => 10, 'height' => 10)))
             . ' ' . (int) $days_active . 'd'
             . '</span>';
@@ -2047,21 +2040,14 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $status_field = '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>';
   }
 
-  // Age badge (tid 550): days active since last transition into a counting status.
+  // Age badge (tid 550): days open since the ticket last entered a counting status.
   $days_active = droptickets_ticket_active_days($ticket);
   if ($days_active !== NULL) {
-    $threshold = (int) config_get('droptickets.statuses', 'age_badge_threshold_days') ?: 3;
-    $severity = 'normal';
-    if ($days_active >= $threshold * 4) {
-      $severity = 'high';
-    }
-    elseif ($days_active >= $threshold * 2) {
-      $severity = 'med';
-    }
+    $severity = _droptickets_age_severity($days_active);
     $status_field .= ' <span class="droptickets-age-badge droptickets-age-badge--' . $severity . '"'
-      . ' title="' . check_plain(t('Days since this ticket entered an active status')) . '">'
+      . ' title="' . check_plain(droptickets_ticket_dates_title($ticket)) . '">'
       . icon('clock', array('attributes' => array('width' => 12, 'height' => 12)))
-      . ' ' . format_plural($days_active, '1 day active', '@count days active')
+      . ' ' . format_plural($days_active, '1 day open', '@count days open')
       . '</span>';
   }
 
@@ -3179,7 +3165,7 @@ function droptickets_recent_page() {
 
   // Join with the most recent comment per ticket, sort by whichever is later.
   $query = db_select('drop_ticket', 't');
-  $query->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'owner_uid', 'priority', 'type'));
+  $query->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'owner_uid', 'priority', 'type', 'created', 'changed', 'active_since'));
   $query->addExpression('t.changed', 'ticket_changed');
   $last_comment_subquery = db_select('drop_ticket_comment', 'c');
   $last_comment_subquery->fields('c', array('tid'));
@@ -3304,9 +3290,9 @@ function droptickets_recent_page() {
         array('data' => $proj_name,       'class' => array('droptickets-col-project')),
         array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
         array('data' => $priority_dot,    'class' => array('droptickets-col-priority')),
-        array('data' => '<span class="droptickets-status droptickets-status--' . check_plain($row->status) . '">' . check_plain($status_label) . '</span>'),
+        array('data' => droptickets_status_cell_markup($row, $status_label, (int) $row->last_comment_ts)),
         array('data' => $assignee),
-        array('data' => format_date($row->last_activity, 'custom', 'M j, Y g:ia')),
+        array('data' => '<span title="' . check_plain(droptickets_ticket_dates_title($row, (int) $row->last_comment_ts)) . '">' . format_date($row->last_activity, 'custom', 'M j, Y g:ia') . '</span>'),
         array('data' => $activity_by),
       ),
       'class' => array($priority_class),
@@ -3539,7 +3525,7 @@ function droptickets_flagged_page() {
         array('data' => $priority_dot, 'class' => array('droptickets-col-priority')),
         array('data' => $flags_cell, 'class' => array('droptickets-col-flag')),
         array('data' => '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>'),
-        array('data' => '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'),
+        array('data' => droptickets_status_cell_markup($ticket, $status_label)),
         array('data' => $board_cell, 'class' => array('droptickets-col-boards')),
         array('data' => $assignee),
       ),
@@ -3834,7 +3820,7 @@ function droptickets_stale_report_page() {
         array('data' => $proj_name),
         array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
         array('data' => '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>'),
-        array('data' => '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'),
+        array('data' => droptickets_status_cell_markup($ticket, $status_label)),
         array('data' => $assignee),
         array('data' => $days_label),
       ),
@@ -4001,7 +3987,7 @@ function droptickets_review_page() {
 
   // Load active tickets, applying any filters.
   $query = db_select('drop_ticket', 't')
-    ->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'priority'))
+    ->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'priority', 'created', 'changed', 'active_since'))
     ->orderBy('t.priority', 'DESC')
     ->orderBy('t.tid', 'ASC');
 
@@ -4128,7 +4114,7 @@ function droptickets_review_page() {
         array('data' => $title_cell_html),
         array('data' => $proj_name),
         array('data' => $assignee),
-        array('data' => '<span class="droptickets-status droptickets-status--' . check_plain($t->status) . '">' . check_plain($status_label) . '</span>'),
+        array('data' => droptickets_status_cell_markup($t, $status_label)),
       ),
       'class' => array(
         'droptickets-review-row',

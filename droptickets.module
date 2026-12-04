@@ -1759,6 +1759,133 @@ function droptickets_ticket_active_days($ticket) {
 }
 
 /**
+ * Returns the severity class ('normal', 'med' or 'high') for an age badge.
+ *
+ * @param int $days
+ *   Days the ticket has been open.
+ *
+ * @return string
+ */
+function _droptickets_age_severity($days) {
+  $threshold = (int) config_get('droptickets.statuses', 'age_badge_threshold_days') ?: 3;
+  if ($days >= $threshold * 4) {
+    return 'high';
+  }
+  if ($days >= $threshold * 2) {
+    return 'med';
+  }
+  return 'normal';
+}
+
+/**
+ * Builds the hover text listing a ticket's dates.
+ *
+ * Lines: Created, Open since (the age clock, only while it is counting),
+ * Last comment (when known) and Last edited. Used as a title attribute value.
+ *
+ * @param object $ticket
+ *   A ticket entity or a database row with status, created, changed and
+ *   active_since.
+ * @param int $last_comment
+ *   Timestamp of the latest comment, or 0 when unknown or there is none.
+ *
+ * @return string
+ *   Plain text with newlines. Escape it with check_plain() before output.
+ */
+function droptickets_ticket_dates_title($ticket, $last_comment = 0) {
+  $format = 'M j, Y';
+  $lines = array();
+  if (!empty($ticket->created)) {
+    $lines[] = t('Created: @date', array('@date' => format_date($ticket->created, 'custom', $format)));
+  }
+  $range_info = _droptickets_age_range_info();
+  if (!empty($ticket->active_since) && $range_info
+    && _droptickets_range_for_status($ticket->status, $range_info) === 'counting') {
+    $days = (int) floor((REQUEST_TIME - (int) $ticket->active_since) / 86400);
+    $lines[] = t('Open since: @date (@days)', array(
+      '@date' => format_date($ticket->active_since, 'custom', $format),
+      '@days' => format_plural($days, '1 day', '@count days'),
+    ));
+  }
+  if ($last_comment) {
+    $lines[] = t('Last comment: @date', array('@date' => format_date($last_comment, 'custom', $format)));
+  }
+  if (!empty($ticket->changed)) {
+    $lines[] = t('Last edited: @date', array('@date' => format_date($ticket->changed, 'custom', $format)));
+  }
+  return implode("\n", $lines);
+}
+
+/**
+ * Builds the Status cell for ticket lists: label, age chip and hover dates.
+ *
+ * The chip shows how many days the ticket has been open once it passes the
+ * age badge threshold (same rules and colors as the kanban badge). Hovering
+ * anywhere in the cell lists the ticket's dates.
+ *
+ * @param object $ticket
+ *   A ticket entity or a database row with status, created, changed and
+ *   active_since.
+ * @param string $status_label
+ *   The human-readable status label.
+ * @param int $last_comment
+ *   Timestamp of the latest comment, or 0 when unknown or there is none.
+ *
+ * @return string
+ *   HTML for the cell.
+ */
+function droptickets_status_cell_markup($ticket, $status_label, $last_comment = 0) {
+  $chip = '';
+  $days = droptickets_ticket_active_days($ticket);
+  if ($days !== NULL) {
+    $chip = ' <span class="droptickets-age-badge droptickets-age-badge--' . _droptickets_age_severity($days) . '">'
+      . icon('clock', array('attributes' => array('width' => 10, 'height' => 10)))
+      . ' ' . (int) $days . 'd'
+      . '<span class="element-invisible"> ' . t('open') . '</span>'
+      . '</span>';
+  }
+  $title = droptickets_ticket_dates_title($ticket, $last_comment);
+  return '<span class="droptickets-status-cell"' . ($title !== '' ? ' title="' . check_plain($title) . '"' : '') . '>'
+    . '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'
+    . $chip
+    . '</span>';
+}
+
+/**
+ * Back-fills active_since for tickets inside the counting range.
+ *
+ * Called when the age badge settings are saved, so widening the range (for
+ * example starting the clock at Open instead of To Do) doesn't leave tickets
+ * that were already there with no age. Sets active_since to the ticket's
+ * created date and never overwrites an existing value, so it is safe to run
+ * repeatedly.
+ *
+ * @return int
+ *   Number of tickets updated.
+ */
+function droptickets_age_backfill_active_since() {
+  $range_info = _droptickets_age_range_info();
+  if (!$range_info) {
+    return 0;
+  }
+  $counting = array();
+  foreach (array_keys($range_info['statuses']) as $status_key) {
+    if (_droptickets_range_for_status($status_key, $range_info) === 'counting') {
+      $counting[] = $status_key;
+    }
+  }
+  if (!$counting) {
+    return 0;
+  }
+  return (int) db_update('drop_ticket')
+    ->expression('active_since', 'created')
+    ->condition('status', $counting, 'IN')
+    ->isNull('active_since')
+    ->condition('created', 0, '>')
+    ->execute();
+}
+
+/**
  * Implements hook_entity_insert().
  *
  * Auto-adds the assignee as a watcher on ticket creation.

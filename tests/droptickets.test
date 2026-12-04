@@ -2688,3 +2688,120 @@ class DropTicketsFlagCountTest extends DropTicketsTestBase {
   }
 
 }
+
+// ---------------------------------------------------------------------------
+// Ticket age (days open) tests
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests the days-open clock, its back-fill and the age chip in ticket lists.
+ */
+class DropTicketsAgeTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets age clock',
+      'description' => 'The clock restarts only when a ticket leaves Closed; Done keeps counting; back-fill; chip and hover dates in lists.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+    // Count from Open until Closed, with the default 3-day threshold.
+    $config = config('droptickets.statuses');
+    $config->set('age_badge_active_start', 'open');
+    $config->set('age_badge_done_cutoff', 'closed');
+    $config->set('age_badge_threshold_days', 3);
+    $config->save();
+  }
+
+  /**
+   * Sets a ticket's status through a normal entity save.
+   */
+  protected function setTicketStatus($tid, $status) {
+    $ticket = entity_load('drop_ticket', array($tid), array(), TRUE);
+    $ticket = reset($ticket);
+    $ticket->status = $status;
+    $ticket->save();
+  }
+
+  /**
+   * Reads the stored clock start for a ticket.
+   */
+  protected function clockStart($tid) {
+    return (int) db_query('SELECT active_since FROM {drop_ticket} WHERE tid = :tid', array(':tid' => $tid))->fetchField();
+  }
+
+  /**
+   * Done and reopening from Done keep the clock; only Closed then reopen restarts it.
+   */
+  public function testClockRestartsOnlyAfterClosed() {
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('status' => 'open'));
+    $this->assertTrue($this->clockStart($ticket->tid) > 0, 'A ticket created in Open has a clock.');
+
+    $old = REQUEST_TIME - 10 * 86400;
+    db_update('drop_ticket')->fields(array('active_since' => $old))->condition('tid', $ticket->tid)->execute();
+
+    $this->setTicketStatus($ticket->tid, 'done');
+    $this->assertEqual($this->clockStart($ticket->tid), $old, 'Marking Done keeps the clock.');
+
+    $this->setTicketStatus($ticket->tid, 'todo');
+    $this->assertEqual($this->clockStart($ticket->tid), $old, 'Moving Done back to To Do does not restart the clock.');
+
+    $this->setTicketStatus($ticket->tid, 'closed');
+    $this->assertEqual($this->clockStart($ticket->tid), $old, 'Closing keeps the stored value.');
+
+    $this->setTicketStatus($ticket->tid, 'todo');
+    $this->assertTrue($this->clockStart($ticket->tid) >= REQUEST_TIME, 'Reopening a Closed ticket restarts the clock.');
+  }
+
+  /**
+   * Saving the age settings starts the clock on tickets that have none.
+   */
+  public function testBackfillStartsMissingClocksOnly() {
+    $project = $this->createTestProject();
+    $waiting = $this->createTestTicket($project, array('status' => 'open'));
+    $kept = $this->createTestTicket($project, array('status' => 'open', 'title' => 'Has a clock'));
+    $icebox = $this->createTestTicket($project, array('status' => 'icebox', 'title' => 'Parked'));
+
+    $created = REQUEST_TIME - 40 * 86400;
+    db_update('drop_ticket')->fields(array('active_since' => NULL, 'created' => $created))->condition('tid', $waiting->tid)->execute();
+    db_update('drop_ticket')->fields(array('active_since' => 12345))->condition('tid', $kept->tid)->execute();
+
+    $count = droptickets_age_backfill_active_since();
+    $this->assertEqual($count, 1, 'Only the one ticket without a clock was updated.');
+    $this->assertEqual($this->clockStart($waiting->tid), $created, 'The clock starts at the created date.');
+    $this->assertEqual($this->clockStart($kept->tid), 12345, 'An existing clock is never overwritten.');
+    $this->assertEqual($this->clockStart($icebox->tid), 0, 'Icebox tickets stay without a clock.');
+    $this->assertEqual(droptickets_age_backfill_active_since(), 0, 'Running it again changes nothing.');
+  }
+
+  /**
+   * The list and Recent show the chip past the threshold; hover dates always.
+   */
+  public function testChipAndHoverDates() {
+    $project = $this->createTestProject();
+    $old = $this->createTestTicket($project, array('status' => 'todo', 'title' => 'Old ticket'));
+    $fresh = $this->createTestTicket($project, array('status' => 'todo', 'title' => 'Fresh ticket'));
+    $closed = $this->createTestTicket($project, array('status' => 'closed', 'title' => 'Finished ticket'));
+    db_update('drop_ticket')->fields(array('active_since' => REQUEST_TIME - 10 * 86400))->condition('tid', $old->tid)->execute();
+    db_update('drop_ticket')->fields(array('active_since' => REQUEST_TIME - 86400))->condition('tid', $fresh->tid)->execute();
+    db_update('drop_ticket')->fields(array('active_since' => REQUEST_TIME - 50 * 86400))->condition('tid', $closed->tid)->execute();
+
+    $this->backdropLogin($this->adminUser);
+    foreach (array('drop/tickets' => 'list', 'drop/tickets/reports/recent' => 'Recent') as $path => $label) {
+      $this->backdropGet($path, array('query' => array('status' => 'all_tickets')));
+      $this->assertRaw('10d', "The $label page shows 10d for the old ticket.");
+      $this->assertEqual(substr_count($this->backdropGetContent(), 'droptickets-age-badge droptickets-age-badge--'), 1, "The $label page shows one chip: not for the fresh or Closed ticket.");
+      $this->assertRaw('title="Created: ', "The $label page has hover dates.");
+      $this->assertRaw('Open since: ', "The $label page lists Open since in the hover.");
+      $this->assertRaw('Last edited: ', "The $label page lists Last edited in the hover.");
+    }
+  }
+}

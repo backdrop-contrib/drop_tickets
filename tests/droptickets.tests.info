@@ -111,3 +111,9 @@ name = DropTickets flag counts
 description = Flag counts count existing tickets once each, and deleting a ticket removes its flags.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsAgeTest]
+name = DropTickets age clock
+description = The clock restarts only when a ticket leaves Closed; Done keeps counting; back-fill; chip and hover dates in lists.
+group = DropTickets
+file = droptickets.test

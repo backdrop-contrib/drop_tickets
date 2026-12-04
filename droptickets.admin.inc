@@ -1529,7 +1529,7 @@ function droptickets_statuses_form($form, &$form_state) {
   $form['age_badge'] = array(
     '#type' => 'fieldset',
     '#title' => t('Age badge'),
-    '#description' => t('Show a "days active" badge on the ticket page once a ticket has been in an active status longer than the threshold.'),
+    '#description' => t('Show a "days open" badge on ticket lists, kanban cards and the ticket page once a ticket has been open longer than the threshold. The clock restarts when a ticket moves out of the status chosen under "Hide badge starting at status" (typically Closed) back to an open status.'),
     '#collapsible' => TRUE,
     '#collapsed' => TRUE,
     '#weight' => 30,
@@ -1544,7 +1544,7 @@ function droptickets_statuses_form($form, &$form_state) {
   $form['age_badge']['age_badge_done_cutoff'] = array(
     '#type' => 'select',
     '#title' => t('Hide badge starting at status'),
-    '#description' => t('Tickets in this status (or any status weighted after it) never show the badge. Typically "Done".'),
+    '#description' => t('Tickets in this status (or any status weighted after it) never show the badge. Typically "Closed", so tickets marked Done keep aging until the person who closes tickets signs them off.'),
     '#options' => array('' => t('- Feature disabled -')) + $status_options_for_badge,
     '#default_value' => $config->get('age_badge_done_cutoff'),
   );
@@ -1754,7 +1754,14 @@ function droptickets_statuses_form_submit($form, &$form_state) {
   // Clear the static cache.
   backdrop_static_reset('_droptickets_load_statuses');
 
+  // Give tickets that are now inside the counting range a start date, so a
+  // wider range doesn't leave them without an age.
+  $backfilled = droptickets_age_backfill_active_since();
+
   backdrop_set_message(t('Statuses saved.'));
+  if ($backfilled) {
+    backdrop_set_message(format_plural($backfilled, 'Started the age clock on 1 ticket that had none, using its created date.', 'Started the age clock on @count tickets that had none, using their created date.'));
+  }
 }
 
 // -------------------------------------------------------------------------
