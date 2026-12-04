@@ -2414,7 +2414,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
       $event_type = isset($item['data']->event_type) ? $item['data']->event_type : NULL;
       if (isset($divider_labels[$event_type])) {
         $main .= '<div class="droptickets-event droptickets-event--divider droptickets-event--' . $event_type . '">';
-        $main .= '<strong class="droptickets-event-label">' . $divider_labels[$event_type] . '</strong>';
+        $main .= '<div class="droptickets-event-rule"><strong>' . $divider_labels[$event_type] . '</strong></div>';
       }
       else {
         $main .= '<div class="droptickets-event">';
