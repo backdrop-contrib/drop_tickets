@@ -458,6 +458,12 @@ function droptickets_schema() {
         'default'  => '',
         'description' => 'Pre-formatted action string, e.g. "changed status from Open to Closed".',
       ),
+      'event_type' => array(
+        'type' => 'varchar',
+        'length' => 32,
+        'not null' => FALSE,
+        'description' => 'Machine-readable event type, when available.',
+      ),
       'created' => array(
         'type'     => 'int',
         'not null' => TRUE,
@@ -1992,4 +1998,18 @@ function droptickets_update_1041() {
 function droptickets_update_1042() {
   _droptickets_ensure_search_indexes();
   return t('Added FULLTEXT search indexes on tickets and ticket comments.');
+}
+
+/**
+ * Add machine-readable types to ticket activity events.
+ */
+function droptickets_update_1043() {
+  if (!db_field_exists('drop_ticket_event', 'event_type')) {
+    db_add_field('drop_ticket_event', 'event_type', array(
+      'type' => 'varchar',
+      'length' => 32,
+      'not null' => FALSE,
+      'description' => 'Machine-readable event type, when available.',
+    ));
+  }
 }

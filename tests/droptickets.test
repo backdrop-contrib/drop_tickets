@@ -973,6 +973,19 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
       ->condition('t.tid', $ticket->tid)
       ->execute()->fetchField();
     $this->assertEqual('closed', $saved, 'Cron auto-closes a Done ticket whose changed time is beyond the threshold.');
+
+    // A second run must not duplicate the event.
+    droptickets_cron();
+    $events = db_select('drop_ticket_event', 'e')
+      ->fields('e', array('uid', 'message'))
+      ->condition('tid', $ticket->tid)
+      ->condition('event_type', 'closed')
+      ->execute()->fetchAll();
+    $this->assertEqual(1, count($events), 'Cron records exactly one closed event.');
+    if ($events) {
+      $this->assertEqual(0, (int) $events[0]->uid, 'The closed event is attributed to automation.');
+      $this->assertEqual('auto-closed after 7 days', $events[0]->message, 'The event records the configured threshold.');
+    }
   }
 
   /**
@@ -1534,6 +1547,24 @@ class DropTicketsActivityLogTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets/' . $ticket->tid);
 
     $this->assertText('changed status from Open to Done', 'Activity event message appears on ticket view page.');
+  }
+
+  /**
+   * Closed and reopened transitions appear as dividers and count in the header.
+   */
+  public function testCloseAndReopenDividers() {
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('status' => 'open'));
+    $this->backdropLogin($this->adminUser);
+    $path = 'drop/tickets/' . $ticket->tid;
+
+    $this->backdropPost($path . '/edit', array('status' => 'closed'), t('Update ticket'));
+    $this->backdropPost($path . '/edit', array('status' => 'open'), t('Update ticket'));
+    $this->backdropGet($path);
+
+    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "droptickets-event--closed")]')), 'Closing adds one divider.');
+    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "droptickets-event--reopened")]')), 'Reopening adds one divider.');
+    $this->assertText('reopened 1×', 'The header counts the logged reopen.');
   }
 
   /**

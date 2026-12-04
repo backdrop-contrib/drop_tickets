@@ -1295,7 +1295,7 @@ function droptickets_cron() {
   $auto_close_days = (int) config_get('droptickets.settings', 'auto_close_days');
   $auto_close_from = config_get('droptickets.settings', 'auto_close_from');
   $auto_close_to = config_get('droptickets.settings', 'auto_close_to');
-  if ($auto_close_days > 0 && !empty($auto_close_from) && !empty($auto_close_to)) {
+  if ($auto_close_days > 0 && !empty($auto_close_from) && !empty($auto_close_to) && $auto_close_from !== $auto_close_to) {
     $cutoff = REQUEST_TIME - ($auto_close_days * 86400);
     $tids = db_select('drop_ticket', 't')
       ->fields('t', array('tid'))
@@ -1303,13 +1303,35 @@ function droptickets_cron() {
       ->condition('t.changed', $cutoff, '<')
       ->execute()
       ->fetchCol();
-    if ($tids) {
-      db_update('drop_ticket')
-        ->fields(array('status' => $auto_close_to, 'changed' => REQUEST_TIME))
-        ->condition('tid', $tids, 'IN')
-        ->execute();
+    $updated = array();
+    foreach ($tids as $tid) {
+      $transaction = db_transaction();
+      try {
+        // Recheck eligibility in case the ticket changed after selection.
+        $changed = db_update('drop_ticket')
+          ->fields(array('status' => $auto_close_to, 'changed' => REQUEST_TIME))
+          ->condition('tid', $tid)
+          ->condition('status', $auto_close_from)
+          ->condition('changed', $cutoff, '<')
+          ->execute();
+        if ($changed && $auto_close_to === 'closed') {
+          $message = format_plural($auto_close_days, 'auto-closed after 1 day', 'auto-closed after @count days');
+          droptickets_event_write($tid, 0, $message, 'closed');
+        }
+        if ($changed) {
+          $updated[] = $tid;
+        }
+      }
+      catch (Throwable $e) {
+        $transaction->rollback();
+        throw $e;
+      }
+      unset($transaction);
+    }
+    if ($updated) {
+      entity_get_controller('drop_ticket')->resetCache($updated);
       watchdog('droptickets', 'Auto-closed @count tickets (from @from to @to) older than @days days.', array(
-        '@count' => count($tids),
+        '@count' => count($updated),
         '@from'  => $auto_close_from,
         '@to'    => $auto_close_to,
         '@days'  => $auto_close_days,
@@ -1584,17 +1606,23 @@ function droptickets_review_mode_clear($uid) {
  *   The user who triggered the event.
  * @param string $message
  *   Pre-formatted action string, e.g. "changed status from Open to Closed".
+ * @param string|null $event_type
+ *   Machine-readable event type, when available.
  */
-function droptickets_event_write($tid, $uid, $message) {
+function droptickets_event_write($tid, $uid, $message, $event_type = NULL) {
   if (!db_table_exists('drop_ticket_event')) {
     return;
   }
-  db_insert('drop_ticket_event')->fields(array(
+  $fields = array(
     'tid'     => (int) $tid,
     'uid'     => (int) $uid,
     'message' => $message,
     'created' => REQUEST_TIME,
-  ))->execute();
+  );
+  if ($event_type !== NULL && db_field_exists('drop_ticket_event', 'event_type')) {
+    $fields['event_type'] = $event_type;
+  }
+  db_insert('drop_ticket_event')->fields($fields)->execute();
 }
 
 /**
@@ -1611,6 +1639,7 @@ function droptickets_events_load($tid) {
     ->fields('e')
     ->condition('e.tid', $tid)
     ->orderBy('e.created', 'ASC')
+    ->orderBy('e.eid', 'ASC')
     ->execute()->fetchAll();
 }
 
@@ -2304,7 +2333,14 @@ function droptickets_entity_update($entity, $type) {
     $status_opts = droptickets_status_options();
     $old_label = isset($status_opts[$original->status]) ? $status_opts[$original->status] : $original->status;
     $new_label = isset($status_opts[$entity->status])   ? $status_opts[$entity->status]   : $entity->status;
-    droptickets_event_write($entity->tid, $user->uid, t('changed status from @old to @new', array('@old' => $old_label, '@new' => $new_label)));
+    $event_type = NULL;
+    if ($entity->status === 'closed') {
+      $event_type = 'closed';
+    }
+    elseif ($original->status === 'closed') {
+      $event_type = 'reopened';
+    }
+    droptickets_event_write($entity->tid, $user->uid, t('changed status from @old to @new', array('@old' => $old_label, '@new' => $new_label)), $event_type);
   }
   if ($assignee_changed) {
     if (empty($entity->assignee_uid)) {

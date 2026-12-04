@@ -2196,7 +2196,20 @@ function droptickets_ticket_view(DropTicket $ticket) {
   }
 
   // Build main content.
+  $events = droptickets_events_load($ticket->tid);
   $main = '<div class="droptickets-view-main">';
+  if (!$is_discussion) {
+    $reopen_count = 0;
+    foreach ($events as $event) {
+      if (isset($event->event_type) && $event->event_type === 'reopened') {
+        $reopen_count++;
+      }
+    }
+    $main .= '<p class="droptickets-ticket-history">' . t('First opened @date · reopened @count×', array(
+      '@date' => format_date($ticket->created, 'custom', 'M j, Y'),
+      '@count' => $reopen_count,
+    )) . '</p>';
+  }
 
   // Body.
   if (!empty($ticket->body)) {
@@ -2349,8 +2362,6 @@ function droptickets_ticket_view(DropTicket $ticket) {
     ->execute()
     ->fetchAll();
 
-  $events = droptickets_events_load($ticket->tid);
-
   // Merge and sort by timestamp.
   $timeline = array();
   foreach ($comments as $c) {
@@ -2393,14 +2404,22 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $main .= $comment_form_html;
   }
 
+  $divider_labels = array('closed' => t('Closed'), 'reopened' => t('Reopened'));
   foreach ($timeline as $item) {
     $account = isset($all_accounts[$item['data']->uid]) ? $all_accounts[$item['data']->uid] : NULL;
     $author  = $account ? check_plain($account->name) : t('Unknown');
     $date    = format_date($item['created'], 'custom', 'M j, Y g:i A');
 
     if ($item['type'] === 'event') {
-      $main .= '<div class="droptickets-event">';
-      $main .= '<span class="droptickets-event-dot"></span>';
+      $event_type = isset($item['data']->event_type) ? $item['data']->event_type : NULL;
+      if (isset($divider_labels[$event_type])) {
+        $main .= '<div class="droptickets-event droptickets-event--divider droptickets-event--' . $event_type . '">';
+        $main .= '<strong class="droptickets-event-label">' . $divider_labels[$event_type] . '</strong>';
+      }
+      else {
+        $main .= '<div class="droptickets-event">';
+        $main .= '<span class="droptickets-event-dot"></span>';
+      }
       $main .= '<span class="droptickets-event-text">';
       if ($item['data']->uid == 0) {
         // uid=0 means anonymous/system — the message contains full context (e.g. sender email).
