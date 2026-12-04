@@ -205,6 +205,7 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
       t('Delete')
     );
     $this->assertResponse(200, 'Delete form submitted without errors.');
+    $this->assertUrl('drop/tickets', array(), 'Deleting a directly opened ticket returns to All Tickets.');
 
     $gone = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
     $this->assertTrue(empty($gone), 'Ticket no longer exists in the database after deletion.');
@@ -2252,7 +2253,7 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
   public static function getInfo() {
     return array(
       'name'        => 'DropTickets Recent filter round-trip',
-      'description' => 'The Recent report filter form submits to a URL that resolves (not 404).',
+      'description' => 'Recent report filters survive filter submission, ticket edits, and ticket deletion.',
       'group'       => 'DropTickets',
     );
   }
@@ -2283,6 +2284,38 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
     $this->backdropGet($path, array('query' => array('pid' => $project->pid)));
     $this->assertResponse(200, 'Filter form action URL resolves (not 404) when a filter is submitted.');
     $this->assertText('Round-trip recent ticket', 'Filtered Recent report displays matching ticket.');
+  }
+
+  /**
+   * Saving and deleting from the ticket page return to the filtered report.
+   */
+  public function testEditAndDeleteReturnToFilteredRecentReport() {
+    $this->backdropLogin($this->adminUser);
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array(
+      'title' => 'Ticket opened from Recent',
+      'assignee_uid' => $this->adminUser->uid,
+    ));
+
+    $path = 'drop/tickets/reports/recent';
+    $options = array('query' => array(
+      'pid' => $project->pid,
+      'assignee' => $this->adminUser->uid,
+      'status' => 'open',
+    ));
+    $this->backdropGet($path, $options);
+    $this->clickLink('Ticket opened from Recent');
+    $this->clickLink(t('Edit ticket'));
+    $this->backdropPost(NULL, array('title' => 'Updated from Recent'), t('Update ticket'));
+    $this->assertUrl($path, $options, 'Saving an edit returns to the same filtered Recent report.');
+
+    $this->clickLink('Updated from Recent');
+    $this->clickLink(t('Delete'));
+    $this->clickLink(t('Cancel'));
+    $this->clickLink(t('Delete'));
+    $this->backdropPost(NULL, array(), t('Delete'));
+    $this->assertUrl($path, $options, 'Deleting after canceling once returns to the same filtered Recent report.');
+    $this->assertText('Ticket deleted.', 'The ticket was deleted.');
   }
 }
 

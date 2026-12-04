@@ -608,6 +608,18 @@ function droptickets_list_page() {
   $ticket_tags_map = _droptickets_bulk_tags_map($visible_tids);
   $show_list_tags  = droptickets_show_list_tags_get($user->uid);
 
+  $report_query = array_filter(array(
+    'status' => $status,
+    'pid' => $pid_filter,
+    'tag' => $tag_filter,
+    'assignee' => $assignee_filter,
+    'show_children' => (int) $show_children,
+    'page' => pager_find_page(),
+  ));
+  if ($search !== '') {
+    $report_query['search'] = $search;
+  }
+  $ticket_link_options = droptickets_ticket_report_link_options(array('path' => 'drop/tickets', 'query' => $report_query));
   $rows = array();
 
   foreach ($tickets as $ticket) {
@@ -662,7 +674,7 @@ function droptickets_list_page() {
     $untagged_icon     = _droptickets_untagged_indicator(!empty($ticket_tag_terms));
     $tag_chip_strip    = _droptickets_tag_chip_strip($ticket_tag_terms, $show_list_tags);
 
-    $title_cell_html = l($ticket->title, 'drop/tickets/' . $ticket->tid)
+    $title_cell_html = l($ticket->title, 'drop/tickets/' . $ticket->tid, $ticket_link_options)
       . _droptickets_child_count_badge($child_counts, $ticket->tid)
       . $parent_indicator
       . $untagged_icon
@@ -682,7 +694,7 @@ function droptickets_list_page() {
 
     $row_data[] = array('data' => $assignee);
     $row_data[] = array('data' => $comment_cell, 'class' => array('droptickets-col-comments'));
-    $row_data[] = array('data' => l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/edit'));
+    $row_data[] = array('data' => l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/edit', $ticket_link_options));
 
     $rows[] = array(
       'data'  => $row_data,
@@ -1957,14 +1969,15 @@ function droptickets_ticket_view(DropTicket $ticket) {
 
   // Actions at the top of the sidebar.
   if (droptickets_ticket_access('update', $ticket)) {
+    $action_options = droptickets_ticket_report_link_options(droptickets_ticket_report_return());
     $sidebar .= '<div class="droptickets-sidebar-actions">';
-    $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
+    $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
     if (!empty($ticket->import_id)) {
       $sidebar .= l(t('Activate'), 'drop/tickets/' . $ticket->tid . '/activate', array('attributes' => array('class' => array('droptickets-sidebar-activate'))));
     }
 
     if (droptickets_ticket_access('delete', $ticket)) {
-      $sidebar .= l(t('Delete'), 'drop/tickets/' . $ticket->tid . '/delete', array('attributes' => array('class' => array('droptickets-sidebar-delete'))));
+      $sidebar .= l(t('Delete'), 'drop/tickets/' . $ticket->tid . '/delete', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-delete'))));
     }
     $sidebar .= '</div>';
   }
@@ -3265,6 +3278,10 @@ function droptickets_recent_page() {
   $recent_tags_map = _droptickets_bulk_tags_map($tids);
   $show_list_tags  = droptickets_show_list_tags_get($user->uid);
 
+  $ticket_link_options = droptickets_ticket_report_link_options(array(
+    'path' => 'drop/tickets/reports/recent',
+    'query' => $recent_mode_query ?: array('status' => ''),
+  ));
   $rows = array();
   foreach ($results as $row) {
     $ticket = isset($tickets[$row->tid]) ? $tickets[$row->tid] : NULL;
@@ -3298,7 +3315,7 @@ function droptickets_recent_page() {
     }
 
     $recent_tag_terms = isset($recent_tags_map[$row->tid]) ? $recent_tags_map[$row->tid] : array();
-    $title_cell_html  = l($row->title, 'drop/tickets/' . $row->tid)
+    $title_cell_html  = l($row->title, 'drop/tickets/' . $row->tid, $ticket_link_options)
       . _droptickets_untagged_indicator(!empty($recent_tag_terms))
       . _droptickets_tag_chip_strip($recent_tag_terms, $show_list_tags);
 
@@ -3504,6 +3521,10 @@ function droptickets_flagged_page() {
   $flagged_tags_map = _droptickets_bulk_tags_map($tids_in_order);
   $show_list_tags   = droptickets_show_list_tags_get($user->uid);
 
+  $ticket_link_options = droptickets_ticket_report_link_options(array(
+    'path' => 'drop/tickets/flagged',
+    'query' => $filter_tid > 0 ? array('type' => $filter_tid) : array(),
+  ));
   $rows = array();
   $i    = 1;
   foreach ($ordered as $ticket) {
@@ -3531,7 +3552,7 @@ function droptickets_flagged_page() {
     }
 
     $flagged_tag_terms = isset($flagged_tags_map[$ticket->tid]) ? $flagged_tags_map[$ticket->tid] : array();
-    $title_cell_html   = l($ticket->title, 'drop/tickets/' . $ticket->tid)
+    $title_cell_html   = l($ticket->title, 'drop/tickets/' . $ticket->tid, $ticket_link_options)
       . _droptickets_untagged_indicator(!empty($flagged_tag_terms))
       . _droptickets_tag_chip_strip($flagged_tag_terms, $show_list_tags);
 
@@ -3816,6 +3837,10 @@ function droptickets_stale_report_page() {
   $stale_tags_map = _droptickets_bulk_tags_map($stale_tids);
   $show_list_tags = droptickets_show_list_tags_get($user->uid);
 
+  $ticket_link_options = droptickets_ticket_report_link_options(array(
+    'path' => 'drop/tickets/reports/stale',
+    'query' => $stale_mode_query ?: array('status' => ''),
+  ));
   $rows = array();
   foreach ($tickets as $ticket) {
     $project   = isset($projects[$ticket->pid]) ? $projects[$ticket->pid] : NULL;
@@ -3829,7 +3854,7 @@ function droptickets_stale_report_page() {
     $days_label = format_plural($days_stale, '1 day', '@count days');
 
     $stale_tag_terms = isset($stale_tags_map[$ticket->tid]) ? $stale_tags_map[$ticket->tid] : array();
-    $title_cell_html = l($ticket->title, 'drop/tickets/' . $ticket->tid)
+    $title_cell_html = l($ticket->title, 'drop/tickets/' . $ticket->tid, $ticket_link_options)
       . _droptickets_untagged_indicator(!empty($stale_tag_terms))
       . _droptickets_tag_chip_strip($stale_tag_terms, $show_list_tags);
 
@@ -4097,6 +4122,10 @@ function droptickets_review_page() {
   $review_tags_map = _droptickets_bulk_tags_map($tids);
   $show_list_tags  = droptickets_show_list_tags_get($user->uid);
 
+  $ticket_link_options = droptickets_ticket_report_link_options(array(
+    'path' => 'drop/tickets/review',
+    'query' => $mode_query ?: array('status' => ''),
+  ));
   $token = backdrop_get_token('review-toggle');
   $rows  = array();
   foreach ($ordered as $t) {
@@ -4123,7 +4152,7 @@ function droptickets_review_page() {
       . '</button>';
 
     $review_tag_terms = isset($review_tags_map[$t->tid]) ? $review_tags_map[$t->tid] : array();
-    $title_cell_html  = l($t->title, 'drop/tickets/' . $t->tid)
+    $title_cell_html  = l($t->title, 'drop/tickets/' . $t->tid, $ticket_link_options)
       . _droptickets_untagged_indicator(!empty($review_tag_terms))
       . _droptickets_tag_chip_strip($review_tag_terms, $show_list_tags);
 

@@ -21,6 +21,11 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     $ticket = entity_create('drop_ticket', array());
   }
   $form['#ticket'] = $ticket;
+  // Keep the return location through form rebuilds, including file uploads.
+  if ($is_edit && !array_key_exists('ticket_report', $form_state)) {
+    $form_state['ticket_report'] = droptickets_ticket_report_return();
+  }
+  $ticket_link_options = droptickets_ticket_report_link_options($form_state['ticket_report'] ?? NULL);
 
   $form['#attached']['css'][] = backdrop_get_path('module', 'droptickets') . '/droptickets.css';
 
@@ -29,7 +34,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       l(t('Home'), '<front>'),
       l(t('Drop Suite'), 'drop'),
       l(t('Tickets'), 'drop/tickets'),
-      l(droptickets_ticket_label($ticket) . ': ' . check_plain($ticket->title), 'drop/tickets/' . $ticket->tid),
+      l(droptickets_ticket_label($ticket) . ': ' . check_plain($ticket->title), 'drop/tickets/' . $ticket->tid, $ticket_link_options),
     ));
   }
   else {
@@ -366,7 +371,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#value' => $is_edit ? t('Update ticket') : t('Add ticket'),
   );
   $form['actions']['cancel'] = array(
-    '#markup' => ' ' . l(t('Cancel'), $is_edit ? 'drop/tickets/' . $ticket->tid : 'drop/tickets'),
+    '#markup' => ' ' . l(t('Cancel'), $is_edit ? 'drop/tickets/' . $ticket->tid : 'drop/tickets', $ticket_link_options),
   );
 
   return $form;
@@ -538,8 +543,11 @@ function droptickets_ticket_form_submit($form, &$form_state) {
     }
   }
 
-  backdrop_set_message(t('Ticket !link saved.', array('!link' => l(droptickets_ticket_label($ticket), 'drop/tickets/' . $ticket->tid))));
-  $form_state['redirect'] = 'drop/tickets/' . $ticket->tid;
+  $report = $form_state['ticket_report'] ?? NULL;
+  $ticket_path = 'drop/tickets/' . $ticket->tid;
+  $ticket_link = l(droptickets_ticket_label($ticket), $ticket_path, droptickets_ticket_report_link_options($report));
+  backdrop_set_message(t('Ticket !link saved.', array('!link' => $ticket_link)));
+  $form_state['redirect'] = $report ? array($report['path'], array('query' => $report['query'])) : $ticket_path;
 }
 
 // ---------------------------------------------------------------------------
@@ -551,10 +559,12 @@ function droptickets_ticket_form_submit($form, &$form_state) {
  */
 function droptickets_ticket_delete_form($form, &$form_state, DropTicket $ticket) {
   $form['#ticket'] = $ticket;
+  $form_state['ticket_report'] = droptickets_ticket_report_return();
+  $cancel = array('path' => 'drop/tickets/' . $ticket->tid) + droptickets_ticket_report_link_options($form_state['ticket_report']);
   return confirm_form(
     $form,
     t('Delete ticket %label?', array('%label' => droptickets_ticket_label($ticket))),
-    'drop/tickets/' . $ticket->tid,
+    $cancel,
     t('All comments on this ticket will also be deleted. This action cannot be undone.'),
     t('Delete'),
     t('Cancel')
@@ -587,7 +597,8 @@ function droptickets_ticket_delete_form_submit($form, &$form_state) {
 
   $ticket->delete();
   backdrop_set_message(t('Ticket deleted.'));
-  $form_state['redirect'] = 'drop/tickets';
+  $report = $form_state['ticket_report'] ?? NULL;
+  $form_state['redirect'] = $report ? array($report['path'], array('query' => $report['query'])) : 'drop/tickets';
 }
 
 // ---------------------------------------------------------------------------

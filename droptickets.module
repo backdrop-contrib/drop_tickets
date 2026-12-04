@@ -1526,6 +1526,34 @@ function droptickets_review_clear_all($uid) {
 }
 
 /**
+ * Returns the originating ticket report and its filters from the request.
+ */
+function droptickets_ticket_report_return() {
+  $report = isset($_GET['ticket_report']) ? $_GET['ticket_report'] : NULL;
+  $filters_by_path = array(
+    'drop/tickets' => array('status', 'pid', 'tag', 'search', 'assignee', 'show_children', 'page'),
+    'drop/tickets/reports/recent' => array('pid', 'assignee', 'status'),
+    'drop/tickets/reports/stale' => array('pid', 'assignee', 'status'),
+    'drop/tickets/flagged' => array('type'),
+    'drop/tickets/review' => array('pid', 'tag', 'status'),
+  );
+  if (!is_array($report) || !isset($report['path']) || !is_string($report['path']) || !isset($filters_by_path[$report['path']])) {
+    return NULL;
+  }
+
+  $query = isset($report['query']) && is_array($report['query']) ? $report['query'] : array();
+  $filters = array_intersect_key($query, array_flip($filters_by_path[$report['path']]));
+  return array('path' => $report['path'], 'query' => array_filter($filters, 'is_scalar'));
+}
+
+/**
+ * Returns link options that carry a ticket's report context across requests.
+ */
+function droptickets_ticket_report_link_options($report) {
+  return $report ? array('query' => array('ticket_report' => $report)) : array();
+}
+
+/**
  * Returns the project mode state for a user, or FALSE if not active.
  *
  * @param int $uid
