@@ -61,6 +61,16 @@
   flex-wrap: wrap;
 }
 
+.droptickets-triage-link {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--drop-primary, #1565c0);
+  border-radius: 999px;
+  background: var(--drop-highlight, #e3f2fd);
+  color: var(--drop-primary, #1565c0);
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+
 .droptickets-filter-select {
   font-size: 0.875em;
   padding: 0.28rem 0.5rem;

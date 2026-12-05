@@ -2253,7 +2253,7 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
   public static function getInfo() {
     return array(
       'name'        => 'DropTickets Recent filter round-trip',
-      'description' => 'Recent report filters survive filter submission, ticket edits, and ticket deletion.',
+      'description' => 'Recent report filters round-trip and the triage shortcut opens the matching list.',
       'group'       => 'DropTickets',
     );
   }
@@ -2316,6 +2316,45 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
     $this->backdropPost(NULL, array(), t('Delete'));
     $this->assertUrl($path, $options, 'Deleting after canceling once returns to the same filtered Recent report.');
     $this->assertText('Ticket deleted.', 'The ticket was deleted.');
+  }
+
+  /**
+   * The triage shortcut counts active tickets in the holding project.
+   */
+  public function testRecentTriageCountLinksToActiveHoldingProject() {
+    $holding_project = $this->createTestProject('Unassigned');
+    $client_project = $this->createTestProject('Client project');
+    config_set('droptickets.settings', 'triage_pid', (int) $holding_project->pid);
+    $ticket = $this->createTestTicket($holding_project, array('title' => 'Incoming support email'));
+    $this->createTestTicket($holding_project, array('title' => 'Closed support email', 'status' => 'closed'));
+    $this->createTestTicket($holding_project, array('title' => 'Imported support email', 'import_id' => 'JIRA-1'));
+    $this->createTestTicket($client_project, array('title' => 'Assigned to a project'));
+    $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
+    $member = $this->backdropCreateUser(array('access droptickets'));
+
+    $recent = 'drop/tickets/reports/recent';
+    $this->backdropLogin($manager);
+    $this->backdropGet($recent, array('query' => array('pid' => $client_project->pid)));
+    $this->clickLink('Needs triage · 1');
+    $this->assertUrl('drop/tickets', array('query' => array(
+      'status' => 'all',
+      'pid' => $holding_project->pid,
+      'show_children' => 1,
+    )), 'The triage shortcut opens the holding project with the active status filter.');
+    $this->assertText('Incoming support email');
+    $this->assertNoText('Closed support email');
+    $this->assertNoText('Imported support email');
+    $this->assertNoText('Assigned to a project');
+
+    $this->backdropLogin($member);
+    $this->backdropGet($recent);
+    $this->assertNoText('Needs triage', 'Team members without triage permissions do not see the shortcut.');
+
+    $ticket->pid = $client_project->pid;
+    $ticket->save();
+    $this->backdropLogin($manager);
+    $this->backdropGet($recent);
+    $this->assertNoText('Needs triage', 'The shortcut disappears after the last active ticket leaves the holding project.');
   }
 }
 

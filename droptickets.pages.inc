@@ -228,6 +228,29 @@ function _droptickets_priority_field(DropTicket $ticket) {
 // ---------------------------------------------------------------------------
 
 /**
+ * Applies the main ticket list's status, ticket type, and subtask filters.
+ */
+function _droptickets_filter_ticket_list_query($query, $status, $show_children) {
+  if ($status === 'imported') {
+    $query->isNotNull('t.import_id');
+    return;
+  }
+
+  $query->isNull('t.import_id');
+  $query->condition('t.type', 'discussion', $status === 'discussions' ? '=' : '!=');
+  if (!$show_children) {
+    $query->condition(db_or()->condition('t.parent_tid', 0)->isNull('t.parent_tid'));
+  }
+
+  if ($status === 'all') {
+    $query->condition('t.status', droptickets_active_statuses(), 'IN');
+  }
+  elseif ($status !== 'all_tickets' && $status !== 'discussions') {
+    $query->condition('t.status', $status);
+  }
+}
+
+/**
  * Page callback: ticket list with status and project filters.
  */
 function droptickets_list_page() {
@@ -459,44 +482,7 @@ function droptickets_list_page() {
     ->orderBy('t.priority', 'DESC')
     ->orderBy('t.created', 'ASC');
 
-  if ($status === 'imported') {
-    // Show only imported tickets regardless of status.
-    $query->isNotNull('t.import_id');
-  }
-  elseif ($status === 'discussions') {
-    // Show all discussion tickets regardless of their disc_* status.
-    $query->isNull('t.import_id');
-    $query->condition('t.type', 'discussion');
-    if (!$show_children) {
-      $query->condition(
-        db_or()
-          ->condition('t.parent_tid', 0)
-          ->isNull('t.parent_tid')
-      );
-    }
-  }
-  else {
-    // All normal views exclude imported tickets and discussion tickets.
-    $query->isNull('t.import_id');
-    $query->condition('t.type', 'discussion', '!=');
-    // Exclude child tickets unless the toggle is on.
-    if (!$show_children) {
-      $query->condition(
-        db_or()
-          ->condition('t.parent_tid', 0)
-          ->isNull('t.parent_tid')
-      );
-    }
-
-    if ($status === 'all') {
-      // Default: all active tickets — everything except Icebox and Closed.
-      $query->condition('t.status', droptickets_active_statuses(), 'IN');
-    }
-    elseif ($status !== 'all_tickets') {
-      // Specific status filter; 'all_tickets' applies no condition.
-      $query->condition('t.status', $status);
-    }
-  }
+  _droptickets_filter_ticket_list_query($query, $status, $show_children);
 
   if ($pid_filter) {
     $query->condition('t.pid', $pid_filter);
@@ -3190,8 +3176,22 @@ function droptickets_recent_page() {
     'status'   => $status_filter ?: NULL,
   )));
 
+  $triage_link = '';
+  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
+  if ($triage_pid > 0 && droptickets_close_access()) {
+    $triage_query = db_select('drop_ticket', 't')->condition('t.pid', $triage_pid);
+    _droptickets_filter_ticket_list_query($triage_query, 'all', TRUE);
+    $triage_count = (int) $triage_query->countQuery()->execute()->fetchField();
+    if ($triage_count > 0) {
+      $triage_link = l(t('Needs triage · @count', array('@count' => $triage_count)), 'drop/tickets', array(
+        'query' => array('status' => 'all', 'pid' => $triage_pid, 'show_children' => 1),
+        'attributes' => array('class' => array('droptickets-triage-link')),
+      ));
+    }
+  }
+
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . $triage_link . '</div>',
     '#weight' => -20,
   );
 
