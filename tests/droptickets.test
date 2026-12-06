@@ -216,7 +216,8 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
    */
   public function testMergeTicket() {
     $project = $this->createTestProject();
-    $destination = $this->createTestTicket($project, array('title' => 'Destination ticket', 'status' => 'in_progress'));
+    $destination_title = str_pad('Destination ticket with a long email subject ', 255, 'x');
+    $destination = $this->createTestTicket($project, array('title' => $destination_title, 'status' => 'in_progress'));
     $source = $this->createTestTicket($project, array('title' => 'Duplicate email', 'body' => 'Original email body.'));
     $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
     $comment = $this->createTestComment($source, $this->adminUser->uid, 'Follow-up from the duplicate.');
@@ -225,7 +226,7 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
     $this->backdropLogin($manager);
 
     $this->backdropPost($source_path . '/merge', array(
-      'ticket_ref' => $destination->title . ' [' . $destination->tid . ']',
+      'ticket_ref' => droptickets_ticket_label($destination, $project) . ': ' . $destination->title . ' [' . $destination->tid . ']',
     ), t('Review merge'));
     $this->assertText('1 existing comment will move with its author and date.');
     $this->backdropPost(NULL, array(), t('Merge tickets'));

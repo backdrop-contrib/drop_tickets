@@ -642,6 +642,8 @@ function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) 
     '#title' => t('Destination ticket'),
     '#description' => t('Start typing a ticket number or title.'),
     '#autocomplete_path' => 'drop/tickets/autocomplete',
+    // The selected value includes the ticket number, 255-character title, and ID.
+    '#maxlength' => 300,
     '#required' => TRUE,
   );
   $form['actions'] = array('#type' => 'actions');
