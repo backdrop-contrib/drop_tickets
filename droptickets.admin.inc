@@ -577,25 +577,30 @@ function droptickets_ticket_delete_form($form, &$form_state, DropTicket $ticket)
 function droptickets_ticket_delete_form_submit($form, &$form_state) {
   $ticket = $form['#ticket'];
 
-  // Delete associated comments.
-  $tcids = db_select('drop_ticket_comment', 'c')
-    ->fields('c', array('tcid'))
-    ->condition('c.tid', $ticket->tid)
-    ->execute()
-    ->fetchCol();
-  if ($tcids) {
-    entity_delete_multiple('drop_ticket_comment', $tcids);
+  $transaction = db_transaction();
+  try {
+    // Serialize deletion with a merge before identifying comments to delete.
+    $exists = db_select('drop_ticket', 't')->fields('t', array('tid'))
+      ->condition('tid', $ticket->tid)->forUpdate()->execute()->fetchField();
+    if (!$exists) {
+      $form_state['redirect'] = 'drop/tickets';
+      return;
+    }
+    $tcids = db_select('drop_ticket_comment', 'c')->fields('c', array('tcid'))
+      ->condition('c.tid', $ticket->tid)->execute()->fetchCol();
+    if ($tcids) {
+      entity_delete_multiple('drop_ticket_comment', $tcids);
+    }
+    db_delete('drop_ticket_relationship')
+      ->condition(db_or()->condition('tid_a', $ticket->tid)->condition('tid_b', $ticket->tid))
+      ->execute();
+    $ticket->delete();
   }
-
-  // Delete associated relationships.
-  db_delete('drop_ticket_relationship')
-    ->condition(db_or()
-      ->condition('tid_a', $ticket->tid)
-      ->condition('tid_b', $ticket->tid)
-    )
-    ->execute();
-
-  $ticket->delete();
+  catch (Throwable $e) {
+    $transaction->rollback();
+    throw $e;
+  }
+  unset($transaction);
   backdrop_set_message(t('Ticket deleted.'));
   $report = $form_state['ticket_report'] ?? NULL;
   $form_state['redirect'] = $report ? array($report['path'], array('query' => $report['query'])) : 'drop/tickets';
@@ -604,6 +609,179 @@ function droptickets_ticket_delete_form_submit($form, &$form_state) {
 // ---------------------------------------------------------------------------
 // Relate / unrelate forms
 // ---------------------------------------------------------------------------
+
+/**
+ * Selects the destination and confirms the contents of a ticket merge.
+ */
+function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) {
+  $form['#ticket'] = $ticket;
+  $cancel = 'drop/tickets/' . $ticket->tid;
+  if (!empty($form_state['storage']['merge_destination'])) {
+    $destination = drop_ticket_load($form_state['storage']['merge_destination']);
+    if ($destination && droptickets_ticket_access('update', $destination)) {
+      $comment_count = db_select('drop_ticket_comment', 'c')
+        ->condition('tid', $ticket->tid)
+        ->countQuery()->execute()->fetchField();
+      $form = confirm_form(
+        $form,
+        t('Merge %source into %destination?', array('%source' => $ticket->title, '%destination' => $destination->title)),
+        $cancel,
+        format_plural($comment_count, '1 existing comment will move with its author and date.', '@count existing comments will move separately with their authors and dates.')
+          . ' ' . t('The original description will become a separate comment if it has text. Attachments will be copied. The destination keeps its settings. The original ticket will be marked as merged and will link to the destination. An administrator or project manager can delete it later.'),
+        t('Merge tickets')
+      );
+      $form['#submit'][] = 'droptickets_ticket_merge_form_submit';
+      return $form;
+    }
+    unset($form_state['storage']['merge_destination']);
+    backdrop_set_message(t('The destination ticket is no longer available. Choose another ticket.'), 'warning');
+  }
+
+  $form['ticket_ref'] = array(
+    '#type' => 'textfield',
+    '#title' => t('Destination ticket'),
+    '#description' => t('Start typing a ticket number or title.'),
+    '#autocomplete_path' => 'drop/tickets/autocomplete',
+    '#required' => TRUE,
+  );
+  $form['actions'] = array('#type' => 'actions');
+  $form['actions']['submit'] = array('#type' => 'submit', '#value' => t('Review merge'));
+  $form['actions']['cancel'] = array('#type' => 'link', '#title' => t('Cancel'), '#href' => $cancel);
+  $form['#validate'][] = 'droptickets_ticket_merge_destination_validate';
+  $form['#submit'][] = 'droptickets_ticket_merge_review_submit';
+  return $form;
+}
+
+/**
+ * Validates the autocomplete value before displaying the confirmation.
+ */
+function droptickets_ticket_merge_destination_validate($form, &$form_state) {
+  $reference = trim($form_state['values']['ticket_ref']);
+  $destination = preg_match('/\[(\d+)\]$/D', $reference, $match) ? drop_ticket_load((int) $match[1]) : FALSE;
+  if (!$destination || $destination->tid == $form['#ticket']->tid || !droptickets_ticket_access('update', $destination)) {
+    form_set_error('ticket_ref', t('Select another ticket that is available for merging.'));
+    return;
+  }
+  $form_state['values']['merge_destination'] = (int) $destination->tid;
+}
+
+/**
+ * Rebuilds the form with the merge confirmation.
+ */
+function droptickets_ticket_merge_review_submit($form, &$form_state) {
+  $form_state['storage']['merge_destination'] = $form_state['values']['merge_destination'];
+  $form_state['rebuild'] = TRUE;
+}
+
+/**
+ * Applies the merge once both tickets have been reviewed.
+ */
+function droptickets_ticket_merge_form_submit($form, &$form_state) {
+  $source_tid = (int) $form['#ticket']->tid;
+  $destination_tid = (int) $form_state['storage']['merge_destination'];
+  $form_state['redirect'] = 'drop/tickets/' . $source_tid;
+  if (droptickets_ticket_merge($source_tid, $destination_tid)) {
+    $form_state['redirect'] = 'drop/tickets/' . $destination_tid;
+    backdrop_set_message(t('Ticket merged into !ticket.', array(
+      '!ticket' => l(droptickets_ticket_label(drop_ticket_load($destination_tid)), $form_state['redirect']),
+    )));
+  }
+  else {
+    backdrop_set_message(t('The tickets are no longer available for merging.'), 'warning');
+  }
+}
+
+/**
+ * Moves a duplicate's conversation into another ticket and keeps its record.
+ */
+function droptickets_ticket_merge($source_tid, $destination_tid) {
+  global $user;
+  if ($source_tid === $destination_tid || !db_field_exists('drop_ticket', 'merged_into_tid')) {
+    return FALSE;
+  }
+
+  $transaction = db_transaction();
+  try {
+    // Lock both records in a consistent order before rechecking eligibility.
+    $locked = db_select('drop_ticket', 't')
+      ->fields('t', array('tid'))
+      ->condition('tid', array($source_tid, $destination_tid), 'IN')
+      ->orderBy('tid')
+      ->forUpdate()
+      ->execute()->fetchCol();
+    if (count($locked) !== 2) {
+      return FALSE;
+    }
+    $source = entity_load_unchanged('drop_ticket', $source_tid);
+    $destination = entity_load_unchanged('drop_ticket', $destination_tid);
+    if (!$source || !$destination || !droptickets_ticket_merge_access($source) || !droptickets_ticket_access('update', $destination)) {
+      return FALSE;
+    }
+
+    if (trim($source->body) !== '') {
+      // Keep the original reporter, including user 0 for an inbound email.
+      $description = array(
+        'tid' => $destination_tid,
+        'body' => $source->body,
+        'body_format' => $source->body_format,
+        'uid' => $source->uid,
+        'created' => $source->created,
+        'changed' => $source->created,
+        'source' => empty($source->inbound_email) ? 'comment' : 'email_in',
+      );
+      $description['tcid'] = db_insert('drop_ticket_comment')->fields($description)->execute();
+      droptickets_track_comment_inline_images((object) $description);
+    }
+
+    // Reparent the actual comments so their IDs, authors and dates survive.
+    db_update('drop_ticket_comment')->fields(array('tid' => $destination_tid))
+      ->condition('tid', $source_tid)->execute();
+    foreach (array('drop_ticket_reaction', 'drop_notification') as $table) {
+      db_update($table)->fields(array('tid' => $destination_tid))
+        ->condition('tid', $source_tid)->condition('tcid', 0, '>')->execute();
+    }
+
+    // Save file references through Field API so deleting the source later
+    // leaves the destination's copies available.
+    $files = field_get_items('drop_ticket', $source, 'field_ticket_files');
+    if ($files) {
+      $language = field_language('drop_ticket', $destination, 'field_ticket_files');
+      $destination_files = field_get_items('drop_ticket', $destination, 'field_ticket_files') ?: array();
+      $existing_fids = array_fill_keys(array_column($destination_files, 'fid'), TRUE);
+      foreach ($files as $file) {
+        if (!isset($existing_fids[$file['fid']])) {
+          $destination_files[] = $file;
+          $existing_fids[$file['fid']] = TRUE;
+        }
+      }
+      $destination->original = clone $destination;
+      $destination->field_ticket_files[$language] = $destination_files;
+      field_attach_update('drop_ticket', $destination);
+    }
+
+    db_update('drop_ticket')->fields(array(
+      'merged_into_tid' => $destination_tid,
+      'status' => $source->type === 'discussion' ? 'disc_concluded' : 'closed',
+      'changed' => REQUEST_TIME,
+    ))->condition('tid', $source_tid)->execute();
+    db_update('drop_ticket')->fields(array('merged_into_tid' => $destination_tid))
+      ->condition('merged_into_tid', $source_tid)->execute();
+    db_update('drop_ticket')->fields(array('changed' => REQUEST_TIME))
+      ->condition('tid', $destination_tid)->execute();
+    if ($new_flag = droptickets_new_flag_tid()) {
+      droptickets_ticket_flag_unset($source_tid, $new_flag);
+    }
+    droptickets_event_write($source_tid, $user->uid, t('merged this ticket into @destination', array('@destination' => droptickets_ticket_label($destination))));
+    droptickets_event_write($destination_tid, $user->uid, t('merged @source into this ticket', array('@source' => droptickets_ticket_label($source))));
+    entity_get_controller('drop_ticket')->resetCache();
+    entity_get_controller('drop_ticket_comment')->resetCache();
+    return TRUE;
+  }
+  catch (Throwable $e) {
+    $transaction->rollback();
+    throw $e;
+  }
+}
 
 /**
  * Form: add a relationship between two tickets.
@@ -759,6 +937,12 @@ function droptickets_unrelate_confirm_form_submit($form, &$form_state) {
  * Form: add or edit a comment.
  */
 function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comment = NULL) {
+  if ($comment && (int) $comment->tid !== (int) $ticket->tid) {
+    backdrop_goto('drop/tickets/' . $comment->tid . '/comment/' . $comment->tcid . '/edit');
+  }
+  if (!empty($ticket->merged_into_tid)) {
+    backdrop_goto('drop/tickets/' . $ticket->tid);
+  }
   $is_edit = !empty($comment);
 
   $form['#ticket'] = $ticket;
@@ -825,6 +1009,12 @@ function droptickets_comment_form_submit($form, &$form_state) {
     $comment = new DropTicketComment();
   }
 
+  $ticket = drop_ticket_load($values['tid']);
+  if (!$ticket || !droptickets_ticket_access('update', $ticket) || (!empty($comment->tcid) && $comment->tid != $ticket->tid)) {
+    backdrop_set_message(t('This ticket or comment has moved. Open the current ticket to continue.'), 'warning');
+    $form_state['redirect'] = 'drop/tickets/' . (!empty($comment->tcid) ? $comment->tid : $values['tid']);
+    return;
+  }
   $comment->tid         = (int) $values['tid'];
   $comment->body        = $values['body'];
   $comment->body_format = $values['body_format'];

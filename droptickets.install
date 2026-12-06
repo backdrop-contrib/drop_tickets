@@ -106,6 +106,7 @@ function droptickets_schema() {
       ),
       'created' => array('type' => 'int', 'not null' => TRUE, 'default' => 0),
       'changed'  => array('type' => 'int', 'not null' => TRUE, 'default' => 0),
+      'merged_into_tid' => _droptickets_merged_into_field(),
       'import_id' => array(
         'type'        => 'varchar',
         'length'      => 64,
@@ -168,6 +169,7 @@ function droptickets_schema() {
       'uid'          => array('uid'),
       'parent_tid'   => array('parent_tid'),
       'goal_id'      => array('goal_id'),
+      'merged_into_tid' => array('merged_into_tid'),
     ),
   );
 
@@ -2010,6 +2012,30 @@ function droptickets_update_1043() {
       'length' => 32,
       'not null' => FALSE,
       'description' => 'Machine-readable event type, when available.',
+    ));
+  }
+}
+
+/**
+ * Defines the link from a merged ticket to its destination.
+ */
+function _droptickets_merged_into_field() {
+  return array(
+    'type' => 'int',
+    'unsigned' => TRUE,
+    'not null' => TRUE,
+    'default' => 0,
+    'description' => 'Destination ticket ID, or 0 for an unmerged ticket.',
+  );
+}
+
+/**
+ * Track merged tickets and their destinations.
+ */
+function droptickets_update_1044() {
+  if (!db_field_exists('drop_ticket', 'merged_into_tid')) {
+    db_add_field('drop_ticket', 'merged_into_tid', _droptickets_merged_into_field(), array(
+      'indexes' => array('merged_into_tid' => array('merged_into_tid')),
     ));
   }
 }

@@ -212,6 +212,42 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
   }
 
   /**
+   * The confirmation merges the conversation and leaves a deletable record.
+   */
+  public function testMergeTicket() {
+    $project = $this->createTestProject();
+    $destination = $this->createTestTicket($project, array('title' => 'Destination ticket', 'status' => 'in_progress'));
+    $source = $this->createTestTicket($project, array('title' => 'Duplicate email', 'body' => 'Original email body.'));
+    $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
+    $comment = $this->createTestComment($source, $this->adminUser->uid, 'Follow-up from the duplicate.');
+    $source_path = 'drop/tickets/' . $source->tid;
+    $destination_path = 'drop/tickets/' . $destination->tid;
+    $this->backdropLogin($manager);
+
+    $this->backdropPost($source_path . '/merge', array(
+      'ticket_ref' => $destination->title . ' [' . $destination->tid . ']',
+    ), t('Review merge'));
+    $this->assertText('1 existing comment will move with its author and date.');
+    $this->backdropPost(NULL, array(), t('Merge tickets'));
+    $this->assertUrl($destination_path);
+    $this->assertText('Original email body.');
+    $this->assertText('Follow-up from the duplicate.');
+    $moved = entity_load_unchanged('drop_ticket_comment', $comment->tcid);
+    $this->assertEqual($moved->tid, $destination->tid);
+    $this->assertEqual($moved->uid, $comment->uid);
+    $this->assertEqual($moved->created, $comment->created);
+    $this->assertEqual(entity_load_unchanged('drop_ticket', $destination->tid)->status, 'in_progress');
+
+    $this->backdropGet($source_path);
+    $this->assertText('Merged into');
+    $this->assertLink(t('Delete'));
+    $this->backdropPost($source_path . '/delete', array(), t('Delete'));
+    $this->backdropGet($destination_path);
+    $this->assertText('Original email body.');
+    $this->assertText('Follow-up from the duplicate.');
+  }
+
+  /**
    * Tests that comment counts appear on the ticket list page.
    */
   public function testCommentCountOnList() {

@@ -1954,15 +1954,22 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $sidebar  = '<div class="droptickets-view-sidebar">';
 
   // Actions at the top of the sidebar.
-  if (droptickets_ticket_access('update', $ticket)) {
+  $can_edit = droptickets_ticket_access('update', $ticket);
+  $can_delete = droptickets_ticket_access('delete', $ticket);
+  if ($can_edit || $can_delete) {
     $action_options = droptickets_ticket_report_link_options(droptickets_ticket_report_return());
     $sidebar .= '<div class="droptickets-sidebar-actions">';
-    $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
-    if (!empty($ticket->import_id)) {
-      $sidebar .= l(t('Activate'), 'drop/tickets/' . $ticket->tid . '/activate', array('attributes' => array('class' => array('droptickets-sidebar-activate'))));
+    if ($can_edit) {
+      $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
+      if (!empty($ticket->import_id)) {
+        $sidebar .= l(t('Activate'), 'drop/tickets/' . $ticket->tid . '/activate', array('attributes' => array('class' => array('droptickets-sidebar-activate'))));
+      }
+      if (droptickets_ticket_merge_access($ticket)) {
+        $sidebar .= l(t('Merge into another ticket'), 'drop/tickets/' . $ticket->tid . '/merge');
+      }
     }
 
-    if (droptickets_ticket_access('delete', $ticket)) {
+    if ($can_delete) {
       $sidebar .= l(t('Delete'), 'drop/tickets/' . $ticket->tid . '/delete', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-delete'))));
     }
     $sidebar .= '</div>';
@@ -2197,6 +2204,12 @@ function droptickets_ticket_view(DropTicket $ticket) {
   // Build main content.
   $events = droptickets_events_load($ticket->tid);
   $main = '<div class="droptickets-view-main">';
+  if (!empty($ticket->merged_into_tid)) {
+    $destination = drop_ticket_load($ticket->merged_into_tid);
+    $main .= '<p class="droptickets-card">' . ($destination
+      ? t('Merged into !ticket.', array('!ticket' => l(droptickets_ticket_label($destination) . ': ' . $destination->title, 'drop/tickets/' . $destination->tid)))
+      : t('The destination of this merged ticket has been deleted.')) . '</p>';
+  }
   if (!$is_discussion) {
     $reopen_count = 0;
     foreach ($events as $event) {
@@ -2385,7 +2398,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   // Pre-render the comment form so it can be embedded inline with the timeline.
   // Position: after the last comment for asc order, before the first for desc.
   $comment_form_html = '';
-  if (user_access('access droptickets')) {
+  if (empty($ticket->merged_into_tid) && user_access('access droptickets')) {
     module_load_include('inc', 'droptickets', 'droptickets.admin');
     $comment_form_renderable = backdrop_get_form('droptickets_comment_form', $ticket, NULL);
     $comment_form_html = '<div class="droptickets-reply-form">' . backdrop_render($comment_form_renderable) . '</div>';
@@ -2748,6 +2761,9 @@ function droptickets_react_ajax($entity_type, $entity_id) {
  * Page callback: mark a ticket as done (for DropBridge).
  */
 function droptickets_ticket_mark_done(DropTicket $ticket) {
+  if (!empty($ticket->merged_into_tid)) {
+    backdrop_goto('drop/tickets/' . $ticket->tid);
+  }
   $ticket->status = ($ticket->type === 'discussion') ? 'disc_concluded' : 'done';
   $ticket->save();
   backdrop_set_message(t('Ticket !link marked as done.', array('!link' => l(droptickets_ticket_label($ticket), 'drop/tickets/' . $ticket->tid))));
@@ -2758,6 +2774,9 @@ function droptickets_ticket_mark_done(DropTicket $ticket) {
  * Page callback: manually close a ticket.
  */
 function droptickets_ticket_close(DropTicket $ticket) {
+  if (!empty($ticket->merged_into_tid)) {
+    backdrop_goto('drop/tickets/' . $ticket->tid);
+  }
   $ticket->status = ($ticket->type === 'discussion') ? 'disc_concluded' : 'closed';
   $ticket->save();
   backdrop_set_message(t('Ticket !link has been closed.', array('!link' => l(droptickets_ticket_label($ticket), 'drop/tickets/' . $ticket->tid))));

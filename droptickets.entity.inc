@@ -33,6 +33,7 @@ class DropTicket extends Entity {
   public $inbound_email = NULL;
   public $is_verified   = 1;
   public $active_since  = NULL;
+  public $merged_into_tid = 0;
 
   /** {@inheritdoc} */
   public function id() {

@@ -222,6 +222,12 @@ function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
   if (!$account) {
     $account = $user;
   }
+  if ($op === 'update' && !empty($ticket->merged_into_tid)) {
+    return FALSE;
+  }
+  if ($op === 'delete' && !empty($ticket->merged_into_tid) && user_access('access droptickets', $account) && droptickets_close_access($ticket, $account)) {
+    return TRUE;
+  }
   if (user_access('administer droptickets', $account)) {
     return TRUE;
   }
@@ -240,6 +246,13 @@ function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
     return TRUE;
   }
   return FALSE;
+}
+
+/**
+ * Checks whether an administrator or project manager can merge a ticket.
+ */
+function droptickets_ticket_merge_access(DropTicket $ticket) {
+  return droptickets_ticket_access('update', $ticket) && droptickets_close_access($ticket);
 }
 
 /**
@@ -369,6 +382,16 @@ function droptickets_menu() {
     'page arguments'   => array('droptickets_ticket_delete_form', 2),
     'access callback'  => 'droptickets_ticket_access',
     'access arguments' => array('delete', 2),
+    'file'             => 'droptickets.admin.inc',
+    'type'             => MENU_CALLBACK,
+  );
+
+  $items['drop/tickets/%drop_ticket/merge'] = array(
+    'title'            => 'Merge ticket',
+    'page callback'    => 'backdrop_get_form',
+    'page arguments'   => array('droptickets_ticket_merge_form', 2),
+    'access callback'  => 'droptickets_ticket_merge_access',
+    'access arguments' => array(2),
     'file'             => 'droptickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
@@ -569,8 +592,8 @@ function droptickets_menu() {
     'title'            => 'Add comment',
     'page callback'    => 'backdrop_get_form',
     'page arguments'   => array('droptickets_comment_form', 2, NULL),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_access',
+    'access arguments' => array('update', 2),
     'file'             => 'droptickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
