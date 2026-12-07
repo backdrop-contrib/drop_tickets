@@ -223,7 +223,11 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
 
     $reference = droptickets_ticket_label($target) . ': ' . $target->title . ' [' . $target->tid . ']';
     foreach (array('Prep for archiv', (string) $target->tid, '#' . $target->ticket_number) as $search) {
-      $response = $this->backdropGet('drop/tickets/autocomplete/' . $search);
+      $response = $this->curlExec(array(
+        CURLOPT_HTTPGET => TRUE,
+        CURLOPT_URL => url('drop/tickets/autocomplete/' . $search, array('absolute' => TRUE)),
+        CURLOPT_NOBODY => FALSE,
+      ));
       $this->assertResponse(200);
       $matches = json_decode($response, TRUE);
       $this->assertTrue(isset($matches[$reference]), 'Autocomplete finds the target for ' . $search . '.');
