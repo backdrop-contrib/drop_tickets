@@ -2713,7 +2713,7 @@ function droptickets_ticket_autocomplete($string) {
   $string = trim($string);
   if (strlen($string) < 1) {
     backdrop_json_output($matches);
-    return;
+    exit();
   }
 
   // Load all projects for label building.
@@ -2753,7 +2753,9 @@ function droptickets_ticket_autocomplete($string) {
     $matches[$display] = check_plain($display);
   }
 
+  // Stop here so the page is not rendered after the JSON.
   backdrop_json_output($matches);
+  exit();
 }
 
 /**
