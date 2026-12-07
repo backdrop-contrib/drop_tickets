@@ -2710,6 +2710,7 @@ function droptickets_get_related($tid) {
  */
 function droptickets_ticket_autocomplete($string) {
   $matches = array();
+  $string = trim($string);
   if (strlen($string) < 1) {
     backdrop_json_output($matches);
     return;
@@ -2726,8 +2727,22 @@ function droptickets_ticket_autocomplete($string) {
     ->fields('t', array('tid', 'pid', 'ticket_number', 'title'))
     ->range(0, 10);
 
-  // Match on PREFIX-N or on words in the title and body (no comments here).
-  droptickets_search_condition($query, $string, FALSE);
+  if (preg_match('/^#?([0-9]+)$/D', $string, $number)) {
+    // Match the ID from the ticket URL and the number shown in ticket labels.
+    $query->condition(db_or()
+      ->condition('t.tid', $number[1])
+      ->condition('t.ticket_number', $number[1]));
+    $id_match = $query->addExpression('CASE WHEN t.tid = :ticket_id THEN 0 ELSE 1 END', 'id_match', array(':ticket_id' => $number[1]));
+    $query->orderBy($id_match);
+  }
+  else {
+    // Prefer a literal title match while retaining label and word searches.
+    $title_match = '%' . db_like($string) . '%';
+    droptickets_search_condition($query, $string, FALSE, $title_match);
+    $title_rank = $query->addExpression('CASE WHEN t.title LIKE :ticket_title THEN 0 ELSE 1 END', 'title_rank', array(':ticket_title' => $title_match));
+    $query->orderBy($title_rank);
+  }
+  $query->orderBy('t.tid', 'DESC');
 
   $tickets = $query->execute()->fetchAll();
 
@@ -2735,7 +2750,7 @@ function droptickets_ticket_autocomplete($string) {
     $prefix = isset($prefix_map[$ticket->pid]) ? $prefix_map[$ticket->pid] : '';
     $label  = $prefix ? $prefix . '-' . $ticket->ticket_number : '#' . $ticket->ticket_number;
     $display = $label . ': ' . $ticket->title . ' [' . $ticket->tid . ']';
-    $matches[$display] = $display;
+    $matches[$display] = check_plain($display);
   }
 
   backdrop_json_output($matches);
@@ -2834,12 +2849,14 @@ function droptickets_search_words($search) {
  *   Raw search text.
  * @param bool $include_comments
  *   Whether to also match ticket comments.
+ * @param string|null $title_pattern
+ *   An optional escaped LIKE pattern for literal title matches.
  *
  * @return string|null
  *   The boolean-mode FULLTEXT query string, usable for a relevance
  *   expression, or NULL when LIKE matching was used.
  */
-function droptickets_search_condition(SelectQueryInterface $query, $search, $include_comments = TRUE) {
+function droptickets_search_condition(SelectQueryInterface $query, $search, $include_comments = TRUE, $title_pattern = NULL) {
   $search = trim($search);
   $words = droptickets_search_words($search);
   $or = db_or();
@@ -2855,6 +2872,10 @@ function droptickets_search_condition(SelectQueryInterface $query, $search, $inc
         ->condition('t.ticket_number', (int) $m[2]));
       return NULL;
     }
+  }
+
+  if ($title_pattern !== NULL) {
+    $or->condition('t.title', $title_pattern, 'LIKE');
   }
 
   if ($words['long'] && droptickets_search_indexes_ready()) {

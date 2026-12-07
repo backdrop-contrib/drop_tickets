@@ -212,6 +212,31 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
   }
 
   /**
+   * Finds and relates a ticket by partial title, ID, or displayed number.
+   */
+  public function testRelateTicketAutocomplete() {
+    $project = $this->createTestProject();
+    $source = $this->createTestTicket($project);
+    $other_project = $this->createTestProject('Archive project');
+    $target = $this->createTestTicket($other_project, array('title' => 'Prep for archive'));
+    $this->backdropLogin($this->adminUser);
+
+    $reference = droptickets_ticket_label($target) . ': ' . $target->title . ' [' . $target->tid . ']';
+    foreach (array('Prep for archiv', (string) $target->tid, '#' . $target->ticket_number) as $search) {
+      $response = $this->backdropGet('drop/tickets/autocomplete/' . $search);
+      $this->assertResponse(200);
+      $matches = json_decode($response, TRUE);
+      $this->assertTrue(isset($matches[$reference]), 'Autocomplete finds the target for ' . $search . '.');
+    }
+
+    $this->backdropPost('drop/tickets/' . $source->tid . '/relate', array(
+      'ticket_ref' => $reference,
+      'type' => 'relates_to',
+    ), t('Add relation'));
+    $this->assertText(t('Relation added.'));
+  }
+
+  /**
    * The confirmation merges the conversation and leaves a deletable record.
    */
   public function testMergeTicket() {

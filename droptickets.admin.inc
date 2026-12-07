@@ -796,8 +796,9 @@ function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
     '#title'             => t('Ticket'),
     '#autocomplete_path' => 'drop/tickets/autocomplete',
     '#required'          => TRUE,
-    '#description'       => t('Start typing a ticket number or title.'),
+    '#description'       => t('Search by ticket title or number (for example, 673 or #673), then select a ticket.'),
     '#size'              => 50,
+    '#maxlength'         => 300,
   );
 
   $form['type'] = array(
