@@ -255,7 +255,8 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
  *
  * Collects options that change how a list looks (not which tickets are in
  * it) behind one small button, so they don't crowd the filters. Each option
- * is a link that flips it and keeps the current filters.
+ * is a link that flips it and keeps the current filters. droptickets.js opens
+ * and closes the list.
  *
  * @param array $items
  *   A list of options, each an array with:
@@ -268,6 +269,9 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
  *   The menu markup.
  */
 function _droptickets_display_menu_html(array $items) {
+  static $counter = 0;
+  $counter++;
+  $list_id = 'droptickets-display-list-' . $counter;
   $on_count = 0;
   $links = '';
   foreach ($items as $item) {
@@ -283,12 +287,15 @@ function _droptickets_display_menu_html(array $items) {
     )) . '</li>';
   }
   $count = $on_count ? ' <span class="droptickets-display-menu__count">' . $on_count . '</span>' : '';
-  return '<details class="droptickets-display-menu">'
-    . '<summary class="droptickets-display-menu__button" title="' . t('Change how this list looks') . '">'
+  // A plain button and list, not <details>: themes style details and summary
+  // as collapsible fieldsets (with their own triangle), which would fight
+  // this button. Without JavaScript the options just show as a list.
+  return '<div class="droptickets-display-menu">'
+    . '<button type="button" class="droptickets-display-menu__button" aria-expanded="false" aria-controls="' . $list_id . '" title="' . t('Change how this list looks') . '">'
     . icon('sliders-horizontal', array('attributes' => array('width' => 14, 'height' => 14)))
-    . ' ' . t('Display') . $count . '</summary>'
-    . '<ul class="droptickets-display-menu__list">' . $links . '</ul>'
-    . '</details>';
+    . ' <span>' . t('Display') . '</span>' . $count . '</button>'
+    . '<ul class="droptickets-display-menu__list" id="' . $list_id . '">' . $links . '</ul>'
+    . '</div>';
 }
 
 /**
@@ -590,12 +597,8 @@ function droptickets_list_page() {
     }
   }
 
-  // Page-wide actions go in the tabs row, so this row holds only filters.
-  droptickets_section_nav_extra($unverified_badge);
-  droptickets_section_nav_extra($all_mode_btn);
-
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . $all_mode_btn . $unverified_badge . '</div>',
     '#weight' => -18,
   );
 
@@ -3348,11 +3351,8 @@ function droptickets_recent_page() {
     }
   }
 
-  // Project Mode goes in the tabs row, so this row holds only filters.
-  droptickets_section_nav_extra($mode_btn);
-
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $triage_link . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . $triage_link . '</div>',
     '#weight' => -20,
   );
 
@@ -3932,11 +3932,8 @@ function droptickets_stale_report_page() {
     'status'   => $status_filter ?: NULL,
   )));
 
-  // Project Mode goes in the tabs row, so this row holds only filters.
-  droptickets_section_nav_extra($mode_btn);
-
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
     '#weight' => -20,
   );
 
@@ -4188,11 +4185,8 @@ function droptickets_review_page() {
     'status' => $status_filter ?: NULL,
   )));
 
-  // Project Mode goes in the tabs row, so this row holds only filters.
-  droptickets_section_nav_extra($mode_btn);
-
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
     '#weight' => -20,
   );
 

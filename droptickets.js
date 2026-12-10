@@ -530,31 +530,45 @@
 }(jQuery));
 
 /**
- * Display menu: close it on a click outside or Escape. It is a <details>
- * element, so its own button opens and closes it without this.
+ * Display menu: the button opens and closes the list; an outside click or
+ * Escape closes it. Without this script the list stays visible as plain links.
  */
 (function ($) {
   'use strict';
 
+  function setOpen($menu, open) {
+    var $button = $menu.find('.droptickets-display-menu__button');
+    $button.attr('aria-expanded', open ? 'true' : 'false');
+    $menu.find('.droptickets-display-menu__list').prop('hidden', !open);
+  }
+
   Backdrop.behaviors.dropticketsDisplayMenu = {
     attach: function (context) {
-      if (!$('.droptickets-display-menu', context).length) {
-        return;
-      }
-      $(document).once('droptickets-display-menu').on('click', function (event) {
-        $('.droptickets-display-menu[open]').each(function () {
-          if (!$.contains(this, event.target)) {
-            this.open = false;
-          }
+      $('.droptickets-display-menu', context).once('droptickets-display-menu').each(function () {
+        var $menu = $(this);
+        $menu.addClass('is-js');
+        setOpen($menu, false);
+        $menu.find('.droptickets-display-menu__button').on('click', function (event) {
+          event.stopPropagation();
+          setOpen($menu, $(this).attr('aria-expanded') !== 'true');
         });
-      }).on('keydown', function (event) {
-        if (event.which === 27) {
-          $('.droptickets-display-menu[open]').each(function () {
-            this.open = false;
-            $(this).find('summary').trigger('focus');
-          });
-        }
+        $menu.on('click', function (event) {
+          event.stopPropagation();
+        });
       });
     }
   };
+
+  $(document).on('click.dropticketsDisplay', function () {
+    $('.droptickets-display-menu.is-js').each(function () {
+      setOpen($(this), false);
+    });
+  });
+  $(document).on('keydown.dropticketsDisplay', function (event) {
+    if (event.which === 27) {
+      $('.droptickets-display-menu.is-js').each(function () {
+        setOpen($(this), false);
+      });
+    }
+  });
 })(jQuery);
