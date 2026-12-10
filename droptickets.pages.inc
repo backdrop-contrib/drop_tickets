@@ -251,6 +251,47 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
 }
 
 /**
+ * Renders the Display menu for a ticket list.
+ *
+ * Collects options that change how a list looks (not which tickets are in
+ * it) behind one small button, so they don't crowd the filters. Each option
+ * is a link that flips it and keeps the current filters.
+ *
+ * @param array $items
+ *   A list of options, each an array with:
+ *   - title: The option label.
+ *   - on: TRUE when the option is currently on.
+ *   - href: The path to link to.
+ *   - query: The query for the link, with the option flipped.
+ *
+ * @return string
+ *   The menu markup.
+ */
+function _droptickets_display_menu_html(array $items) {
+  $on_count = 0;
+  $links = '';
+  foreach ($items as $item) {
+    if ($item['on']) {
+      $on_count++;
+    }
+    $mark = icon($item['on'] ? 'check-square' : 'square', array('attributes' => array('width' => 15, 'height' => 15)));
+    $state = '<span class="element-invisible">' . ($item['on'] ? t('(on)') : t('(off)')) . '</span>';
+    $links .= '<li>' . l($mark . ' ' . check_plain($item['title']) . ' ' . $state, $item['href'], array(
+      'query' => $item['query'],
+      'html' => TRUE,
+      'attributes' => array('class' => array('droptickets-display-menu__item', $item['on'] ? 'is-on' : 'is-off')),
+    )) . '</li>';
+  }
+  $count = $on_count ? ' <span class="droptickets-display-menu__count">' . $on_count . '</span>' : '';
+  return '<details class="droptickets-display-menu">'
+    . '<summary class="droptickets-display-menu__button" title="' . t('Change how this list looks') . '">'
+    . icon('sliders-horizontal', array('attributes' => array('width' => 14, 'height' => 14)))
+    . ' ' . t('Display') . $count . '</summary>'
+    . '<ul class="droptickets-display-menu__list">' . $links . '</ul>'
+    . '</details>';
+}
+
+/**
  * Cleans an assignee value from the URL or saved Project Mode filters.
  *
  * @param mixed $value
@@ -486,16 +527,39 @@ function droptickets_list_page() {
 
   $filter_form .= '<input type="search" name="search" value="' . check_plain($search) . '" placeholder="' . t('Search tickets…') . '" class="droptickets-search-input">'
     . '<button type="submit" class="droptickets-search-btn">' . icon('magnifying-glass', array('attributes' => array('width' => 15, 'height' => 15))) . '</button>'
-    . '<label class="droptickets-show-children-label">'
-    . '<input type="checkbox" name="show_children" value="1"' . ($show_children ? ' checked' : '') . ' onchange="this.form.submit()">'
-    . ' ' . t('Show subtasks')
-    . '</label>'
+    . ($show_children ? '<input type="hidden" name="show_children" value="1">' : '')
     . '</form>';
 
   // "Show tags" toggle — rendered outside the filter form so it doesn't
   // submit alongside the GET filters. Clicking flips the persisted
   // preference while preserving the current filter query string.
-  $show_tags_toggle = _droptickets_show_tags_toggle_html($user->uid, 'drop/tickets', $current_query);
+  // Display menu: options that change how the list looks, not which
+  // tickets are in it. Each item is a link that flips one option and keeps
+  // the filters. Show tags is a saved preference (handled at the top of this
+  // page); Show subtasks is part of the URL.
+  $subtasks_query = $current_query;
+  if ($show_children) {
+    unset($subtasks_query['show_children']);
+  }
+  else {
+    $subtasks_query['show_children'] = 1;
+  }
+  $tags_query = $current_query;
+  $tags_query['show_tags'] = droptickets_show_list_tags_get($user->uid) ? '0' : '1';
+  $display_menu = _droptickets_display_menu_html(array(
+    array(
+      'title' => t('Show subtasks'),
+      'on'    => $show_children,
+      'href'  => 'drop/tickets',
+      'query' => $subtasks_query,
+    ),
+    array(
+      'title' => t('Show tags'),
+      'on'    => droptickets_show_list_tags_get($user->uid),
+      'href'  => 'drop/tickets',
+      'query' => $tags_query,
+    ),
+  ));
 
   // Project Mode button for All Tickets.
   $all_mode_query = $current_query;
@@ -526,8 +590,12 @@ function droptickets_list_page() {
     }
   }
 
+  // Page-wide actions go in the tabs row, so this row holds only filters.
+  droptickets_section_nav_extra($unverified_badge);
+  droptickets_section_nav_extra($all_mode_btn);
+
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $tag_badge . $assignee_badge . $all_mode_btn . $unverified_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . '</div>',
     '#weight' => -18,
   );
 
@@ -3280,8 +3348,11 @@ function droptickets_recent_page() {
     }
   }
 
+  // Project Mode goes in the tabs row, so this row holds only filters.
+  droptickets_section_nav_extra($mode_btn);
+
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . $triage_link . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $triage_link . '</div>',
     '#weight' => -20,
   );
 
@@ -3861,8 +3932,11 @@ function droptickets_stale_report_page() {
     'status'   => $status_filter ?: NULL,
   )));
 
+  // Project Mode goes in the tabs row, so this row holds only filters.
+  droptickets_section_nav_extra($mode_btn);
+
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . '</div>',
     '#weight' => -20,
   );
 
@@ -4114,8 +4188,11 @@ function droptickets_review_page() {
     'status' => $status_filter ?: NULL,
   )));
 
+  // Project Mode goes in the tabs row, so this row holds only filters.
+  droptickets_section_nav_extra($mode_btn);
+
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . '</div>',
     '#weight' => -20,
   );
 

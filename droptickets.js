@@ -528,3 +528,33 @@
     }
   };
 }(jQuery));
+
+/**
+ * Display menu: close it on a click outside or Escape. It is a <details>
+ * element, so its own button opens and closes it without this.
+ */
+(function ($) {
+  'use strict';
+
+  Backdrop.behaviors.dropticketsDisplayMenu = {
+    attach: function (context) {
+      if (!$('.droptickets-display-menu', context).length) {
+        return;
+      }
+      $(document).once('droptickets-display-menu').on('click', function (event) {
+        $('.droptickets-display-menu[open]').each(function () {
+          if (!$.contains(this, event.target)) {
+            this.open = false;
+          }
+        });
+      }).on('keydown', function (event) {
+        if (event.which === 27) {
+          $('.droptickets-display-menu[open]').each(function () {
+            this.open = false;
+            $(this).find('summary').trigger('focus');
+          });
+        }
+      });
+    }
+  };
+})(jQuery);

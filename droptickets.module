@@ -3383,11 +3383,36 @@ function droptickets_drop_section_nav_extras($section) {
   if ($section !== 'tickets' || !user_access('access droptickets')) {
     return array();
   }
-  return array(
-    l(t('+ New Ticket'), 'drop/tickets/add', array(
-      'attributes' => array('class' => array('drop-snav__action-btn')),
-    )),
-  );
+  // Page actions handed over by the page callback (Project Mode, the
+  // unverified badge), then New Ticket last.
+  $extras = droptickets_section_nav_extra();
+  $extras[] = l(t('+ New Ticket'), 'drop/tickets/add', array(
+    'attributes' => array('class' => array('drop-snav__action-btn')),
+  ));
+  return $extras;
+}
+
+/**
+ * Adds markup to the right of the tickets section nav, or returns it.
+ *
+ * Report pages put page-wide actions (Project Mode, the unverified badge) in
+ * the tabs row rather than among their filters, so the filter row holds only
+ * filters. The page callback runs before the nav block renders, so a page
+ * adds its actions here and droptickets_drop_section_nav_extras() picks them
+ * up.
+ *
+ * @param string|null $html
+ *   Markup to add, or NULL to read what was added.
+ *
+ * @return array
+ *   The markup added so far, in order.
+ */
+function droptickets_section_nav_extra($html = NULL) {
+  $extras = &backdrop_static(__FUNCTION__, array());
+  if ($html !== NULL && $html !== '') {
+    $extras[] = $html;
+  }
+  return $extras;
 }
 
 /**

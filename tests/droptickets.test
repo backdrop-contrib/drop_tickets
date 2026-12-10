@@ -1265,6 +1265,31 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
   }
 
   /**
+   * Display options sit in the Display menu; Project Mode is in the tabs row.
+   */
+  public function testDisplayMenuAndTabsRowActions() {
+    $project = $this->createTestProject();
+    $parent = $this->createTestTicket($project, array('title' => 'Parent ticket'));
+    $this->createTestTicket($project, array('title' => 'Child ticket', 'parent_tid' => $parent->tid));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets');
+    $this->assertRaw('droptickets-display-menu', 'The Display menu is on the page.');
+    $this->assertNoRaw('type="checkbox" name="show_children"', 'Show subtasks is no longer a checkbox in the filters.');
+    $this->assertNoText('Child ticket', 'Subtasks are hidden by default.');
+
+    // Project Mode is in the section nav's extras, not the filter row.
+    $extras = $this->xpath('//div[contains(@class, "drop-snav__extras")]//a[contains(@class, "droptickets-project-mode-btn")]');
+    $this->assertEqual(count($extras), 1, 'Project Mode is in the tabs row.');
+    $in_filters = $this->xpath('//div[contains(@class, "droptickets-filter-row")]//a[contains(@class, "droptickets-project-mode-btn")]');
+    $this->assertEqual(count($in_filters), 0, 'Project Mode is not in the filter row.');
+
+    $this->clickLink(t('Show subtasks'));
+    $this->assertText('Child ticket', 'Show subtasks in the Display menu shows subtasks.');
+    $this->assertRaw('name="show_children" value="1"', 'The filter form keeps Show subtasks.');
+  }
+
+  /**
    * Tests that text search matches tickets by title.
    */
   public function testSearchByTitle() {

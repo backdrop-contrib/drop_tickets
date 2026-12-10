@@ -161,6 +161,100 @@
   color: var(--drop-primary, #1565c0);
 }
 
+/* Display menu — options that change how a list looks (Show subtasks, Show
+   tags) behind one button, so they don't crowd the filters. Built on
+   <details>, so it opens without JavaScript; droptickets.js closes it on an
+   outside click or Escape. */
+.droptickets-display-menu {
+  position: relative;
+}
+
+.droptickets-display-menu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--drop-border, #ccc);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--drop-text-secondary, #555);
+  font-size: 0.875em;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.droptickets-display-menu__button::-webkit-details-marker {
+  display: none;
+}
+
+.droptickets-display-menu__button:hover,
+.droptickets-display-menu[open] .droptickets-display-menu__button {
+  border-color: var(--drop-primary, #1565c0);
+  color: var(--drop-primary, #1565c0);
+}
+
+.droptickets-display-menu__count {
+  display: inline-block;
+  min-width: 1.3em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--drop-primary, #1565c0);
+  color: #fff;
+  font-size: 0.8em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.droptickets-display-menu__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 11rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--drop-border, #ccc);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.droptickets-display-menu__list li {
+  margin: 0;
+  padding: 0;
+}
+
+.droptickets-display-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  color: var(--drop-text, #222);
+  font-size: 0.875em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.droptickets-display-menu__item:hover,
+.droptickets-display-menu__item:focus {
+  background: var(--drop-highlight, #e3f2fd);
+  color: var(--drop-primary, #1565c0);
+  text-decoration: none;
+}
+
+.droptickets-display-menu__item.is-on svg {
+  color: var(--drop-primary, #1565c0);
+}
+
+/* Page actions moved into the tabs row (Project Mode, unverified badge):
+   the row's own gap spaces them, so drop the filter-row margins. */
+.drop-snav__extras .droptickets-project-mode-btn,
+.drop-snav__extras .droptickets-unverified-badge {
+  margin-left: 0;
+}
+
 /* Untagged indicator — small muted amber glyph next to the title on list
    rows when the ticket has zero tags. Visible whether or not the Show tags
    toggle is on, so the "missing tags" signal stays scannable. */
