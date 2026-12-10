@@ -906,11 +906,27 @@ function droptickets_drop_reports() {
 /**
  * Implements hook_menu_local_tasks_alter().
  *
- * Hides the "All tickets" default task from the Local Tasks block — it belongs
- * in the Drop Section Navigation instead. Leaves the admin-only tabs (Settings,
- * Manage fields, Manage display) visible and de-emphasised.
+ * Adds an "Add ticket" action to the ticket pages; Drop Suite shows it as a
+ * button on the right of the section nav. Hides the "All tickets" default
+ * task from the Local Tasks block: it belongs in the Drop Section Navigation
+ * instead.
  */
 function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
+  $path = current_path();
+  if (($path === 'drop/tickets' || strpos($path, 'drop/tickets/') === 0)
+    && $path !== 'drop/tickets/add'
+    && !preg_match('#^drop/tickets/settings(/|$)#', $path)
+    && user_access('access droptickets')) {
+    $data['actions']['output'][] = array(
+      '#theme' => 'menu_local_action',
+      '#link' => array(
+        'title' => t('Add ticket'),
+        'href' => 'drop/tickets/add',
+        'localized_options' => array(),
+      ),
+    );
+  }
+
   if ($root_path !== 'drop/tickets') {
     return;
   }
@@ -3373,20 +3389,6 @@ function droptickets_drop_settings_info() {
       'permission' => 'administer droptickets',
       'weight' => 11,
     ),
-  );
-}
-
-/**
- * Implements hook_drop_section_nav_extras().
- */
-function droptickets_drop_section_nav_extras($section) {
-  if ($section !== 'tickets' || !user_access('access droptickets')) {
-    return array();
-  }
-  return array(
-    l(t('+ New Ticket'), 'drop/tickets/add', array(
-      'attributes' => array('class' => array('drop-snav__action-btn')),
-    )),
   );
 }
 
