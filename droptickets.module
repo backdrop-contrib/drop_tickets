@@ -3405,7 +3405,18 @@ function droptickets_drop_section_links($section) {
     'title'        => t('All tickets'),
     'href'         => 'drop/tickets',
     'weight'       => -20,
-    'active_paths' => array('drop/tickets', 'drop/tickets/all'),
+    // Only the explicit sub-path: drop/tickets itself is matched by href, and
+    // listing it here would keep this tab lit next to My tickets and
+    // Discussions, which are drop/tickets with a query.
+    'active_paths' => array('drop/tickets/all'),
+  );
+
+  // My tickets — the same list, limited to the person viewing it.
+  $links['mine'] = array(
+    'title'   => t('My tickets'),
+    'href'    => 'drop/tickets',
+    'options' => array('query' => array('assignee' => 'me')),
+    'weight'  => -15,
   );
 
   // Flagged — badge shows count of currently flagged tickets.

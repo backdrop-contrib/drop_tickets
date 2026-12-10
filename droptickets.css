@@ -101,6 +101,19 @@
   color: #c62828;
 }
 
+/* A name in the Assignee column filters the list to that person. Kept quiet
+   so the column still reads as names, with a dotted underline as the hint. */
+.droptickets-assignee-filter {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.droptickets-assignee-filter:hover,
+.droptickets-assignee-filter:focus {
+  text-decoration-style: solid;
+}
+
 .droptickets-unverified-badge {
   display: inline-flex;
   align-items: center;

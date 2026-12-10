@@ -251,6 +251,41 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
 }
 
 /**
+ * Cleans an assignee value from the URL or saved Project Mode filters.
+ *
+ * @param mixed $value
+ *   A uid, or "me".
+ *
+ * @return string|int
+ *   'me', a positive uid, or '' when the value is not usable.
+ */
+function _droptickets_assignee_param($value) {
+  if ($value === 'me') {
+    return 'me';
+  }
+  if (is_numeric($value) && (int) $value > 0) {
+    return (int) $value;
+  }
+  return '';
+}
+
+/**
+ * Turns a cleaned assignee value into the uid to filter on.
+ *
+ * @param string|int $param
+ *   A value from _droptickets_assignee_param().
+ *
+ * @return int
+ *   The uid, or 0 for no assignee filter.
+ */
+function _droptickets_assignee_param_uid($param) {
+  if ($param === 'me') {
+    return (int) $GLOBALS['user']->uid;
+  }
+  return (int) $param;
+}
+
+/**
  * Page callback: ticket list with status and project filters.
  */
 function droptickets_list_page() {
@@ -283,8 +318,11 @@ function droptickets_list_page() {
   // Project filter.
   $pid_filter = (!empty($_GET['pid']) && is_numeric($_GET['pid'])) ? (int) $_GET['pid'] : 0;
 
-  // Assignee filter.
-  $assignee_filter = (!empty($_GET['assignee']) && is_numeric($_GET['assignee'])) ? (int) $_GET['assignee'] : 0;
+  // Assignee filter: a person's uid, or "me" for whoever is viewing (the My
+  // tickets tab, so one bookmark works for everyone). $assignee_param keeps
+  // the form used in the URL; $assignee_filter is the uid to filter on.
+  $assignee_param  = isset($_GET['assignee']) ? _droptickets_assignee_param($_GET['assignee']) : '';
+  $assignee_filter = _droptickets_assignee_param_uid($assignee_param);
 
   // Tag filter.
   $tag_filter = (!empty($_GET['tag']) && is_numeric($_GET['tag'])) ? (int) $_GET['tag'] : 0;
@@ -303,15 +341,15 @@ function droptickets_list_page() {
       'pid'      => $pid_filter ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
-      'assignee' => $assignee_filter ?: NULL,
+      'assignee' => $assignee_param ?: NULL,
     ));
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_filter ?: NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
   if (isset($_GET['exit_mode'])) {
     droptickets_project_mode_clear($user->uid);
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_filter ?: NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
@@ -323,7 +361,8 @@ function droptickets_list_page() {
     $pid_filter     = !empty($f['pid'])      ? (int) $f['pid']        : 0;
     $tag_filter     = !empty($f['tag'])      ? (int) $f['tag']        : 0;
     $search         = !empty($f['search'])   ? (string) $f['search']  : '';
-    $assignee_filter = !empty($f['assignee']) ? (int) $f['assignee']  : 0;
+    $assignee_param  = !empty($f['assignee']) ? _droptickets_assignee_param($f['assignee']) : '';
+    $assignee_filter = _droptickets_assignee_param_uid($assignee_param);
   }
   // If in project mode on All Tickets and filters changed, update the saved state.
   elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']))) {
@@ -332,11 +371,21 @@ function droptickets_list_page() {
       'pid'      => $pid_filter ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
-      'assignee' => $assignee_filter ?: NULL,
+      'assignee' => $assignee_param ?: NULL,
     ));
     $project_mode    = droptickets_project_mode_get($user->uid);
     $all_mode_active = TRUE;
   }
+
+  // The current filters, for links that change one thing and keep the rest.
+  $current_query = array_filter(array(
+    'status'        => $status !== 'all' ? $status : NULL,
+    'pid'           => $pid_filter ?: NULL,
+    'tag'           => $tag_filter ?: NULL,
+    'search'        => $search !== '' ? $search : NULL,
+    'assignee'      => $assignee_param ?: NULL,
+    'show_children' => $show_children ? 1 : NULL,
+  ));
 
   // Combined filter row: status dropdown + project dropdown + search + add link.
 
@@ -395,18 +444,37 @@ function droptickets_list_page() {
     $term_load = entity_load('taxonomy_term', array($tag_filter));
     $term      = $term_load ? reset($term_load) : NULL;
     if ($term) {
-      $clear_q = array('status' => $status);
-      if ($pid_filter) { $clear_q['pid'] = $pid_filter; }
-      if ($search !== '') { $clear_q['search'] = $search; }
-      if ($show_children) { $clear_q['show_children'] = 1; }
+      $clear_q = $current_query;
+      unset($clear_q['tag']);
       $tag_badge = ' <a href="' . url('drop/tickets', array('query' => $clear_q)) . '" class="droptickets-tag-badge">'
         . check_plain($term->name) . ' ×</a>';
     }
   }
 
+  // Active assignee badge — the one-click clear for My tickets and for a
+  // name clicked in the Assignee column.
+  $assignee_badge = '';
+  if ($assignee_filter) {
+    $clear_q = $current_query;
+    unset($clear_q['assignee']);
+    if ($assignee_param === 'me') {
+      $badge_text = t('Assigned to me');
+    }
+    else {
+      $badge_account = user_load($assignee_filter);
+      $badge_text = t('Assigned to @name', array('@name' => $badge_account ? $badge_account->name : $assignee_filter));
+    }
+    $assignee_badge = ' <a href="' . url('drop/tickets', array('query' => $clear_q)) . '" class="droptickets-tag-badge" title="' . t('Show tickets for everyone') . '">'
+      . check_plain($badge_text) . ' ×</a>';
+  }
+
   // Assemble the single combined form.
   $filter_form = '<form method="get" action="' . url('drop/tickets') . '" class="droptickets-filter-form">'
     . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()">' . $status_opts_html . '</select>';
+  if ($assignee_param) {
+    // Keep the assignee when another filter changes.
+    $filter_form .= '<input type="hidden" name="assignee" value="' . check_plain($assignee_param) . '">';
+  }
 
   if ($show_proj_select) {
     $filter_form .= '<select name="pid" class="droptickets-filter-select" onchange="this.form.submit()">' . $proj_opts_html . '</select>';
@@ -427,24 +495,11 @@ function droptickets_list_page() {
   // "Show tags" toggle — rendered outside the filter form so it doesn't
   // submit alongside the GET filters. Clicking flips the persisted
   // preference while preserving the current filter query string.
-  $tags_toggle_query = array_filter(array(
-    'status'        => $status !== 'all' ? $status : NULL,
-    'pid'           => $pid_filter ?: NULL,
-    'tag'           => $tag_filter ?: NULL,
-    'search'        => $search ?: NULL,
-    'assignee'      => $assignee_filter ?: NULL,
-    'show_children' => $show_children ? 1 : NULL,
-  ));
-  $show_tags_toggle = _droptickets_show_tags_toggle_html($user->uid, 'drop/tickets', $tags_toggle_query);
+  $show_tags_toggle = _droptickets_show_tags_toggle_html($user->uid, 'drop/tickets', $current_query);
 
   // Project Mode button for All Tickets.
-  $all_mode_query = array_filter(array(
-    'status'   => $status !== 'all' ? $status : NULL,
-    'pid'      => $pid_filter ?: NULL,
-    'tag'      => $tag_filter ?: NULL,
-    'search'   => $search ?: NULL,
-    'assignee' => $assignee_filter ?: NULL,
-  ));
+  $all_mode_query = $current_query;
+  unset($all_mode_query['show_children']);
   if ($all_mode_active) {
     $exit_url    = url('drop/tickets', array('query' => array('exit_mode' => 1) + $all_mode_query));
     $all_mode_btn = '<a href="' . $exit_url . '" class="droptickets-project-mode-btn droptickets-project-mode-btn--active" title="' . t('Project Mode is active. Current filters are frozen. Click to exit.') . '">'
@@ -472,7 +527,7 @@ function droptickets_list_page() {
   }
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $tag_badge . $all_mode_btn . $unverified_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $tag_badge . $assignee_badge . $all_mode_btn . $unverified_badge . '</div>',
     '#weight' => -18,
   );
 
@@ -507,7 +562,15 @@ function droptickets_list_page() {
 
   $tickets = $query->extend('PagerDefault')->limit(25)->execute()->fetchAll();
 
-  $empty_msg = $search !== '' ? t('No tickets matched "@search".', array('@search' => $search)) : t('No tickets with this status.');
+  if ($search !== '') {
+    $empty_msg = t('No tickets matched "@search".', array('@search' => $search));
+  }
+  elseif ($assignee_param === 'me') {
+    $empty_msg = t('No tickets with this status are assigned to you.');
+  }
+  else {
+    $empty_msg = t('No tickets with this status.');
+  }
   if (empty($tickets)) {
     $output['empty'] = array(
       '#markup' => '<p class="droptickets-empty">' . $empty_msg . '</p>',
@@ -598,7 +661,7 @@ function droptickets_list_page() {
     'status' => $status,
     'pid' => $pid_filter,
     'tag' => $tag_filter,
-    'assignee' => $assignee_filter,
+    'assignee' => $assignee_param,
     'show_children' => (int) $show_children,
     'page' => pager_find_page(),
   ));
@@ -678,6 +741,14 @@ function droptickets_list_page() {
 
     $comment_cell = _droptickets_comment_cell_markup($ticket->tid, $comment_info);
 
+    // A person's name filters the list to their tickets ("me" for your own,
+    // so the My tickets tab lights up). The Team and On Hold stay plain.
+    $ticket_mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
+    if ($ticket_mode === 'user' && !empty($ticket->assignee_uid) && (int) $ticket->assignee_uid !== $assignee_filter) {
+      $name_q = $current_query;
+      $name_q['assignee'] = ((int) $ticket->assignee_uid === (int) $user->uid) ? 'me' : (int) $ticket->assignee_uid;
+      $assignee = '<a href="' . url('drop/tickets', array('query' => $name_q)) . '" class="droptickets-assignee-filter" title="' . t('Show only tickets assigned to this person') . '">' . $assignee . '</a>';
+    }
     $row_data[] = array('data' => $assignee);
     $row_data[] = array('data' => $comment_cell, 'class' => array('droptickets-col-comments'));
     $row_data[] = array('data' => l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/edit', $ticket_link_options));

@@ -1227,6 +1227,44 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
   }
 
   /**
+   * My tickets (?assignee=me) shows only the viewer's tickets.
+   */
+  public function testMyTicketsTab() {
+    $project = $this->createTestProject();
+    $other = $this->backdropCreateUser(array('access droptickets'));
+    $this->createTestTicket($project, array('title' => 'Mine ticket', 'assignee_uid' => $this->adminUser->uid));
+    $this->createTestTicket($project, array('title' => 'Their ticket', 'assignee_uid' => $other->uid));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets');
+    $this->assertLink(t('My tickets'), 0, 'The My tickets tab is in the section nav.');
+
+    $this->backdropGet('drop/tickets', array('query' => array('assignee' => 'me')));
+    $this->assertText('Mine ticket', 'My ticket is listed.');
+    $this->assertNoText('Their ticket', 'Someone else\'s ticket is not listed.');
+    $this->assertText('Assigned to me', 'A badge shows the assignee filter.');
+    $this->assertRaw('name="assignee" value="me"', 'The filter form keeps the assignee.');
+  }
+
+  /**
+   * A name in the Assignee column links to that person's tickets.
+   */
+  public function testAssigneeNameFilters() {
+    $project = $this->createTestProject();
+    $other = $this->backdropCreateUser(array('access droptickets'));
+    $this->createTestTicket($project, array('title' => 'Mine ticket', 'assignee_uid' => $this->adminUser->uid));
+    $this->createTestTicket($project, array('title' => 'Their ticket', 'assignee_uid' => $other->uid));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets');
+    $this->assertRaw('assignee=' . $other->uid, 'The other person\'s name links to their tickets.');
+    $this->clickLink($other->name);
+    $this->assertText('Their ticket', 'Their ticket is listed.');
+    $this->assertNoText('Mine ticket', 'My ticket is not listed.');
+    $this->assertText('Assigned to ' . $other->name, 'A badge names the person.');
+  }
+
+  /**
    * Tests that text search matches tickets by title.
    */
   public function testSearchByTitle() {
