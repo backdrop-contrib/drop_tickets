@@ -809,6 +809,7 @@ function _droptickets_ensure_new_flag_type() {
  * Team Member role.
  */
 function droptickets_install() {
+  _droptickets_ensure_rich_comment_format();
   // FULLTEXT indexes for ticket search (tables already exist at this point).
   _droptickets_ensure_search_indexes();
 
@@ -2037,5 +2038,42 @@ function droptickets_update_1044() {
     db_add_field('drop_ticket', 'merged_into_tid', _droptickets_merged_into_field(), array(
       'indexes' => array('merged_into_tid' => array('merged_into_tid')),
     ));
+  }
+}
+
+/**
+ * Creates the rich comment text format and its TinyMCE profile.
+ *
+ * Both ship as JSON in config/, which only fresh installs import. Idempotent:
+ * an existing format or profile (possibly changed by a Site Architect) is left
+ * alone. The format is usable by roles that can already post comments.
+ */
+function _droptickets_ensure_rich_comment_format() {
+  $path = backdrop_get_path('module', 'droptickets') . '/config';
+  foreach (array('filter.format.drop_comment_rich', 'tinymce.profiles.drop_comment') as $name) {
+    $config = config($name);
+    if (!$config->isNew()) {
+      continue;
+    }
+    $data = json_decode(file_get_contents($path . '/' . $name . '.json'), TRUE);
+    if (is_array($data)) {
+      $config->setData($data);
+      $config->save();
+    }
+  }
+  foreach (array('administrator', 'team_member') as $role_name) {
+    if (user_role_load($role_name)) {
+      user_role_grant_permissions($role_name, array('use text format drop_comment_rich'));
+    }
+  }
+}
+
+/**
+ * Adds the rich comment text format and TinyMCE profile (off by default).
+ */
+function droptickets_update_1045() {
+  _droptickets_ensure_rich_comment_format();
+  if (config_get('droptickets.settings', 'rich_comments') === NULL) {
+    config_set('droptickets.settings', 'rich_comments', FALSE);
   }
 }

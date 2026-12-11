@@ -11,5 +11,6 @@
   "review_enabled": true,
   "default_type": "task",
   "default_assignee": "",
-  "default_status": "open"
+  "default_status": "open",
+  "rich_comments": false
 }

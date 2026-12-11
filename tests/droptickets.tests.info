@@ -117,3 +117,9 @@ name = DropTickets age clock
 description = The clock restarts only when a ticket leaves Closed; Done keeps counting; back-fill; chip and hover dates in lists.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsRichCommentTest]
+name = DropTickets Rich Comments
+description = The TinyMCE comment box: off by default, one locked format, filtered HTML, old comments stay plain.
+group = DropTickets
+file = droptickets.test

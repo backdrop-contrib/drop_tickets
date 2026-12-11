@@ -3037,3 +3037,90 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Rich text comments (TinyMCE)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests the rich text comment box, which is off until turned on in settings.
+ */
+class DropTicketsRichCommentTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Rich Comments',
+      'description' => 'The TinyMCE comment box: off by default, one locked format, filtered HTML, old comments stay plain.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets', 'tinymce', 'mentions');
+    $this->teamMember = $this->backdropCreateUser(array(
+      'access droptickets',
+      'use text format drop_comment_rich',
+    ));
+  }
+
+  /**
+   * The setting is off by default, so the plain box is used.
+   */
+  public function testPlainBoxByDefault() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
+    $this->assertFieldByName('body', NULL, 'The plain textarea is used.');
+    $this->assertNoFieldByName('body[value]', NULL, 'No rich text field.');
+  }
+
+  /**
+   * With the setting on, the rich box is used and the format is locked.
+   */
+  public function testRichBoxWhenEnabled() {
+    config_set('droptickets.settings', 'rich_comments', TRUE);
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
+    $this->assertFieldByName('body[value]', NULL, 'The rich text field is used.');
+    $this->assertNoText('Formatting options', 'The format picker is hidden.');
+    $this->assertRaw('dropcomment_upload_url', 'The editor plugin options are on the page.');
+  }
+
+  /**
+   * A posted rich comment is stored in its format and filtered on display.
+   */
+  public function testPostRichComment() {
+    config_set('droptickets.settings', 'rich_comments', TRUE);
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->teamMember);
+    $this->backdropPost('drop/tickets/' . $ticket->tid . '/comment', array(
+      'body[value]'  => '<p>Hello <strong>bold</strong> <script>alert(1)</script>world</p>',
+    ), t('Post comment'));
+    $this->assertText('Comment saved.');
+
+    $format = db_query('SELECT body_format FROM {drop_ticket_comment} WHERE tid = :tid', array(':tid' => $ticket->tid))->fetchField();
+    $this->assertEqual($format, 'drop_comment_rich', 'The comment keeps the rich format.');
+    $this->assertRaw('<strong>bold</strong>', 'Allowed markup is shown.');
+    $this->assertNoRaw('<script>alert(1)</script>', 'The injected script tag is removed on display.');
+  }
+
+  /**
+   * An older plain comment is still edited in the plain box.
+   */
+  public function testOldCommentStaysPlain() {
+    config_set('droptickets.settings', 'rich_comments', TRUE);
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $comment = new DropTicketComment();
+    $comment->tid         = $ticket->tid;
+    $comment->uid         = $this->teamMember->uid;
+    $comment->body        = "Line one\nLine two";
+    $comment->body_format = 'drop_comment';
+    $comment->save();
+
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment/' . $comment->tcid . '/edit');
+    $this->assertFieldByName('body', NULL, 'The plain box is used for a plain comment.');
+    $this->assertNoFieldByName('body[value]', NULL, 'No rich field for an old comment.');
+  }
+}

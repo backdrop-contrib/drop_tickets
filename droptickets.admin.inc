@@ -950,29 +950,51 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
 
   $form['#ticket'] = $ticket;
 
-  // Plain textarea so jquery.textcomplete @mention autocomplete works.
-  // Format is locked to drop_comment (mentions filter, URL linking, no TinyMCE).
-  $form['body'] = array(
-    '#type'          => 'textarea',
-    '#title'         => $is_edit ? t('Edit comment') : t('Add comment'),
-    '#default_value' => $is_edit ? $comment->body : '',
-    '#rows'          => 6,
-    '#required'      => TRUE,
-    '#attributes'    => array('class' => array('droptickets-comment-body')),
-    '#description'   => t('Type @username to mention a team member.'),
-  );
-  $form['body_format'] = array('#type' => 'hidden', '#value' => 'drop_comment');
+  // Rich text (TinyMCE) when turned on in the settings. Comments written
+  // before that stay plain: their line breaks only survive in the plain box.
+  $rich = droptickets_rich_comments_enabled()
+    && (!$is_edit || $comment->body_format === 'drop_comment_rich');
 
-  // Attach mentions autocomplete library and behaviour.
-  if (module_exists('mentions')) {
+  if ($rich) {
+    $form['body'] = array(
+      '#type'            => 'text_format',
+      '#title'           => $is_edit ? t('Edit comment') : t('Add comment'),
+      '#default_value'   => $is_edit ? $comment->body : '',
+      '#format'          => 'drop_comment_rich',
+      '#allowed_formats' => array('drop_comment_rich'),
+      '#required'        => TRUE,
+      '#description'     => module_exists('mentions') ? t('Type @username to mention a team member.') : '',
+      '#after_build'     => array('_droptickets_comment_hide_format_options'),
+    );
+  }
+  else {
+    // Plain textarea so jquery.textcomplete @mention autocomplete works.
+    // Format is locked to drop_comment (mentions filter, URL linking).
+    $form['body'] = array(
+      '#type'          => 'textarea',
+      '#title'         => $is_edit ? t('Edit comment') : t('Add comment'),
+      '#default_value' => $is_edit ? $comment->body : '',
+      '#rows'          => 6,
+      '#required'      => TRUE,
+      '#attributes'    => array('class' => array('droptickets-comment-body')),
+      '#description'   => t('Type @username to mention a team member.'),
+    );
+    $form['body_format'] = array('#type' => 'hidden', '#value' => 'drop_comment');
+  }
+
+  // Attach mentions autocomplete library and behaviour (plain box only: the
+  // rich editor has its own @mention plugin).
+  if (!$rich && module_exists('mentions')) {
     $mentions_path = backdrop_get_path('module', 'mentions');
     $form['#attached']['css'][] = $mentions_path . '/textcomplete/dist/jquery.textcomplete.css';
     $form['#attached']['js'][]  = $mentions_path . '/textcomplete/dist/jquery.textcomplete.min.js';
     $form['#attached']['js'][]  = backdrop_get_path('module', 'droptickets') . '/droptickets.mentions.js';
   }
 
-  // Attach image paste handler.
-  $form['#attached']['js'][] = backdrop_get_path('module', 'droptickets') . '/droptickets.comment-paste.js';
+  // Attach image paste handler (plain box only, as above).
+  if (!$rich) {
+    $form['#attached']['js'][] = backdrop_get_path('module', 'droptickets') . '/droptickets.comment-paste.js';
+  }
   $form['#attached']['js'][] = array(
     'data' => array('droptickets' => array(
       'uploadUrl'   => url('drop/tickets/upload-image'),
@@ -999,6 +1021,17 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
 }
 
 /**
+ * #after_build callback: the comment box has one format, so hide the
+ * "Formatting options" picker.
+ */
+function _droptickets_comment_hide_format_options($element, &$form_state) {
+  if (isset($element['format'])) {
+    $element['format']['#access'] = FALSE;
+  }
+  return $element;
+}
+
+/**
  * Submit handler for droptickets_comment_form().
  */
 function droptickets_comment_form_submit($form, &$form_state) {
@@ -1019,8 +1052,15 @@ function droptickets_comment_form_submit($form, &$form_state) {
     return;
   }
   $comment->tid         = (int) $values['tid'];
-  $comment->body        = $values['body'];
-  $comment->body_format = $values['body_format'];
+  if (is_array($values['body'])) {
+    // text_format: the text and the format it was written in.
+    $comment->body        = $values['body']['value'];
+    $comment->body_format = $values['body']['format'];
+  }
+  else {
+    $comment->body        = $values['body'];
+    $comment->body_format = $values['body_format'];
+  }
   $comment->save();
 
   global $user;
@@ -1346,6 +1386,15 @@ function droptickets_settings_form($form, &$form_state) {
     '#options'       => $board_options,
     '#default_value' => (int) ($config->get('default_board_tid') ?: droptickets_all_board_tid()),
     '#empty_option'  => t('— None —'),
+  );
+  $form['display']['rich_comments'] = array(
+    '#type'          => 'checkbox',
+    '#title'         => t('Rich text comments (trial)'),
+    '#description'   => module_exists('tinymce')
+      ? t('Comments get a small editor (bold, italic, lists, links), @mentions and screenshot paste. Existing comments are not changed.')
+      : t('Needs the TinyMCE module enabled.'),
+    '#default_value' => (bool) $config->get('rich_comments'),
+    '#disabled'      => !module_exists('tinymce'),
   );
   // --- Default watchers ---
   $form['default_watchers_fieldset'] = array(

@@ -3506,3 +3506,39 @@ function droptickets_drop_quick_add_links() {
     ),
   );
 }
+
+/**
+ * Implements hook_tinymce_external_plugins().
+ *
+ * Gives the rich comment editor @mention autocomplete and screenshot paste
+ * (js/tinymce/dropcomment/plugin.js). The variables become TinyMCE options.
+ */
+function droptickets_tinymce_external_plugins($format) {
+  if (empty($format->format) || $format->format !== 'drop_comment_rich') {
+    return array();
+  }
+  $variables = array(
+    'dropcomment_upload_url'   => url('drop/tickets/upload-image'),
+    'dropcomment_upload_token' => backdrop_get_token('droptickets_image_upload'),
+  );
+  if (module_exists('mentions')) {
+    $variables['dropcomment_mentions_url'] = url('mentions/autocomplete/drop_comment_rich') . '/';
+  }
+  return array(
+    'dropcomment' => array(
+      'plugin_path' => base_path() . backdrop_get_path('module', 'droptickets') . '/js/tinymce/dropcomment/plugin.js',
+      'variables'   => $variables,
+    ),
+  );
+}
+
+/**
+ * Tells whether comments use the rich text editor.
+ *
+ * Needs the setting turned on and the TinyMCE module enabled.
+ *
+ * @return bool
+ */
+function droptickets_rich_comments_enabled() {
+  return module_exists('tinymce') && config_get('droptickets.settings', 'rich_comments');
+}

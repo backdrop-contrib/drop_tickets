@@ -1,0 +1,16 @@
+{
+    "_config_name": "tinymce.profiles.drop_comment",
+    "name": "drop_comment",
+    "label": "Ticket comment",
+    "filter_allowed_html": "a,br,em,strong,blockquote,ul,ol,li,p,img,code,pre",
+    "tiny_options": {
+        "menubar": false,
+        "statusbar": false,
+        "toolbar": "bold italic | bullist numlist blockquote | link",
+        "plugins": "link lists autolink autoresize dropcomment",
+        "link_target_list": false,
+        "link_title": false,
+        "min_height": 140,
+        "max_height": 400
+    }
+}
