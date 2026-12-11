@@ -611,13 +611,30 @@
   overflow: hidden;
 }
 
+/* Edit and Delete share the first row; rarer actions (Activate, Merge) get a
+ * row of their own, because the sidebar is narrow and labels must not wrap. */
 .droptickets-sidebar-actions {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
   align-items: center;
   padding: 0.7rem 1rem;
   background: #f0ece8;
   border-bottom: 1px solid #cbc7c2;
+}
+
+.droptickets-sidebar-actions a {
+  white-space: nowrap;
+}
+
+.droptickets-sidebar-activate,
+.droptickets-sidebar-merge {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.droptickets-sidebar-merge {
+  font-size: 0.85em;
 }
 
 .droptickets-sidebar-edit {

@@ -2107,7 +2107,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
         $sidebar .= l(t('Activate'), 'drop/tickets/' . $ticket->tid . '/activate', array('attributes' => array('class' => array('droptickets-sidebar-activate'))));
       }
       if (droptickets_ticket_merge_access($ticket)) {
-        $sidebar .= l(t('Merge into another ticket'), 'drop/tickets/' . $ticket->tid . '/merge');
+        $sidebar .= l(t('Merge into another ticket'), 'drop/tickets/' . $ticket->tid . '/merge', array('attributes' => array('class' => array('droptickets-sidebar-merge'))));
       }
     }
 
