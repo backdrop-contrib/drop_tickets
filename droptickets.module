@@ -1429,7 +1429,8 @@ function droptickets_watcher_remove($tid, $uid) {
  * Creates a single notification record.
  *
  * Deduplicates: if an unread notification already exists for the same user
- * and ticket within the last 3 minutes, the new one is skipped.
+ * and ticket within the last 3 minutes, the new one is skipped. Mentions and
+ * assignments are never skipped: they are addressed to one person.
  */
 function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
   $window = 180; // 3 minutes in seconds.
@@ -1442,7 +1443,7 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
     ->execute()
     ->fetchField();
 
-  if ($recent) {
+  if ($recent && !in_array($type, array('mentioned', 'assigned'))) {
     return;
   }
 
