@@ -4418,3 +4418,21 @@ function _droptickets_linked_ticket_row($linked, array $projects, $relationship,
     . '<td>' . $actions . '</td>'
     . '</tr>';
 }
+
+/**
+ * Page callback: usernames for the rich comment editor's @mention list.
+ *
+ * Wraps mentions_autocomplete(), which prints its JSON but doesn't stop the
+ * page, so the HTML page would be appended after it.
+ */
+function droptickets_mention_names($string = '') {
+  $json = '[]';
+  if (module_exists('mentions')) {
+    ob_start();
+    mentions_autocomplete($string);
+    $json = ob_get_clean();
+  }
+  backdrop_add_http_header('Content-Type', 'application/json; charset=utf-8');
+  print $json;
+  backdrop_exit();
+}

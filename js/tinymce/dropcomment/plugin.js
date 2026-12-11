@@ -15,6 +15,8 @@
 
   tinymce.PluginManager.add('dropcomment', function (editor) {
     editor.options.register('dropcomment_mentions_url', {processor: 'string', default: ''});
+    editor.options.register('dropcomment_mentions_prefix', {processor: 'string', default: '[@'});
+    editor.options.register('dropcomment_mentions_suffix', {processor: 'string', default: ']'});
     editor.options.register('dropcomment_upload_url', {processor: 'string', default: ''});
     editor.options.register('dropcomment_upload_token', {processor: 'string', default: ''});
 
@@ -38,7 +40,8 @@
         },
         onAction: function (autocompleteApi, range, value) {
           editor.selection.setRng(range);
-          editor.insertContent('@' + value + '&nbsp;');
+          editor.insertContent(editor.options.get('dropcomment_mentions_prefix') + value +
+            editor.options.get('dropcomment_mentions_suffix') + '&nbsp;');
           autocompleteApi.hide();
         }
       });

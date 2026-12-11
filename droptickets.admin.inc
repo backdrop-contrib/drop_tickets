@@ -1025,8 +1025,14 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
  * "Formatting options" picker.
  */
 function _droptickets_comment_hide_format_options($element, &$form_state) {
+  // Keep the (hidden) format field: Backdrop only attaches the editor when it
+  // finds it. Hide the visible parts only.
   if (isset($element['format'])) {
-    $element['format']['#access'] = FALSE;
+    foreach (array('guidelines', 'help') as $key) {
+      if (isset($element['format'][$key])) {
+        $element['format'][$key]['#access'] = FALSE;
+      }
+    }
   }
   return $element;
 }

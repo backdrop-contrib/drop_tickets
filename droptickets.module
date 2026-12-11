@@ -668,6 +668,17 @@ function droptickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
+  // Clean JSON wrapper around the Mentions module's autocomplete, for the
+  // rich comment editor (Mentions' own route doesn't stop after the JSON).
+  $items['drop/tickets/mention-names/%'] = array(
+    'page callback'    => 'droptickets_mention_names',
+    'page arguments'   => array(3),
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'file'             => 'droptickets.pages.inc',
+    'type'             => MENU_CALLBACK,
+  );
+
   // Emoji reaction toggle (AJAX).
   $items['drop/tickets/react/%/%'] = array(
     'page callback'    => 'droptickets_react_ajax',
@@ -3522,7 +3533,10 @@ function droptickets_tinymce_external_plugins($format) {
     'dropcomment_upload_token' => backdrop_get_token('droptickets_image_upload'),
   );
   if (module_exists('mentions')) {
-    $variables['dropcomment_mentions_url'] = url('mentions/autocomplete/drop_comment_rich') . '/';
+    $variables['dropcomment_mentions_url'] = url('drop/tickets/mention-names') . '/';
+    $mentions = config_get('mentions.settings', 'mentions');
+    $variables['dropcomment_mentions_prefix'] = isset($mentions['input']['prefix']) ? $mentions['input']['prefix'] : '[@';
+    $variables['dropcomment_mentions_suffix'] = isset($mentions['input']['suffix']) ? $mentions['input']['suffix'] : ']';
   }
   return array(
     'dropcomment' => array(

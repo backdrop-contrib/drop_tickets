@@ -3083,7 +3083,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
     $this->backdropLogin($this->teamMember);
     $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
     $this->assertFieldByName('body[value]', NULL, 'The rich text field is used.');
-    $this->assertNoText('Formatting options', 'The format picker is hidden.');
+    $this->assertRaw('class="filter-list"', 'The hidden format field is present, so the editor can attach.');
     $this->assertRaw('dropcomment_upload_url', 'The editor plugin options are on the page.');
   }
 

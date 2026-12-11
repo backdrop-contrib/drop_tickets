@@ -2679,3 +2679,10 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   font-size: 0.8em;
   color: var(--drop-danger, #c62828);
 }
+
+/* Rich comment editor: the format field stays in the page (Backdrop needs it
+   to attach the editor) but there is only one format, so hide the box. */
+.droptickets-comment-form fieldset.filter-wrapper,
+.droptickets-comment-form #edit-body-format {
+  display: none;
+}
