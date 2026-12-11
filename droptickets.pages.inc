@@ -2714,13 +2714,13 @@ function droptickets_comment_image_upload() {
 
   if (!backdrop_valid_token(isset($_POST['token']) ? $_POST['token'] : '', 'droptickets_image_upload')) {
     print backdrop_json_encode(array('error' => 'Invalid token'));
-    return;
+    backdrop_exit();
   }
 
   if (empty($_FILES['file']['tmp_name']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
     $err = isset($_FILES['file']['error']) ? $_FILES['file']['error'] : 'missing';
     print backdrop_json_encode(array('error' => 'No file received', 'code' => $err));
-    return;
+    backdrop_exit();
   }
 
   // Validate MIME type — only allow images.
@@ -2743,7 +2743,7 @@ function droptickets_comment_image_upload() {
 
   if (!move_uploaded_file($_FILES['file']['tmp_name'], backdrop_realpath($uri))) {
     print backdrop_json_encode(array('error' => 'Move failed'));
-    return;
+    backdrop_exit();
   }
 
   // Register the file in file_managed so hook_file_presave fires (timestamp rename).
@@ -2759,6 +2759,7 @@ function droptickets_comment_image_upload() {
   file_save($file);
 
   print backdrop_json_encode(array('url' => file_create_url($file->uri)));
+  backdrop_exit();
 }
 
 // ---------------------------------------------------------------------------
