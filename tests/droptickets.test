@@ -2110,7 +2110,9 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
       ->condition('n.tid', $ticket->tid)
       ->countQuery()->execute()->fetchField();
 
-    $this->assertEqual(1, (int) $count, 'Three rapid events on one ticket produce only one notification row.');
+    // The comment is kept, the mention bypasses the throttle, and the later
+    // plain update is throttled.
+    $this->assertEqual(2, (int) $count, 'A mention gets through the throttle; the later update is still throttled.');
   }
 
   /**
@@ -3103,6 +3105,21 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
     $this->assertEqual($format, 'drop_comment_rich', 'The comment keeps the rich format.');
     $this->assertRaw('<strong>bold</strong>', 'Allowed markup is shown.');
     $this->assertNoRaw('<script>alert(1)</script>', 'The injected script tag is removed on display.');
+  }
+
+  /**
+   * With the setting on, the new ticket Description uses the rich editor.
+   */
+  public function testNewTicketDescriptionIsRich() {
+    config_set('droptickets.settings', 'rich_comments', TRUE);
+    $this->createTestProject();
+    $this->backdropLogin($this->backdropCreateUser(array(
+      'access droptickets',
+      'use text format drop_comment_rich',
+    )));
+    $this->backdropGet('drop/tickets/add');
+    $this->assertRaw('value="drop_comment_rich"', 'The Description uses the rich format.');
+    $this->assertRaw('dropcomment_mentions_url', 'The editor plugin options (mentions list) are on the page.');
   }
 
   /**

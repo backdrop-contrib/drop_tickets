@@ -72,23 +72,36 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#weight'        => -20,
   );
 
+  // With the rich text trial on, new tickets (and tickets already saved in the
+  // rich format) use the same editor as comments: TinyMCE with @mention list
+  // and screenshot paste. The old @mention script can't attach to CKEditor.
+  $rich_body = droptickets_rich_comments_enabled()
+    && (!$is_edit || $ticket->body_format === 'drop_comment_rich')
+    && ($rich_format = filter_format_load('drop_comment_rich'))
+    && filter_access($rich_format);
+
   $form['layout']['main']['body'] = array(
     '#type'          => 'text_format',
     '#title'         => t('Description'),
     '#default_value' => $is_edit ? $ticket->body : '',
-    '#format'        => $is_edit ? $ticket->body_format : NULL,
+    '#format'        => $rich_body ? 'drop_comment_rich' : ($is_edit ? $ticket->body_format : NULL),
     '#rows'          => 10,
     '#weight'        => -19,
     '#description'   => module_exists('mentions') ? t('Type @username to mention a team member.') : '',
     '#after_build'   => array('_droptickets_ticket_body_tag_textarea'),
   );
+  if ($rich_body) {
+    $form['layout']['main']['body']['#allowed_formats'] = array('drop_comment_rich');
+    $form['layout']['main']['body']['#after_build'] = array('_droptickets_comment_hide_format_options');
+  }
 
-  // Attach our mentions JS to the ticket form. We can't rely on contrib's
+  // Attach our mentions JS to the ticket form (plain and CKEditor boxes only;
+  // the rich editor has its own @mention plugin). We can't rely on contrib's
   // mentions_process_text_format() auto-attach because it only fires when
   // the text_format's format selector has #options containing a
   // filter_mentions format — a condition that doesn't hold on every render
   // path of this form.
-  if (module_exists('mentions')) {
+  if (!$rich_body && module_exists('mentions')) {
     $mentions_path = backdrop_get_path('module', 'mentions');
     $form['#attached']['css'][] = $mentions_path . '/textcomplete/dist/jquery.textcomplete.css';
     $form['#attached']['js'][]  = $mentions_path . '/textcomplete/dist/jquery.textcomplete.min.js';
@@ -1028,6 +1041,7 @@ function _droptickets_comment_hide_format_options($element, &$form_state) {
   // Keep the (hidden) format field: Backdrop only attaches the editor when it
   // finds it. Hide the visible parts only.
   if (isset($element['format'])) {
+    $element['format']['#attributes']['class'][] = 'droptickets-format-hidden';
     foreach (array('guidelines', 'help') as $key) {
       if (isset($element['format'][$key])) {
         $element['format'][$key]['#access'] = FALSE;

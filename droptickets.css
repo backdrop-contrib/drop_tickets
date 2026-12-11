@@ -2682,7 +2682,6 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 
 /* Rich comment editor: the format field stays in the page (Backdrop needs it
    to attach the editor) but there is only one format, so hide the box. */
-.droptickets-comment-form fieldset.filter-wrapper,
-.droptickets-comment-form #edit-body-format {
+.droptickets-format-hidden {
   display: none;
 }
