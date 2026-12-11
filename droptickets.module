@@ -3484,3 +3484,25 @@ function droptickets_preprocess_layout(&$variables) {
     $variables['classes'][] = 'layout-kanban-wide';
   }
 }
+
+/**
+ * Implements hook_drop_quick_add_links().
+ */
+function droptickets_drop_quick_add_links() {
+  return array(
+    array(
+      'title'  => t('Ticket'),
+      'path'   => 'drop/tickets/add',
+      'icon'   => 'ticket',
+      'weight' => 10,
+    ),
+    array(
+      'title'      => t('Board'),
+      'path'       => 'admin/structure/taxonomy/drop_boards/add',
+      'query'      => array('destination' => 'drop/tickets'),
+      'icon'       => 'kanban',
+      'permission' => 'administer taxonomy',
+      'weight'     => 110,
+    ),
+  );
+}
