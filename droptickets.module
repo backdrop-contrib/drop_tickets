@@ -3498,6 +3498,16 @@ function droptickets_preprocess_layout(&$variables) {
 }
 
 /**
+ * Implements hook_drop_modal_paths().
+ *
+ * The Add ticket form opens in a modal from the Add menu and the "Add
+ * ticket" button.
+ */
+function droptickets_drop_modal_paths() {
+  return array('drop/tickets/add');
+}
+
+/**
  * Implements hook_drop_quick_add_links().
  */
 function droptickets_drop_quick_add_links() {
