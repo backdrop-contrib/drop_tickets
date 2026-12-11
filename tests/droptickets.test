@@ -3106,6 +3106,52 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
   }
 
   /**
+   * The @mention list route returns only JSON (no page after it).
+   */
+  public function testMentionNamesRouteIsCleanJson() {
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets/mention-names/abc');
+    $names = json_decode($this->backdropGetContent(), TRUE);
+    $this->assertTrue(is_array($names), 'The response is valid JSON, with nothing after it.');
+  }
+
+  /**
+   * The screenshot upload route returns only JSON with a file URL.
+   *
+   * The editor reads the response with response.json(), so any HTML after the
+   * JSON makes the pasted image silently disappear.
+   */
+  public function testImageUploadRouteIsCleanJson() {
+    config_set('droptickets.settings', 'rich_comments', TRUE);
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
+    $matches = array();
+    $this->assertTrue(preg_match('/dropcomment_upload_token":"([^"]+)"/', $this->backdropGetContent(), $matches), 'The upload token is on the page.');
+    $token = isset($matches[1]) ? $matches[1] : '';
+
+    // A 1x1 PNG.
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    $path = backdrop_realpath('temporary://') . '/droptickets-test-' . REQUEST_TIME . '.png';
+    file_put_contents($path, $png);
+
+    $response = $this->curlExec(array(
+      CURLOPT_URL        => url('drop/tickets/upload-image', array('absolute' => TRUE)),
+      CURLOPT_POST       => TRUE,
+      CURLOPT_POSTFIELDS => array(
+        'token' => $token,
+        'file'  => new CURLFile($path, 'image/png', 'image.png'),
+      ),
+      CURLOPT_HTTPHEADER => array(),
+    ));
+    unlink($path);
+
+    $data = json_decode($response, TRUE);
+    $this->assertTrue(is_array($data), 'The response is valid JSON, with nothing after it.');
+    $this->assertTrue(!empty($data['url']), 'The response has the uploaded image URL.');
+  }
+
+  /**
    * An older plain comment is still edited in the plain box.
    */
   public function testOldCommentStaysPlain() {
