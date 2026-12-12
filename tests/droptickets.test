@@ -386,6 +386,21 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
   }
 
   /**
+   * The Add ticket button and the Add menu entry open the form in a modal.
+   */
+  public function testAddTicketOpensInModal() {
+    $this->backdropLogin($this->teamMember);
+    $this->backdropGet('drop/tickets');
+    $links = $this->xpath('//a[contains(@href, "drop/tickets/add") and contains(@class, "use-ajax") and @data-dialog="true"]');
+    $this->assertEqual(count($links), 2, 'The Add ticket button and the Add menu entry open in a modal.');
+
+    // The page itself still works on its own.
+    $this->backdropGet('drop/tickets/add');
+    $this->assertResponse(200);
+    $this->assertNoRaw('drop-modal-form', 'The page form is not changed.');
+  }
+
+  /**
    * Tests that a team member can view the ticket list and a ticket page.
    */
   public function testTeamMemberCanView() {
