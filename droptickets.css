@@ -356,6 +356,10 @@
   white-space: nowrap;
 }
 
+.droptickets-col-activity {
+  white-space: nowrap;
+}
+
 .droptickets-comment-count {
   display: inline-block;
   font-size: 0.8em;

@@ -1386,7 +1386,7 @@ function droptickets_settings_form($form, &$form_state) {
   $form['display']['project_mode_enabled'] = array(
     '#type'          => 'checkbox',
     '#title'         => t('Show Project Mode'),
-    '#description'   => t('Adds an "Enter Project Mode" button to ticket lists (All tickets, Recent, Stale, Review). It saves the current filters and shows a back link on each ticket, for working through one list. When off, the button and back link are hidden.'),
+    '#description'   => t('Adds an "Enter Project Mode" button to ticket lists (All tickets, Stale, Review). It saves the current filters and shows a back link on each ticket, for working through one list. When off, the button and back link are hidden.'),
     '#default_value' => $config->get('project_mode_enabled'),
   );
   // Default kanban board. Pulled from the drop_boards vocabulary. The "All"

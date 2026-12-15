@@ -378,6 +378,10 @@ function droptickets_list_page() {
   // Show child tickets toggle.
   $show_children = !empty($_GET['show_children']);
 
+  // Sort: most recent activity (edit or comment) first by default, or
+  // highest priority first.
+  $sort = droptickets_list_sort_param(isset($_GET['sort']) ? $_GET['sort'] : '');
+
   // --- Project Mode handling for All Tickets report ---
   $project_mode      = droptickets_project_mode_get($user->uid);
   $all_mode_active   = $project_mode && !empty($project_mode['report']) && $project_mode['report'] === 'all';
@@ -390,20 +394,21 @@ function droptickets_list_page() {
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
       'assignee' => $assignee_param ?: NULL,
+      'sort'     => $sort !== 'recent' ? $sort : NULL,
     ));
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
   if (isset($_GET['exit_mode'])) {
     droptickets_project_mode_clear($user->uid);
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
 
   // If in project mode on All Tickets and no URL params, restore frozen filters.
-  if ($all_mode_active && !isset($_GET['status']) && !isset($_GET['pid']) && !isset($_GET['tag']) && !isset($_GET['search']) && !isset($_GET['assignee'])) {
+  if ($all_mode_active && !isset($_GET['status']) && !isset($_GET['pid']) && !isset($_GET['tag']) && !isset($_GET['search']) && !isset($_GET['assignee']) && !isset($_GET['sort'])) {
     $f              = $project_mode['filters'];
     $status         = !empty($f['status'])   ? $f['status']           : 'all';
     $pid_filter     = !empty($f['pid'])      ? (int) $f['pid']        : 0;
@@ -411,15 +416,17 @@ function droptickets_list_page() {
     $search         = !empty($f['search'])   ? (string) $f['search']  : '';
     $assignee_param  = !empty($f['assignee']) ? _droptickets_assignee_param($f['assignee']) : '';
     $assignee_filter = _droptickets_assignee_param_uid($assignee_param);
+    $sort            = droptickets_list_sort_param(!empty($f['sort']) ? $f['sort'] : '');
   }
   // If in project mode on All Tickets and filters changed, update the saved state.
-  elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']))) {
+  elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']) || isset($_GET['sort']))) {
     droptickets_project_mode_set($user->uid, 'all', t('All Tickets'), 'drop/tickets', array(
       'status'   => $status !== 'all' ? $status : NULL,
       'pid'      => $pid_filter ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
       'assignee' => $assignee_param ?: NULL,
+      'sort'     => $sort !== 'recent' ? $sort : NULL,
     ));
     $project_mode    = droptickets_project_mode_get($user->uid);
     $all_mode_active = TRUE;
@@ -433,6 +440,7 @@ function droptickets_list_page() {
     'search'        => $search !== '' ? $search : NULL,
     'assignee'      => $assignee_param ?: NULL,
     'show_children' => $show_children ? 1 : NULL,
+    'sort'          => $sort !== 'recent' ? $sort : NULL,
   ));
 
   // Combined filter row: status dropdown + project dropdown + search + add link.
@@ -532,6 +540,12 @@ function droptickets_list_page() {
     $filter_form .= '<select name="tag" class="droptickets-filter-select" onchange="this.form.submit()">' . $tag_opts_html . '</select>';
   }
 
+  $filter_form .= '<select name="sort" class="droptickets-filter-select" onchange="this.form.submit()" aria-label="' . t('Sort') . '">';
+  foreach (droptickets_list_sort_options() as $sort_key => $sort_label) {
+    $filter_form .= '<option value="' . check_plain($sort_key) . '"' . ($sort === $sort_key ? ' selected' : '') . '>' . check_plain($sort_label) . '</option>';
+  }
+  $filter_form .= '</select>';
+
   $filter_form .= '<input type="search" name="search" value="' . check_plain($search) . '" placeholder="' . t('Search tickets…') . '" class="droptickets-search-input">'
     . '<button type="submit" class="droptickets-search-btn">' . icon('magnifying-glass', array('attributes' => array('width' => 15, 'height' => 15))) . '</button>'
     . ($show_children ? '<input type="hidden" name="show_children" value="1">' : '')
@@ -568,9 +582,6 @@ function droptickets_list_page() {
     ),
   ));
 
-  // On the Discussions tab, a Drop Help "?" explains what discussions are.
-  $discussions_help = ($status === 'discussions' && function_exists('drop_help_icon')) ? drop_help_icon('droptickets.discussions') : '';
-
   // Project Mode button for All Tickets.
   $all_mode_query = $current_query;
   unset($all_mode_query['show_children']);
@@ -601,15 +612,29 @@ function droptickets_list_page() {
   }
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $discussions_help . $display_menu . $tag_badge . $assignee_badge . (droptickets_project_mode_enabled() ? $all_mode_btn : '') . $unverified_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . (droptickets_project_mode_enabled() ? $all_mode_btn : '') . $unverified_badge . _droptickets_triage_link_html() . '</div>',
     '#weight' => -18,
   );
 
   // Build query.
   $query = db_select('drop_ticket', 't')
-    ->fields('t')
-    ->orderBy('t.priority', 'DESC')
-    ->orderBy('t.created', 'ASC');
+    ->fields('t');
+  if ($sort === 'priority') {
+    $query->orderBy('t.priority', 'DESC')
+      ->orderBy('t.created', 'ASC');
+  }
+  else {
+    // Latest activity: the ticket's last change or its newest comment,
+    // whichever is later.
+    $last_comment = db_select('drop_ticket_comment', 'c');
+    $last_comment->fields('c', array('tid'));
+    $last_comment->addExpression('MAX(c.created)', 'last_comment');
+    $last_comment->groupBy('c.tid');
+    $query->leftJoin($last_comment, 'lc', 'lc.tid = t.tid');
+    $query->addExpression('GREATEST(t.changed, COALESCE(lc.last_comment, 0))', 'last_activity');
+    $query->orderBy('last_activity', 'DESC')
+      ->orderBy('t.tid', 'DESC');
+  }
 
   _droptickets_filter_ticket_list_query($query, $status, $show_children);
 
@@ -737,6 +762,7 @@ function droptickets_list_page() {
     'tag' => $tag_filter,
     'assignee' => $assignee_param,
     'show_children' => (int) $show_children,
+    'sort' => $sort !== 'recent' ? $sort : NULL,
     'page' => pager_find_page(),
   ));
   if ($search !== '') {
@@ -824,6 +850,12 @@ function droptickets_list_page() {
       $assignee = '<a href="' . url('drop/tickets', array('query' => $name_q)) . '" class="droptickets-assignee-filter" title="' . t('Show only tickets assigned to this person') . '">' . $assignee . '</a>';
     }
     $row_data[] = array('data' => $assignee);
+    $last_comment_ts = !empty($comment_info[$ticket->tid]['last_created']) ? (int) $comment_info[$ticket->tid]['last_created'] : 0;
+    $last_activity_ts = max((int) $ticket->changed, $last_comment_ts);
+    $row_data[] = array(
+      'data'  => '<span title="' . check_plain(droptickets_ticket_dates_title($ticket, $last_comment_ts)) . '">' . format_date($last_activity_ts, 'custom', 'M j, g:ia') . '</span>',
+      'class' => array('droptickets-col-activity'),
+    );
     $row_data[] = array('data' => $comment_cell, 'class' => array('droptickets-col-comments'));
     $row_data[] = array('data' => l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/edit', $ticket_link_options));
 
@@ -835,6 +867,7 @@ function droptickets_list_page() {
 
   $header = array('', t('ID'), t('Project'), t('Title'), t('P'), t('Status'), t('Boards'));
   $header[] = t('Assignee');
+  $header[] = t('Last activity');
   $header[] = icon('chat-circle', array('attributes' => array('width' => 14, 'height' => 14, 'title' => t('Comments'))));
   $header[] = t('Actions');
 
@@ -3223,291 +3256,24 @@ function droptickets_ticket_flag_toggle(DropTicket $ticket, $type_tid = NULL) {
 // ---------------------------------------------------------------------------
 
 /**
- * Page callback: tickets sorted by most recent edit or comment.
+ * Page callback: sends old Recent links to All tickets (sorted by activity).
  */
 function droptickets_recent_page() {
-  global $user;
-
-  backdrop_set_title(t('Recent tickets'));
-
-  _droptickets_handle_show_tags_toggle('drop/tickets/reports/recent');
-
-  $output = array(
-    '#attached' => array(
-      'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
-    ),
-  );
-
-  // Filters.
-  $pid_filter      = (!empty($_GET['pid'])      && is_numeric($_GET['pid']))      ? (int) $_GET['pid']      : 0;
-  $assignee_filter = (!empty($_GET['assignee']) && is_numeric($_GET['assignee'])) ? (int) $_GET['assignee'] : 0;
-  $valid_status_keys = array_merge(array('', 'all_tickets', 'imported'), array_keys(droptickets_status_options()));
-  $status_filter   = (isset($_GET['status']) && in_array($_GET['status'], $valid_status_keys)) ? $_GET['status'] : '';
-
-  // --- Project Mode ---
-  $project_mode       = droptickets_project_mode_get($user->uid);
-  $recent_mode_active = $project_mode && !empty($project_mode['report']) && $project_mode['report'] === 'recent';
-
-  if (isset($_GET['enter_mode'])) {
-    droptickets_project_mode_set($user->uid, 'recent', t('Recent'), 'drop/tickets/reports/recent', array(
-      'pid'      => $pid_filter ?: NULL,
-      'assignee' => $assignee_filter ?: NULL,
-      'status'   => $status_filter ?: NULL,
-    ));
-    $rq = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
-    backdrop_goto('drop/tickets/reports/recent', array('query' => $rq));
-    return;
+  // Recent is now the default sort of All tickets. Keep old links working.
+  $query = array();
+  if (!empty($_GET['pid']) && is_numeric($_GET['pid'])) {
+    $query['pid'] = (int) $_GET['pid'];
   }
-  if (isset($_GET['exit_mode'])) {
-    droptickets_project_mode_clear($user->uid);
-    $rq = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
-    backdrop_goto('drop/tickets/reports/recent', array('query' => $rq));
-    return;
-  }
-  if ($recent_mode_active && !isset($_GET['pid']) && !isset($_GET['assignee']) && !isset($_GET['status'])) {
-    $f               = $project_mode['filters'];
-    $pid_filter      = !empty($f['pid'])      ? (int) $f['pid']         : 0;
-    $assignee_filter = !empty($f['assignee']) ? (int) $f['assignee']    : 0;
-    $status_filter   = !empty($f['status'])   ? (string) $f['status']   : '';
-  }
-  elseif ($recent_mode_active && (isset($_GET['pid']) || isset($_GET['assignee']) || isset($_GET['status']))) {
-    droptickets_project_mode_set($user->uid, 'recent', t('Recent'), 'drop/tickets/reports/recent', array(
-      'pid'      => $pid_filter ?: NULL,
-      'assignee' => $assignee_filter ?: NULL,
-      'status'   => $status_filter ?: NULL,
-    ));
-    $project_mode       = droptickets_project_mode_get($user->uid);
-    $recent_mode_active = TRUE;
-  }
-
-  // Build project dropdown.
-  $project_pids = db_select('drop_ticket', 't')
-    ->fields('t', array('pid'))
-    ->isNull('t.import_id')
-    ->distinct()
-    ->execute()->fetchCol();
-  $proj_opts_html = '<option value="0"' . (!$pid_filter ? ' selected' : '') . '>' . t('— All projects —') . '</option>';
-  if (!empty($project_pids)) {
-    $all_projects = entity_load('drop_project', $project_pids);
-    uasort($all_projects, function($a, $b) { return strcasecmp($a->name, $b->name); });
-    foreach ($all_projects as $proj) {
-      $proj_opts_html .= '<option value="' . (int) $proj->pid . '"' . ($pid_filter === (int) $proj->pid ? ' selected' : '') . '>' . check_plain($proj->name) . '</option>';
+  if (!empty($_GET['assignee'])) {
+    $assignee = _droptickets_assignee_param($_GET['assignee']);
+    if ($assignee) {
+      $query['assignee'] = $assignee;
     }
   }
-
-  // Build assignee dropdown.
-  $assignee_uids_all = db_select('drop_ticket', 't')
-    ->fields('t', array('assignee_uid'))
-    ->isNotNull('t.assignee_uid')
-    ->condition('t.assignee_uid', 0, '>')
-    ->isNull('t.import_id')
-    ->distinct()
-    ->execute()->fetchCol();
-  $assignee_opts_html = '<option value="0"' . (!$assignee_filter ? ' selected' : '') . '>' . t('— All assignees —') . '</option>';
-  if (!empty($assignee_uids_all)) {
-    $all_accounts = user_load_multiple($assignee_uids_all);
-    uasort($all_accounts, function($a, $b) { return strcasecmp($a->name, $b->name); });
-    foreach ($all_accounts as $acct) {
-      $assignee_opts_html .= '<option value="' . (int) $acct->uid . '"' . ($assignee_filter === (int) $acct->uid ? ' selected' : '') . '>' . check_plain($acct->name) . '</option>';
-    }
+  if (!empty($_GET['status']) && in_array($_GET['status'], array_merge(array('all_tickets', 'imported'), array_keys(droptickets_status_options())))) {
+    $query['status'] = $_GET['status'];
   }
-
-  // Build status dropdown.
-  $status_opts_html = _droptickets_status_select_html($status_filter);
-
-  // Mode button.
-  $recent_mode_query = array_filter(array('pid' => $pid_filter ?: NULL, 'assignee' => $assignee_filter ?: NULL, 'status' => $status_filter ?: NULL));
-  if ($recent_mode_active) {
-    $exit_url  = url('drop/tickets/reports/recent', array('query' => array('exit_mode' => 1) + $recent_mode_query));
-    $mode_btn  = '<a href="' . $exit_url . '" class="droptickets-project-mode-btn droptickets-project-mode-btn--active" title="' . t('Project Mode is active. Current filters are frozen. Click to exit.') . '">'
-      . icon('x-circle', array('attributes' => array('width' => 14, 'height' => 14))) . ' ' . t('Exit Project Mode') . '</a>';
-  }
-  else {
-    $enter_url = url('drop/tickets/reports/recent', array('query' => array('enter_mode' => 1) + $recent_mode_query));
-    $mode_btn  = '<a href="' . $enter_url . '" class="droptickets-project-mode-btn" title="' . t('Enter Project Mode to freeze the current filters. A persistent back link will appear on each ticket, making it easy to work through this list.') . '">'
-      . icon('play-circle', array('attributes' => array('width' => 14, 'height' => 14))) . ' ' . t('Enter Project Mode') . '</a>';
-  }
-
-  // Filter form.
-  $filter_form = '<form method="get" action="' . url('drop/tickets/reports/recent') . '" class="droptickets-filter-form">'
-    . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()">' . $status_opts_html . '</select>'
-    . '<select name="pid" class="droptickets-filter-select" onchange="this.form.submit()">' . $proj_opts_html . '</select>'
-    . '<select name="assignee" class="droptickets-filter-select" onchange="this.form.submit()">' . $assignee_opts_html . '</select>'
-    . '</form>';
-
-  $show_tags_toggle = _droptickets_show_tags_toggle_html($user->uid, 'drop/tickets/reports/recent', array_filter(array(
-    'pid'      => $pid_filter ?: NULL,
-    'assignee' => $assignee_filter ?: NULL,
-    'status'   => $status_filter ?: NULL,
-  )));
-
-  $triage_link = '';
-  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
-  if ($triage_pid > 0 && droptickets_close_access()) {
-    $triage_query = db_select('drop_ticket', 't')->condition('t.pid', $triage_pid);
-    _droptickets_filter_ticket_list_query($triage_query, 'all', TRUE);
-    $triage_count = (int) $triage_query->countQuery()->execute()->fetchField();
-    if ($triage_count > 0) {
-      $triage_link = l(t('Needs triage · @count', array('@count' => $triage_count)), 'drop/tickets', array(
-        'query' => array('status' => 'all', 'pid' => $triage_pid, 'show_children' => 1),
-        'attributes' => array('class' => array('droptickets-triage-link')),
-      ));
-    }
-  }
-
-  $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . (droptickets_project_mode_enabled() ? $mode_btn : '') . $triage_link . '</div>',
-    '#weight' => -20,
-  );
-
-  // Join with the most recent comment per ticket, sort by whichever is later.
-  $query = db_select('drop_ticket', 't');
-  $query->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'owner_uid', 'priority', 'type', 'created', 'changed', 'active_since'));
-  $query->addExpression('t.changed', 'ticket_changed');
-  $last_comment_subquery = db_select('drop_ticket_comment', 'c');
-  $last_comment_subquery->fields('c', array('tid'));
-  $last_comment_subquery->addExpression('MAX(c.created)', 'last_comment');
-  $last_comment_subquery->groupBy('c.tid');
-  $query->leftJoin($last_comment_subquery, 'lc', 'lc.tid = t.tid');
-  $query->addExpression('GREATEST(t.changed, COALESCE(lc.last_comment, 0))', 'last_activity');
-  $query->addExpression('lc.last_comment', 'last_comment_ts');
-  if ($status_filter === 'imported') {
-    $query->isNotNull('t.import_id');
-  }
-  else {
-    $query->isNull('t.import_id');
-  }
-  if ($pid_filter) {
-    $query->condition('t.pid', $pid_filter);
-  }
-  if ($assignee_filter) {
-    $query->condition('t.assignee_uid', $assignee_filter);
-  }
-  if ($status_filter === 'imported' || $status_filter === 'all_tickets') {
-    // No status condition — show everything.
-  }
-  elseif ($status_filter) {
-    $query->condition('t.status', $status_filter);
-  }
-  else {
-    $query->condition('t.status', droptickets_active_statuses(), 'IN');
-  }
-  $query->orderBy('last_activity', 'DESC');
-  $query->range(0, 50);
-
-  $results = $query->execute()->fetchAll();
-
-  if (empty($results)) {
-    $output['empty'] = array('#markup' => '<p>' . t('No tickets found.') . '</p>');
-    return $output;
-  }
-
-  // Load supporting data.
-  $tids     = array_column((array) $results, 'tid');
-  $pids     = array_filter(array_unique(array_column((array) $results, 'pid')));
-  $uids     = array_filter(array_unique(array_merge(
-    array_column((array) $results, 'assignee_uid'),
-    array_column((array) $results, 'owner_uid')
-  )));
-  $tickets  = entity_load('drop_ticket', $tids);
-  $projects = $pids ? entity_load('drop_project', $pids) : array();
-  $accounts = $uids ? user_load_multiple($uids) : array();
-
-  // Get the uid of the most recent commenter per ticket.
-  $max_comment_sub = db_select('drop_ticket_comment', 'ci')
-    ->fields('ci', array('tid'))
-    ->condition('ci.tid', $tids, 'IN');
-  $max_comment_sub->addExpression('MAX(ci.created)', 'mc');
-  $max_comment_sub->groupBy('ci.tid');
-  $recent_comment_query = db_select('drop_ticket_comment', 'co');
-  $recent_comment_query->fields('co', array('tid', 'uid', 'created'));
-  $recent_comment_query->join($max_comment_sub, 'mx', 'co.tid = mx.tid AND co.created = mx.mc');
-  $recent_comment_query->condition('co.tid', $tids, 'IN');
-  $recent_commenters = $recent_comment_query->execute()->fetchAllAssoc('tid');
-
-  // Collect commenter uids to load.
-  $commenter_uids = array_filter(array_unique(array_map(function($c) { return $c->uid; }, (array) $recent_commenters)));
-  $commenter_accounts = $commenter_uids ? user_load_multiple($commenter_uids) : array();
-  $accounts = $accounts + $commenter_accounts;
-
-  $status_options   = droptickets_all_status_options();
-  $priority_labels  = drop_suite_priority_labels();
-  // Bulk-load flag map for chip rendering.
-  $recent_flag_rows = db_query('SELECT tid, type_tid FROM {drop_ticket_flag} ORDER BY created ASC')->fetchAll();
-  $recent_flags_map = array();
-  foreach ($recent_flag_rows as $_rfr) {
-    $recent_flags_map[(int) $_rfr->tid][] = (int) $_rfr->type_tid;
-  }
-
-  // Bulk-load tag terms per ticket for the untagged indicator + chip strip.
-  $recent_tags_map = _droptickets_bulk_tags_map($tids);
-  $show_list_tags  = droptickets_show_list_tags_get($user->uid);
-
-  $ticket_link_options = droptickets_ticket_report_link_options(array(
-    'path' => 'drop/tickets/reports/recent',
-    'query' => $recent_mode_query ?: array('status' => ''),
-  ));
-  $rows = array();
-  foreach ($results as $row) {
-    $ticket = isset($tickets[$row->tid]) ? $tickets[$row->tid] : NULL;
-    if (!$ticket) { continue; }
-    $project  = ($row->pid && isset($projects[$row->pid])) ? $projects[$row->pid] : NULL;
-    $label    = droptickets_ticket_label($ticket, $project);
-
-    $proj_name = '—';
-    if ($project) {
-      $proj_name = module_exists('drop_crm') && drop_suite_project_access('view', $project)
-        ? l($project->name, 'drop/projects/' . $project->pid)
-        : check_plain($project->name);
-    }
-
-    $assignee = droptickets_assignee_label($ticket, $accounts);
-    $status_label = isset($status_options[$row->status]) ? $status_options[$row->status] : $row->status;
-    $priority_class = 'drop-priority-' . drop_suite_priority_class($ticket->priority);
-    $priority_dot = '<span class="droptickets-priority-dot ' . $priority_class . '" title="' . check_plain(isset($priority_labels[$ticket->priority]) ? $priority_labels[$ticket->priority] : '') . '"></span>';
-    $flag_icon = isset($recent_flags_map[$row->tid])
-      ? droptickets_ticket_flags_render($recent_flags_map[$row->tid], 'compact')
-      : '';
-
-    // Determine who made the most recent activity.
-    $activity_by = '—';
-    if (!empty($row->last_comment_ts) && $row->last_comment_ts >= $row->ticket_changed) {
-      // Most recent activity was a comment.
-      if (isset($recent_commenters[$row->tid])) {
-        $cuid = $recent_commenters[$row->tid]->uid;
-        $activity_by = isset($accounts[$cuid]) ? check_plain($accounts[$cuid]->name) : '—';
-      }
-    }
-
-    $recent_tag_terms = isset($recent_tags_map[$row->tid]) ? $recent_tags_map[$row->tid] : array();
-    $title_cell_html  = l($row->title, 'drop/tickets/' . $row->tid, $ticket_link_options)
-      . _droptickets_untagged_indicator(!empty($recent_tag_terms))
-      . _droptickets_tag_chip_strip($recent_tag_terms, $show_list_tags);
-
-    $rows[] = array(
-      'data' => array(
-        array('data' => $flag_icon,       'class' => array('droptickets-col-flag')),
-        array('data' => '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>', 'class' => array('droptickets-col-id')),
-        array('data' => $proj_name,       'class' => array('droptickets-col-project')),
-        array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
-        array('data' => $priority_dot,    'class' => array('droptickets-col-priority')),
-        array('data' => droptickets_status_cell_markup($row, $status_label, (int) $row->last_comment_ts)),
-        array('data' => $assignee),
-        array('data' => '<span title="' . check_plain(droptickets_ticket_dates_title($row, (int) $row->last_comment_ts)) . '">' . format_date($row->last_activity, 'custom', 'M j, Y g:ia') . '</span>'),
-        array('data' => $activity_by),
-      ),
-      'class' => array($priority_class),
-    );
-  }
-
-  $output['table'] = array(
-    '#theme'  => 'table',
-    '#header' => array('', t('ID'), t('Project'), t('Title'), t('P'), t('Status'), t('Assignee'), t('Last activity'), t('By')),
-    '#rows'   => $rows,
-    '#attributes' => array('class' => array('droptickets-list')),
-  );
-
-  return $output;
+  backdrop_goto('drop/tickets', array('query' => $query), 301);
 }
 
 // ---------------------------------------------------------------------------

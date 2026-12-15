@@ -904,13 +904,6 @@ function droptickets_drop_reports() {
       'default_pin'        => TRUE,
       'is_default_subtask' => TRUE,
     ),
-    'droptickets_recent' => array(
-      'title'     => t('Recent Tickets'),
-      'path'      => 'drop/tickets/reports/recent',
-      'root_path' => 'drop/tickets',
-      'module'    => 'droptickets',
-      'default_pin' => FALSE,
-    ),
   );
 }
 
@@ -1582,7 +1575,7 @@ function droptickets_review_clear_all($uid) {
 function droptickets_ticket_report_return() {
   $report = isset($_GET['ticket_report']) ? $_GET['ticket_report'] : NULL;
   $filters_by_path = array(
-    'drop/tickets' => array('status', 'pid', 'tag', 'search', 'assignee', 'show_children', 'page'),
+    'drop/tickets' => array('status', 'pid', 'tag', 'search', 'assignee', 'show_children', 'sort', 'page'),
     'drop/tickets/reports/recent' => array('pid', 'assignee', 'status'),
     'drop/tickets/reports/stale' => array('pid', 'assignee', 'status'),
     'drop/tickets/flagged' => array('type'),
@@ -1602,6 +1595,59 @@ function droptickets_ticket_report_return() {
  */
 function droptickets_ticket_report_link_options($report) {
   return $report ? array('query' => array('ticket_report' => $report)) : array();
+}
+
+/**
+ * Returns the sort options for the ticket list.
+ *
+ * @return array
+ *   Labels keyed by the value used in the "sort" URL parameter.
+ */
+function droptickets_list_sort_options() {
+  return array(
+    'recent'   => t('Recently active'),
+    'priority' => t('Priority'),
+  );
+}
+
+/**
+ * Cleans a sort value from the URL or saved Project Mode filters.
+ *
+ * @param string $value
+ *   The raw value.
+ *
+ * @return string
+ *   A key of droptickets_list_sort_options(); 'recent' when unknown.
+ */
+function droptickets_list_sort_param($value) {
+  $value = (string) $value;
+  return isset(droptickets_list_sort_options()[$value]) ? $value : 'recent';
+}
+
+/**
+ * Returns the "Needs triage" link for ticket administrators, or ''.
+ *
+ * Shown on the ticket list when a triage project is set and has active
+ * tickets.
+ *
+ * @return string
+ */
+function _droptickets_triage_link_html() {
+  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
+  if ($triage_pid <= 0 || !droptickets_close_access()) {
+    return '';
+  }
+  module_load_include('inc', 'droptickets', 'droptickets.pages');
+  $triage_query = db_select('drop_ticket', 't')->condition('t.pid', $triage_pid);
+  _droptickets_filter_ticket_list_query($triage_query, 'all', TRUE);
+  $triage_count = (int) $triage_query->countQuery()->execute()->fetchField();
+  if (!$triage_count) {
+    return '';
+  }
+  return ' ' . l(t('Needs triage · @count', array('@count' => $triage_count)), 'drop/tickets', array(
+    'query' => array('status' => 'all', 'pid' => $triage_pid, 'show_children' => 1),
+    'attributes' => array('class' => array('droptickets-triage-link')),
+  ));
 }
 
 /**
@@ -3509,12 +3555,6 @@ function droptickets_drop_section_links($section) {
     'title'  => t('Stale'),
     'href'   => 'drop/tickets/reports/stale',
     'weight' => 20,
-  );
-
-  $links['recent'] = array(
-    'title'  => t('Recent'),
-    'href'   => 'drop/tickets/reports/recent',
-    'weight' => 30,
   );
 
   return $links;

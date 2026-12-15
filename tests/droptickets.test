@@ -1314,7 +1314,7 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->assertFalse(config_get('droptickets.settings', 'project_mode_enabled'), 'Project Mode is off on a new site.');
-    foreach (array('drop/tickets', 'drop/tickets/reports/recent', 'drop/tickets/reports/stale') as $path) {
+    foreach (array('drop/tickets', 'drop/tickets/reports/stale') as $path) {
       $this->backdropGet($path);
       $this->assertNoRaw('droptickets-project-mode-btn', format_string('No Project Mode button on @path when it is off.', array('@path' => $path)));
     }
@@ -2394,7 +2394,7 @@ class DropTicketsImportedExclusionTest extends DropTicketsTestBase {
   }
 
   /**
-   * Tests that imported tickets do not appear on the Recent page by default.
+   * Tests that imported tickets do not appear on the ticket list by default.
    */
   public function testImportedTicketsExcludedFromRecent() {
     $this->backdropLogin($this->adminUser);
@@ -2406,31 +2406,25 @@ class DropTicketsImportedExclusionTest extends DropTicketsTestBase {
       'import_id' => 'jira-batch-002',
     ));
 
-    $this->backdropGet('drop/tickets/reports/recent');
-    $this->assertText('Normal recent ticket', 'Normal ticket appears on Recent page.');
-    $this->assertNoText('Imported recent ticket', 'Imported ticket is hidden from Recent page by default.');
+    $this->backdropGet('drop/tickets');
+    $this->assertText('Normal recent ticket', 'Normal ticket appears on the ticket list.');
+    $this->assertNoText('Imported recent ticket', 'Imported ticket is hidden from the ticket list by default.');
   }
 }
 
 // ---------------------------------------------------------------------------
-// Recent report filter round-trip
+// Ticket list sort (replaced the Recent report)
 // ---------------------------------------------------------------------------
 
 /**
- * Tests that the Recent report's filter form submits to a live URL.
- *
- * Regression: the report path moved to drop/tickets/reports/recent but the
- * filter form action and Project Mode URLs still pointed at the stale
- * drop/tickets/recent, so any filter selection 404'd. This test extracts
- * whatever URL the form claims to submit to and verifies it resolves, so it
- * survives future path renames.
+ * The ticket list sorts by recent activity or priority; Recent redirects.
  */
-class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
+class DropTicketsSortTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Recent filter round-trip',
-      'description' => 'Recent report filters round-trip and the triage shortcut opens the matching list.',
+      'name'        => 'DropTickets list sort',
+      'description' => 'All tickets sorts by recent activity (default) or priority, old Recent links redirect, and the triage count moved to the list.',
       'group'       => 'DropTickets',
     );
   }
@@ -2443,62 +2437,75 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
     ));
   }
 
-  public function testRecentFilterSubmissionResolves() {
-    $this->backdropLogin($this->adminUser);
+  /**
+   * Recent activity (change or comment) first by default; Priority on request.
+   */
+  public function testSortOrder() {
     $project = $this->createTestProject();
-    $this->createTestTicket($project, array('title' => 'Round-trip recent ticket'));
+    $urgent = $this->createTestTicket($project, array('title' => 'Urgent old ticket', 'priority' => 4));
+    $quiet = $this->createTestTicket($project, array('title' => 'Quiet low ticket', 'priority' => 1));
+    db_update('drop_ticket')->fields(array('changed' => REQUEST_TIME - 10 * 86400, 'created' => REQUEST_TIME - 20 * 86400))->condition('tid', $urgent->tid)->execute();
+    db_update('drop_ticket')->fields(array('changed' => REQUEST_TIME - 5 * 86400))->condition('tid', $quiet->tid)->execute();
+    $this->backdropLogin($this->adminUser);
 
-    $this->backdropGet('drop/tickets/reports/recent');
-    $this->assertResponse(200);
+    $this->backdropGet('drop/tickets');
+    $this->assertTrue($this->textOrder('Quiet low ticket', 'Urgent old ticket'), 'By default the more recently changed ticket comes first.');
+    $this->assertText('Last activity', 'The list has a Last activity column.');
+    $selected = $this->xpath('//select[@name="sort"]/option[@selected]');
+    $this->assertEqual((string) $selected[0]['value'], 'recent', 'Recently active is the default sort.');
 
-    $forms = $this->xpath('//form[contains(@class, "droptickets-filter-form")]');
-    $this->assertTrue(!empty($forms), 'Recent report renders a filter form.');
-    $action_url = (string) $forms[0]['action'];
-    $this->assertTrue(!empty($action_url), 'Filter form has an action attribute.');
+    // A newer comment counts as activity.
+    $comment = $this->createTestComment($urgent, $this->adminUser->uid);
+    db_update('drop_ticket_comment')->fields(array('created' => REQUEST_TIME - 86400))->condition('tcid', $comment->tcid)->execute();
+    db_update('drop_ticket')->fields(array('changed' => REQUEST_TIME - 10 * 86400))->condition('tid', $urgent->tid)->execute();
+    $this->backdropGet('drop/tickets');
+    $this->assertTrue($this->textOrder('Urgent old ticket', 'Quiet low ticket'), 'A ticket with a newer comment moves to the top.');
 
-    // Simulate the form's GET submission with a project selected.
-    $path = ltrim((string) parse_url($action_url, PHP_URL_PATH), '/');
-    $this->backdropGet($path, array('query' => array('pid' => $project->pid)));
-    $this->assertResponse(200, 'Filter form action URL resolves (not 404) when a filter is submitted.');
-    $this->assertText('Round-trip recent ticket', 'Filtered Recent report displays matching ticket.');
+    db_delete('drop_ticket_comment')->condition('tcid', $comment->tcid)->execute();
+    $this->backdropGet('drop/tickets', array('query' => array('sort' => 'priority')));
+    $this->assertTrue($this->textOrder('Urgent old ticket', 'Quiet low ticket'), 'Priority puts the most urgent ticket first.');
+    $this->backdropGet('drop/tickets', array('query' => array('sort' => 'bogus')));
+    $this->assertTrue($this->textOrder('Quiet low ticket', 'Urgent old ticket'), 'An unknown sort falls back to recent activity.');
   }
 
   /**
-   * Saving and deleting from the ticket page return to the filtered report.
+   * Old Recent links go to the list with their filters; the tab is gone.
    */
-  public function testEditAndDeleteReturnToFilteredRecentReport() {
+  public function testRecentRedirects() {
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Redirected ticket'));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets/reports/recent', array('query' => array('pid' => $project->pid, 'status' => 'open')));
+    $this->assertUrl('drop/tickets', array('query' => array('pid' => $project->pid, 'status' => 'open')), 'Recent redirects to the ticket list with its filters.');
+    $this->assertText('Redirected ticket');
+    $this->assertNoLink(t('Recent'), 'There is no Recent tab.');
+  }
+
+  /**
+   * Saving and deleting from the ticket page return to the sorted, filtered list.
+   */
+  public function testEditAndDeleteReturnToSortedList() {
     $this->backdropLogin($this->adminUser);
     $project = $this->createTestProject();
-    $this->createTestTicket($project, array(
-      'title' => 'Ticket opened from Recent',
-      'assignee_uid' => $this->adminUser->uid,
-    ));
+    $this->createTestTicket($project, array('title' => 'Ticket opened from list'));
 
-    $path = 'drop/tickets/reports/recent';
     $options = array('query' => array(
-      'pid' => $project->pid,
-      'assignee' => $this->adminUser->uid,
       'status' => 'open',
+      'pid' => $project->pid,
+      'sort' => 'priority',
     ));
-    $this->backdropGet($path, $options);
-    $this->clickLink('Ticket opened from Recent');
+    $this->backdropGet('drop/tickets', $options);
+    $this->clickLink('Ticket opened from list');
     $this->clickLink(t('Edit ticket'));
-    $this->backdropPost(NULL, array('title' => 'Updated from Recent'), t('Update ticket'));
-    $this->assertUrl($path, $options, 'Saving an edit returns to the same filtered Recent report.');
-
-    $this->clickLink('Updated from Recent');
-    $this->clickLink(t('Delete'));
-    $this->clickLink(t('Cancel'));
-    $this->clickLink(t('Delete'));
-    $this->backdropPost(NULL, array(), t('Delete'));
-    $this->assertUrl($path, $options, 'Deleting after canceling once returns to the same filtered Recent report.');
-    $this->assertText('Ticket deleted.', 'The ticket was deleted.');
+    $this->backdropPost(NULL, array('title' => 'Updated from list'), t('Update ticket'));
+    $this->assertUrl('drop/tickets', $options, 'Saving an edit returns to the same sorted, filtered list.');
   }
 
   /**
-   * The triage shortcut counts active tickets in the holding project.
+   * The triage shortcut on the list counts active tickets in the holding project.
    */
-  public function testRecentTriageCountLinksToActiveHoldingProject() {
+  public function testTriageCountOnList() {
     $holding_project = $this->createTestProject('Unassigned');
     $client_project = $this->createTestProject('Client project');
     config_set('droptickets.settings', 'triage_pid', (int) $holding_project->pid);
@@ -2509,9 +2516,8 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
     $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
     $member = $this->backdropCreateUser(array('access droptickets'));
 
-    $recent = 'drop/tickets/reports/recent';
     $this->backdropLogin($manager);
-    $this->backdropGet($recent, array('query' => array('pid' => $client_project->pid)));
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => $client_project->pid)));
     $this->clickLink('Needs triage · 1');
     $this->assertUrl('drop/tickets', array('query' => array(
       'status' => 'all',
@@ -2524,15 +2530,26 @@ class DropTicketsRecentFilterRoundTripTest extends DropTicketsTestBase {
     $this->assertNoText('Assigned to a project');
 
     $this->backdropLogin($member);
-    $this->backdropGet($recent);
+    $this->backdropGet('drop/tickets');
     $this->assertNoText('Needs triage', 'Team members without triage permissions do not see the shortcut.');
 
     $ticket->pid = $client_project->pid;
     $ticket->save();
     $this->backdropLogin($manager);
-    $this->backdropGet($recent);
+    $this->backdropGet('drop/tickets');
     $this->assertNoText('Needs triage', 'The shortcut disappears after the last active ticket leaves the holding project.');
   }
+
+  /**
+   * Tells whether $first appears before $second in the page.
+   */
+  protected function textOrder($first, $second) {
+    $content = $this->backdropGetContent();
+    $a = strpos($content, $first);
+    $b = strpos($content, $second);
+    return $a !== FALSE && $b !== FALSE && $a < $b;
+  }
+
 }
 
 /**
@@ -3063,7 +3080,7 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
   }
 
   /**
-   * The list and Recent show the chip past the threshold; hover dates always.
+   * The list shows the chip past the threshold; hover dates always.
    */
   public function testChipAndHoverDates() {
     $project = $this->createTestProject();
@@ -3075,7 +3092,7 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
     db_update('drop_ticket')->fields(array('active_since' => REQUEST_TIME - 50 * 86400))->condition('tid', $closed->tid)->execute();
 
     $this->backdropLogin($this->adminUser);
-    foreach (array('drop/tickets' => 'list', 'drop/tickets/reports/recent' => 'Recent') as $path => $label) {
+    foreach (array('drop/tickets' => 'list') as $path => $label) {
       $this->backdropGet($path, array('query' => array('status' => 'all_tickets')));
       $this->assertRaw('10d', "The $label page shows 10d for the old ticket.");
       $this->assertEqual(substr_count($this->backdropGetContent(), 'droptickets-age-badge droptickets-age-badge--'), 1, "The $label page shows one chip: not for the fresh or Closed ticket.");
@@ -3265,7 +3282,6 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
       'drop/tickets' => 'Open tickets for all projects',
       'drop/tickets/kanban' => 'Active tickets as cards',
       'drop/tickets/reports/stale' => 'nobody has changed or commented on',
-      'drop/tickets/reports/recent' => 'most recent changes or comments first',
       'drop/tickets/settings' => 'can be switched off here',
     );
     foreach ($pages as $path => $text) {
@@ -3281,9 +3297,10 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
     $this->assertNoText('Open tickets for all projects', 'The list panel is not shown on a ticket.');
 
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'discussions')));
-    $this->assertText('Discussions are tickets for talking something through', 'The Discussions list explains discussions.');
+    $this->assertText('Tickets for talking something through', 'The Discussions list has its own panel.');
+    $this->assertNoText('Open tickets for all projects', 'The Discussions list does not show the All tickets panel.');
     $this->backdropGet('drop/tickets');
-    $this->assertNoText('Discussions are tickets for talking something through', 'Other lists do not.');
+    $this->assertNoText('Tickets for talking something through', 'Other lists do not show the Discussions panel.');
 
     $this->backdropGet('drop/tickets/add');
     $this->assertText('Choose Discussion for a conversation', 'The Type field has a "?" icon.');

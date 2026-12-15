@@ -88,9 +88,9 @@ description = Imported tickets are hidden from Review, Recent, and Stale pages b
 group = DropTickets
 file = droptickets.test
 
-[DropTicketsRecentFilterRoundTripTest]
-name = DropTickets Recent filter round-trip
-description = The Recent report filter form submits to a URL that resolves (not 404).
+[DropTicketsSortTest]
+name = DropTickets list sort
+description = All tickets sorts by recent activity (default) or priority, old Recent links redirect, and the triage count moved to the list.
 group = DropTickets
 file = droptickets.test
 
