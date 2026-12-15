@@ -3233,3 +3233,72 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
     $this->assertNoFieldByName('body[value]', NULL, 'No rich field for an old comment.');
   }
 }
+
+/**
+ * Drop Help panels, "?" icons and guide pages for Drop Tickets.
+ */
+class DropTicketsHelpTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Help',
+      'description' => 'Drop Help panels, "?" icons and guide pages for Drop Tickets.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets', 'book', 'drop_docs', 'drop_help');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+      'access content',
+    ));
+  }
+
+  /**
+   * Each ticket page has its panel, and the icons sit where they belong.
+   */
+  public function testHelpPanelsAndIcons() {
+    $this->backdropLogin($this->adminUser);
+    $pages = array(
+      'drop/tickets' => 'Open tickets for all projects',
+      'drop/tickets/kanban' => 'Active tickets as cards',
+      'drop/tickets/reports/stale' => 'nobody has changed or commented on',
+      'drop/tickets/reports/recent' => 'most recent changes or comments first',
+      'drop/tickets/settings' => 'can be switched off here',
+    );
+    foreach ($pages as $path => $text) {
+      $this->backdropGet($path);
+      $this->assertRaw('drop-help-panel', format_string('@path has a help panel.', array('@path' => $path)));
+      $this->assertText($text, format_string('@path shows its own help text.', array('@path' => $path)));
+    }
+
+    // A ticket page is not the list: the list panel must not match it.
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('title' => 'Help ticket'));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertNoText('Open tickets for all projects', 'The list panel is not shown on a ticket.');
+
+    $this->backdropGet('drop/tickets', array('query' => array('status' => 'discussions')));
+    $this->assertText('Discussions are tickets for talking something through', 'The Discussions list explains discussions.');
+    $this->backdropGet('drop/tickets');
+    $this->assertNoText('Discussions are tickets for talking something through', 'Other lists do not.');
+
+    $this->backdropGet('drop/tickets/add');
+    $this->assertText('Choose Discussion for a conversation', 'The Type field has a "?" icon.');
+    $this->backdropGet('drop/tickets/settings');
+    $this->assertText('Project Mode helps one person work through a filtered list', 'Show Project Mode has a "?" icon.');
+  }
+
+  /**
+   * The Drop Tickets guide pages are created in the guide book.
+   */
+  public function testGuidePages() {
+    $pages = config_get('drop_help.settings', 'guide_pages');
+    foreach (array('tickets', 'tickets-kanban', 'tickets-discussions', 'tickets-reports') as $id) {
+      $this->assertTrue(!empty($pages[$id]), format_string('Guide page @id was created.', array('@id' => $id)));
+    }
+  }
+
+}

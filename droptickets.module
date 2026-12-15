@@ -3401,6 +3401,22 @@ function droptickets_drop_nav_links() {
 }
 
 /**
+ * Implements hook_drop_help_info().
+ */
+function droptickets_drop_help_info() {
+  module_load_include('inc', 'droptickets', 'droptickets.help');
+  return _droptickets_help_items();
+}
+
+/**
+ * Implements hook_drop_help_guide_info().
+ */
+function droptickets_drop_help_guide_info() {
+  module_load_include('inc', 'droptickets', 'droptickets.help');
+  return _droptickets_help_guide_pages();
+}
+
+/**
  * Implements hook_drop_settings_info().
  */
 function droptickets_drop_settings_info() {

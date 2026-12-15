@@ -123,3 +123,9 @@ name = DropTickets Rich Comments
 description = The TinyMCE comment box: off by default, one locked format, filtered HTML, old comments stay plain.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsHelpTest]
+name = DropTickets Help
+description = Drop Help panels, "?" icons and guide pages for Drop Tickets.
+group = DropTickets
+file = droptickets.test

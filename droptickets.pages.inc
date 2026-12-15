@@ -568,6 +568,9 @@ function droptickets_list_page() {
     ),
   ));
 
+  // On the Discussions tab, a Drop Help "?" explains what discussions are.
+  $discussions_help = ($status === 'discussions' && function_exists('drop_help_icon')) ? drop_help_icon('droptickets.discussions') : '';
+
   // Project Mode button for All Tickets.
   $all_mode_query = $current_query;
   unset($all_mode_query['show_children']);
@@ -598,7 +601,7 @@ function droptickets_list_page() {
   }
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . (droptickets_project_mode_enabled() ? $all_mode_btn : '') . $unverified_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $discussions_help . $display_menu . $tag_badge . $assignee_badge . (droptickets_project_mode_enabled() ? $all_mode_btn : '') . $unverified_badge . '</div>',
     '#weight' => -18,
   );
 
