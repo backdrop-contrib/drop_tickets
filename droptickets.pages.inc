@@ -525,7 +525,18 @@ function droptickets_list_page() {
   }
 
   // Assemble the single combined form.
+  // Sort comes first and looks different from the filters (an icon and the
+  // highlight colour), so it reads as "order", not as another filter.
+  $sort_html = '<span class="droptickets-sort" title="' . t('Sort order') . '">'
+    . icon('sort-descending', array('attributes' => array('width' => 15, 'height' => 15, 'aria-hidden' => 'true')))
+    . '<select name="sort" class="droptickets-filter-select droptickets-sort-select" onchange="this.form.submit()" aria-label="' . t('Sort order') . '">';
+  foreach (droptickets_list_sort_options() as $sort_key => $sort_label) {
+    $sort_html .= '<option value="' . check_plain($sort_key) . '"' . ($sort === $sort_key ? ' selected' : '') . '>' . check_plain($sort_label) . '</option>';
+  }
+  $sort_html .= '</select></span>';
+
   $filter_form = '<form method="get" action="' . url('drop/tickets') . '" class="droptickets-filter-form">'
+    . $sort_html
     . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()">' . $status_opts_html . '</select>';
   if ($assignee_param) {
     // Keep the assignee when another filter changes.
@@ -539,12 +550,6 @@ function droptickets_list_page() {
   if ($show_tag_select) {
     $filter_form .= '<select name="tag" class="droptickets-filter-select" onchange="this.form.submit()">' . $tag_opts_html . '</select>';
   }
-
-  $filter_form .= '<select name="sort" class="droptickets-filter-select" onchange="this.form.submit()" aria-label="' . t('Sort') . '">';
-  foreach (droptickets_list_sort_options() as $sort_key => $sort_label) {
-    $filter_form .= '<option value="' . check_plain($sort_key) . '"' . ($sort === $sort_key ? ' selected' : '') . '>' . check_plain($sort_label) . '</option>';
-  }
-  $filter_form .= '</select>';
 
   $filter_form .= '<input type="search" name="search" value="' . check_plain($search) . '" placeholder="' . t('Search tickets…') . '" class="droptickets-search-input">'
     . '<button type="submit" class="droptickets-search-btn">' . icon('magnifying-glass', array('attributes' => array('width' => 15, 'height' => 15))) . '</button>'

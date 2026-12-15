@@ -2453,6 +2453,9 @@ class DropTicketsSortTest extends DropTicketsTestBase {
     $this->assertText('Last activity', 'The list has a Last activity column.');
     $selected = $this->xpath('//select[@name="sort"]/option[@selected]');
     $this->assertEqual((string) $selected[0]['value'], 'recent', 'Recently active is the default sort.');
+    $first = $this->xpath('//form[contains(@class, "droptickets-filter-form")]//select[1]');
+    $this->assertEqual((string) $first[0]['name'], 'sort', 'Sort is the first control in the filter row.');
+    $this->assertRaw('class="droptickets-sort"', 'Sort has its own wrapper, styled apart from the filters.');
 
     // A newer comment counts as activity.
     $comment = $this->createTestComment($urgent, $this->adminUser->uid);

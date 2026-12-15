@@ -81,6 +81,33 @@
   cursor: pointer;
 }
 
+/* Sort: first in the filter row, in the highlight colour with a sort icon,
+   and set apart from the filters that follow. */
+.droptickets-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0 0 0.45em;
+  margin-right: 0.5em;
+  border: 1px solid var(--drop-primary, #1565c0);
+  border-radius: 4px;
+  background: var(--drop-highlight, #e3f2fd);
+  color: var(--drop-primary, #1565c0);
+}
+
+.droptickets-sort svg {
+  flex: none;
+}
+
+.droptickets-filter-select.droptickets-sort-select {
+  border: 0;
+  border-left: 1px solid var(--drop-primary, #1565c0);
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  color: var(--drop-primary, #1565c0);
+  font-weight: 600;
+}
+
 /* Active tag badge — shown when a tag filter is in use. */
 .droptickets-tag-badge {
   display: inline-flex;
