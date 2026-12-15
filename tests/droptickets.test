@@ -1287,6 +1287,7 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $parent = $this->createTestTicket($project, array('title' => 'Parent ticket'));
     $this->createTestTicket($project, array('title' => 'Child ticket', 'parent_tid' => $parent->tid));
     $this->backdropLogin($this->adminUser);
+    config_set('droptickets.settings', 'project_mode_enabled', TRUE);
 
     $this->backdropGet('drop/tickets');
     $this->assertRaw('droptickets-display-menu', 'The Display menu is on the page.');
@@ -1302,6 +1303,36 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $this->clickLink(t('Show subtasks'));
     $this->assertText('Child ticket', 'Show subtasks in the Display menu shows subtasks.');
     $this->assertRaw('name="show_children" value="1"', 'The filter form keeps Show subtasks.');
+  }
+
+  /**
+   * The Show Project Mode setting hides the button, the state and back bar.
+   */
+  public function testProjectModeSetting() {
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('title' => 'Mode ticket'));
+    $this->backdropLogin($this->adminUser);
+
+    $this->assertFalse(config_get('droptickets.settings', 'project_mode_enabled'), 'Project Mode is off on a new site.');
+    foreach (array('drop/tickets', 'drop/tickets/reports/recent', 'drop/tickets/reports/stale') as $path) {
+      $this->backdropGet($path);
+      $this->assertNoRaw('droptickets-project-mode-btn', format_string('No Project Mode button on @path when it is off.', array('@path' => $path)));
+    }
+    $this->backdropGet('drop/tickets', array('query' => array('enter_mode' => 1, 'pid' => $project->pid)));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertNoRaw('droptickets-project-mode-label', 'No Project Mode bar on a ticket when it is off.');
+
+    $this->backdropPost('drop/tickets/settings', array('project_mode_enabled' => TRUE), t('Save configuration'));
+    $this->backdropGet('drop/tickets');
+    $this->assertRaw('droptickets-project-mode-btn', 'The button shows once Project Mode is switched on.');
+    $this->backdropGet('drop/tickets', array('query' => array('enter_mode' => 1, 'pid' => $project->pid)));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertRaw('droptickets-project-mode-label', 'The Project Mode bar shows on a ticket once entered.');
+
+    // Switching it off again hides the saved state as well.
+    $this->backdropPost('drop/tickets/settings', array('project_mode_enabled' => FALSE), t('Save configuration'));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertNoRaw('droptickets-project-mode-label', 'The bar goes away when Project Mode is switched off.');
   }
 
   /**

@@ -1605,6 +1605,18 @@ function droptickets_ticket_report_link_options($report) {
 }
 
 /**
+ * Returns whether Project Mode is switched on in the settings.
+ *
+ * When it is off, the Enter Project Mode buttons are hidden, nothing is saved
+ * and any saved state is ignored, so the back bar on tickets disappears too.
+ *
+ * @return bool
+ */
+function droptickets_project_mode_enabled() {
+  return (bool) config_get('droptickets.settings', 'project_mode_enabled');
+}
+
+/**
  * Returns the project mode state for a user, or FALSE if not active.
  *
  * @param int $uid
@@ -1612,6 +1624,9 @@ function droptickets_ticket_report_link_options($report) {
  *   'filters', or FALSE if project mode is not active.
  */
 function droptickets_project_mode_get($uid) {
+  if (!droptickets_project_mode_enabled()) {
+    return FALSE;
+  }
   $state = state_get('droptickets.project_mode.' . $uid, array());
   if (empty($state['active'])) {
     return FALSE;
@@ -1629,6 +1644,9 @@ function droptickets_project_mode_get($uid) {
  * @param array  $filters Associative array of frozen filter values.
  */
 function droptickets_project_mode_set($uid, $report, $label, $path, array $filters = array()) {
+  if (!droptickets_project_mode_enabled()) {
+    return;
+  }
   state_set('droptickets.project_mode.' . $uid, array(
     'active'  => TRUE,
     'report'  => $report,

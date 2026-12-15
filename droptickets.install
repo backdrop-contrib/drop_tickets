@@ -2077,3 +2077,12 @@ function droptickets_update_1045() {
     config_set('droptickets.settings', 'rich_comments', FALSE);
   }
 }
+
+/**
+ * Adds the Project Mode setting, kept on for existing sites.
+ */
+function droptickets_update_1046() {
+  if (config_get('droptickets.settings', 'project_mode_enabled') === NULL) {
+    config_set('droptickets.settings', 'project_mode_enabled', TRUE);
+  }
+}

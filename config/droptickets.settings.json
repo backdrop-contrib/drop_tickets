@@ -12,5 +12,6 @@
   "default_type": "task",
   "default_assignee": "",
   "default_status": "open",
-  "rich_comments": false
+  "rich_comments": false,
+  "project_mode_enabled": false
 }

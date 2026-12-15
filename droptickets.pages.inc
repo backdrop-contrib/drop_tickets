@@ -598,7 +598,7 @@ function droptickets_list_page() {
   }
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . $all_mode_btn . $unverified_badge . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $display_menu . $tag_badge . $assignee_badge . (droptickets_project_mode_enabled() ? $all_mode_btn : '') . $unverified_badge . '</div>',
     '#weight' => -18,
   );
 
@@ -3353,7 +3353,7 @@ function droptickets_recent_page() {
   }
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . $triage_link . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . (droptickets_project_mode_enabled() ? $mode_btn : '') . $triage_link . '</div>',
     '#weight' => -20,
   );
 
@@ -3934,7 +3934,7 @@ function droptickets_stale_report_page() {
   )));
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . (droptickets_project_mode_enabled() ? $mode_btn : '') . '</div>',
     '#weight' => -20,
   );
 
@@ -4187,7 +4187,7 @@ function droptickets_review_page() {
   )));
 
   $output['filters'] = array(
-    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . $mode_btn . '</div>',
+    '#markup' => '<div class="droptickets-filter-row">' . $filter_form . $show_tags_toggle . (droptickets_project_mode_enabled() ? $mode_btn : '') . '</div>',
     '#weight' => -20,
   );
 
