@@ -403,6 +403,22 @@ function droptickets_menu() {
     'access arguments' => array('access droptickets'),
     'type'             => MENU_CALLBACK,
   );
+  // The same, leaving out one ticket (relate and merge forms), or that ticket
+  // and its subtasks (its Parent ticket field).
+  $items['drop/tickets/%drop_ticket/autocomplete'] = array(
+    'page callback'    => 'droptickets_ticket_autocomplete_except',
+    'page arguments'   => array(2, 'self'),
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'type'             => MENU_CALLBACK,
+  );
+  $items['drop/tickets/%drop_ticket/parent-autocomplete'] = array(
+    'page callback'    => 'droptickets_ticket_autocomplete_except',
+    'page arguments'   => array(2, 'parent'),
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'type'             => MENU_CALLBACK,
+  );
 
   // Add relation.
   $items['drop/tickets/%drop_ticket/relate'] = array(
@@ -2794,13 +2810,72 @@ function droptickets_get_related($tid) {
 }
 
 /**
+ * Autocomplete callback that leaves out one ticket, and for 'parent' its
+ * subtasks too, since none of them can be chosen for that ticket.
+ *
+ * @param DropTicket $ticket
+ *   The ticket the form is for.
+ * @param string $mode
+ *   'self' or 'parent'.
+ * @param string $string
+ *   The text typed so far.
+ */
+function droptickets_ticket_autocomplete_except($ticket, $mode, $string = '') {
+  $exclude = array((int) $ticket->tid);
+  if ($mode === 'parent') {
+    $exclude = array_merge($exclude, droptickets_descendant_tids($ticket->tid));
+  }
+  droptickets_ticket_autocomplete($string, $exclude);
+}
+
+/**
+ * Returns the IDs of a ticket's subtasks, their subtasks, and so on.
+ *
+ * @param int $tid
+ *   The ticket ID.
+ *
+ * @return int[]
+ *   Ticket IDs, without $tid itself.
+ */
+function droptickets_descendant_tids($tid) {
+  $found = array();
+  $level = array((int) $tid);
+  // Stop at a loop already in the data rather than running forever.
+  while ($level) {
+    $children = db_select('drop_ticket', 't')
+      ->fields('t', array('tid'))
+      ->condition('t.parent_tid', $level, 'IN')
+      ->execute()->fetchCol();
+    $level = array();
+    foreach ($children as $child) {
+      $child = (int) $child;
+      if ($child !== (int) $tid && !isset($found[$child])) {
+        $found[$child] = $child;
+        $level[] = $child;
+      }
+    }
+  }
+  return array_values($found);
+}
+
+/**
+ * Whether the site can store private files (ticket attachments need them).
+ *
+ * @return bool
+ *   TRUE when a private files folder is set.
+ */
+function droptickets_private_files_available() {
+  return (bool) config_get('system.core', 'file_private_path');
+}
+
+/**
  * Autocomplete callback: search tickets by label or title.
  *
  * Returns suggestions in the format "PREFIX-N: Title [tid]".
  *
  * @param string $string
  */
-function droptickets_ticket_autocomplete($string) {
+function droptickets_ticket_autocomplete($string = '', $exclude = array()) {
   $matches = array();
   $string = trim($string);
   if (strlen($string) < 1) {
@@ -2818,6 +2893,9 @@ function droptickets_ticket_autocomplete($string) {
   $query = db_select('drop_ticket', 't')
     ->fields('t', array('tid', 'pid', 'ticket_number', 'title'))
     ->range(0, 10);
+  if ($exclude) {
+    $query->condition('t.tid', $exclude, 'NOT IN');
+  }
 
   if (preg_match('/^#?([0-9]+)$/D', $string, $number)) {
     // Match the ID from the ticket URL and the number shown in ticket labels.

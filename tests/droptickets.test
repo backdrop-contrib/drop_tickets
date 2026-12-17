@@ -192,6 +192,37 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
   }
 
   /**
+   * A ticket cannot be its own parent, nor the subtask of one of its subtasks.
+   */
+  public function testParentTicketLoops() {
+    $project = $this->createTestProject();
+    $parent = $this->createTestTicket($project, array('title' => 'Parent ticket'));
+    $child = $this->createTestTicket($project, array('title' => 'Child ticket', 'parent_tid' => $parent->tid));
+    $grandchild = $this->createTestTicket($project, array('title' => 'Grandchild ticket', 'parent_tid' => $child->tid));
+    $other = $this->createTestTicket($project, array('title' => 'Other ticket'));
+    $this->backdropLogin($this->adminUser);
+
+    $this->assertEqual(droptickets_descendant_tids($parent->tid), array((int) $child->tid, (int) $grandchild->tid), 'Subtasks are found at every level.');
+
+    $this->backdropPost('drop/tickets/' . $parent->tid . '/edit', array('parent_tid' => 'X: Parent ticket [' . $parent->tid . ']'), t('Update ticket'));
+    $this->assertText('A ticket cannot be its own parent.', 'Choosing the ticket itself is refused.');
+
+    $this->backdropPost('drop/tickets/' . $parent->tid . '/edit', array('parent_tid' => 'X: Grandchild ticket [' . $grandchild->tid . ']'), t('Update ticket'));
+    $this->assertText('is a subtask of this ticket, so it cannot also be its parent.', 'Choosing a subtask of a subtask is refused.');
+    $reloaded = entity_load('drop_ticket', array($parent->tid), array(), TRUE);
+    $this->assertFalse(reset($reloaded)->parent_tid, 'No loop was saved.');
+
+    $this->backdropGet('drop/tickets/' . $parent->tid . '/parent-autocomplete/ticket');
+    $suggestions = $this->backdropGetContent();
+    $this->assertTrue(strpos($suggestions, 'Other ticket') !== FALSE, 'Other tickets are suggested as parent.');
+    $this->assertTrue(strpos($suggestions, 'Child ticket') === FALSE && strpos($suggestions, 'Grandchild ticket') === FALSE && strpos($suggestions, 'Parent ticket') === FALSE, 'The ticket and its subtasks are not suggested as its parent.');
+
+    $this->backdropGet('drop/tickets/' . $child->tid . '/autocomplete/ticket');
+    $suggestions = $this->backdropGetContent();
+    $this->assertTrue(strpos($suggestions, 'Child ticket') === FALSE && strpos($suggestions, 'Grandchild ticket') !== FALSE, 'Relate and merge suggestions leave out only the ticket itself.');
+  }
+
+  /**
    * Tests that an admin can delete a ticket via the confirmation form.
    */
   public function testDeleteTicket() {

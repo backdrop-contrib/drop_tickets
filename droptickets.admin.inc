@@ -271,7 +271,9 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#title'             => t('Parent ticket'),
     '#default_value'     => $parent_default,
     '#description'       => t('Optional. Makes this a sub-ticket. Type a ticket ID or title to search.'),
-    '#autocomplete_path' => 'drop/tickets/autocomplete',
+    // When editing, leave this ticket and its own subtasks out of the
+    // suggestions: neither can be its parent.
+    '#autocomplete_path' => $is_edit ? 'drop/tickets/' . $ticket->tid . '/parent-autocomplete' : 'drop/tickets/autocomplete',
     '#maxlength'         => 300,
     '#weight'            => -12,
   );
@@ -376,6 +378,18 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   // to render after the main layout.
   if (isset($form['field_ticket_files'])) {
     $form['field_ticket_files']['#weight'] = -19;
+    // Attachments are private files. Without a private files folder the
+    // upload widget only produces PHP warnings, so leave it out (saved
+    // attachments are kept) and tell administrators how to turn it on.
+    if (!droptickets_private_files_available()) {
+      unset($form['field_ticket_files']);
+      if (user_access('administer site configuration')) {
+        $form['files_unavailable'] = array(
+          '#markup' => '<p class="droptickets-files-unavailable">' . t('File attachments are off because this site has no private files folder. Set one on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))) . '</p>',
+          '#weight' => -19,
+        );
+      }
+    }
   }
 
   $form['actions'] = array('#type' => 'actions', '#weight' => 99);
@@ -435,7 +449,11 @@ function droptickets_ticket_form_validate($form, &$form_state) {
       form_set_error('parent_tid', t('Parent ticket not found. Select a suggestion from the list.'));
     }
     elseif (!empty($form_state['values']['tid']) && $parent_tid === (int) $form_state['values']['tid']) {
-      form_set_error('parent_tid', t('A ticket cannot be its own parent.'));
+      form_set_error('parent_tid', t('A ticket cannot be its own parent. Choose a different ticket, or leave Parent ticket empty.'));
+    }
+    elseif (!empty($form_state['values']['tid']) && in_array($parent_tid, droptickets_descendant_tids((int) $form_state['values']['tid']), TRUE)) {
+      $parent_ticket = reset($parent_check);
+      form_set_error('parent_tid', t('%ticket is a subtask of this ticket, so it cannot also be its parent. Choose a different ticket, or leave Parent ticket empty.', array('%ticket' => droptickets_ticket_label($parent_ticket) . ': ' . $parent_ticket->title)));
     }
     else {
       // Store resolved tid for the submit handler.
@@ -654,7 +672,7 @@ function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) 
     '#type' => 'textfield',
     '#title' => t('Destination ticket'),
     '#description' => t('Start typing a ticket number or title.'),
-    '#autocomplete_path' => 'drop/tickets/autocomplete',
+    '#autocomplete_path' => 'drop/tickets/' . $ticket->tid . '/autocomplete',
     // The selected value includes the ticket number, 255-character title, and ID.
     '#maxlength' => 300,
     '#required' => TRUE,
@@ -807,7 +825,7 @@ function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
   $form['ticket_ref'] = array(
     '#type'              => 'textfield',
     '#title'             => t('Ticket'),
-    '#autocomplete_path' => 'drop/tickets/autocomplete',
+    '#autocomplete_path' => 'drop/tickets/' . $ticket->tid . '/autocomplete',
     '#required'          => TRUE,
     '#description'       => t('Search by ticket title or number (for example, 673 or #673), then select a ticket.'),
     '#size'              => 50,

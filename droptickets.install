@@ -803,6 +803,23 @@ function _droptickets_ensure_new_flag_type() {
 }
 
 /**
+ * Implements hook_requirements().
+ */
+function droptickets_requirements($phase) {
+  $requirements = array();
+  if ($phase === 'runtime' && !config_get('system.core', 'file_private_path')) {
+    $t = get_t();
+    $requirements['droptickets_private_files'] = array(
+      'title' => $t('Drop Tickets attachments'),
+      'value' => $t('No private files folder'),
+      'description' => $t('Ticket file attachments are stored as private files, so they are turned off until a private files folder is set on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))),
+      'severity' => REQUIREMENT_WARNING,
+    );
+  }
+  return $requirements;
+}
+
+/**
  * Implements hook_install().
  *
  * Adds prefix and ticket_counter columns to drop_project, and creates the
