@@ -215,12 +215,73 @@ function droptickets_permission() {
 // ---------------------------------------------------------------------------
 
 /**
+ * Tells whether another module hides a ticket from a person.
+ *
+ * Asks hook_droptickets_ticket_hidden() (Drop Teams hides other teams'
+ * tickets when it is on privacy). Hiding wins over every permission,
+ * including "administer droptickets": only the module that hides decides who
+ * is let through.
+ *
+ * @param object|null $ticket
+ *   The ticket; NULL or unsaved (no project) is never hidden.
+ * @param object|null $account
+ *   The person; defaults to the current person.
+ *
+ * @return bool
+ *   TRUE when a module hides the ticket from this person.
+ */
+function droptickets_ticket_hidden($ticket, $account = NULL) {
+  global $user;
+  if (!$ticket || empty($ticket->tid)) {
+    return FALSE;
+  }
+  if (!$account) {
+    $account = $user;
+  }
+  foreach (module_implements('droptickets_ticket_hidden') as $module) {
+    if (module_invoke($module, 'droptickets_ticket_hidden', $ticket, $account)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+/**
+ * Access callback for pages that need a permission and a visible ticket.
+ *
+ * For ticket paths that used to check only user_access(): the permission
+ * alone would let a person act on a ticket that is hidden from them.
+ *
+ * @param string $permission
+ *   The permission the path needs.
+ * @param object|null $ticket
+ *   The ticket the path is about.
+ * @param object|null $account
+ *   The person; defaults to the current person.
+ *
+ * @return bool
+ *   TRUE when the person has the permission and the ticket is not hidden.
+ */
+function droptickets_ticket_permission_access($permission, $ticket = NULL, $account = NULL) {
+  global $user;
+  if (!$account) {
+    $account = $user;
+  }
+  return user_access($permission, $account) && !droptickets_ticket_hidden($ticket, $account);
+}
+
+/**
  * Access callback for drop_ticket entities.
  */
 function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
+  }
+  // A ticket hidden from this person is closed to every operation but
+  // creating one (the project picker limits where).
+  if ($op !== 'create' && droptickets_ticket_hidden($ticket, $account)) {
+    return FALSE;
   }
   if ($op === 'update' && !empty($ticket->merged_into_tid)) {
     return FALSE;
@@ -263,6 +324,9 @@ function droptickets_done_access($ticket = NULL, $account = NULL) {
   if (!$account) {
     $account = $user;
   }
+  if (droptickets_ticket_hidden($ticket, $account)) {
+    return FALSE;
+  }
   // Close permission implies done permission.
   return user_access('administer droptickets', $account)
     || user_access('done droptickets', $account)
@@ -274,6 +338,9 @@ function droptickets_close_access($ticket = NULL, $account = NULL) {
   if (!$account) {
     $account = $user;
   }
+  if (droptickets_ticket_hidden($ticket, $account)) {
+    return FALSE;
+  }
   return user_access('administer droptickets', $account) || user_access('close droptickets', $account);
 }
 
@@ -284,6 +351,13 @@ function droptickets_comment_access($op, $comment = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
+  }
+  // Comments on a hidden ticket are hidden with it.
+  if ($comment && !empty($comment->tid) && $op !== 'create') {
+    $parent = entity_load('drop_ticket', array($comment->tid));
+    if ($parent && droptickets_ticket_hidden(reset($parent), $account)) {
+      return FALSE;
+    }
   }
   if (user_access('administer droptickets', $account)) {
     return TRUE;
@@ -408,15 +482,15 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/autocomplete'] = array(
     'page callback'    => 'droptickets_ticket_autocomplete_except',
     'page arguments'   => array(2, 'self'),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
     'type'             => MENU_CALLBACK,
   );
   $items['drop/tickets/%drop_ticket/parent-autocomplete'] = array(
     'page callback'    => 'droptickets_ticket_autocomplete_except',
     'page arguments'   => array(2, 'parent'),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
     'type'             => MENU_CALLBACK,
   );
 
@@ -536,8 +610,8 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/watch'] = array(
     'page callback'    => 'droptickets_watch_toggle',
     'page arguments'   => array(2),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
     'file'             => 'droptickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
@@ -548,16 +622,16 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/flag'] = array(
     'page callback'    => 'droptickets_ticket_flag_toggle',
     'page arguments'   => array(2),
-    'access callback'  => 'user_access',
-    'access arguments' => array('flag droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('flag droptickets', 2),
     'file'             => 'droptickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   $items['drop/tickets/%drop_ticket/flag/%'] = array(
     'page callback'    => 'droptickets_ticket_flag_toggle',
     'page arguments'   => array(2, 4),
-    'access callback'  => 'user_access',
-    'access arguments' => array('flag droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('flag droptickets', 2),
     'file'             => 'droptickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
@@ -759,8 +833,8 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/set-status'] = array(
     'page callback'    => 'droptickets_kanban_set_status',
     'page arguments'   => array(2),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
     'file'             => 'droptickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
@@ -769,8 +843,8 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/modal-data'] = array(
     'page callback'    => 'droptickets_modal_data',
     'page arguments'   => array(2),
-    'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
     'file'             => 'droptickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
@@ -1751,7 +1825,7 @@ function _droptickets_triage_link_html() {
     return '';
   }
   module_load_include('inc', 'droptickets', 'droptickets.pages');
-  $triage_query = db_select('drop_ticket', 't')->condition('t.pid', $triage_pid);
+  $triage_query = db_select('drop_ticket', 't')->addTag('drop_ticket_access')->condition('t.pid', $triage_pid);
   _droptickets_filter_ticket_list_query($triage_query, 'all', TRUE);
   $triage_count = (int) $triage_query->countQuery()->execute()->fetchField();
   if (!$triage_count) {
@@ -2988,6 +3062,7 @@ function droptickets_ticket_autocomplete($string = '', $exclude = array()) {
   }
 
   $query = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('tid', 'pid', 'ticket_number', 'title'))
     ->range(0, 10);
   if ($exclude) {
@@ -3563,6 +3638,7 @@ function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
   }
   else {
     $tickets = db_select('drop_ticket', 't')
+      ->addTag('drop_ticket_access')
       ->fields('t')
       ->condition('t.pid', $pids, 'IN')
       ->condition('t.status', 'done', '<>')

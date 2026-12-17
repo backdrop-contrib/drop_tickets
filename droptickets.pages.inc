@@ -622,6 +622,7 @@ function droptickets_list_page() {
 
   // Build query.
   $query = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t');
   if ($sort === 'priority') {
     $query->orderBy('t.priority', 'DESC')
@@ -716,6 +717,7 @@ function droptickets_list_page() {
   $child_counts = array();
   if ($ticket_tids) {
     $child_count_query = db_select('drop_ticket', 'ch')
+      ->addTag('drop_ticket_access')
       ->fields('ch', array('parent_tid'))
       ->condition('ch.parent_tid', $ticket_tids, 'IN');
     $child_count_query->addExpression('COUNT(*)', 'cnt');
@@ -776,6 +778,7 @@ function droptickets_list_page() {
   $list_parent_titles = array();
   if (!empty($list_parent_tids)) {
     $list_parent_titles = db_select('drop_ticket', 'p')
+      ->addTag('drop_ticket_access')
       ->fields('p', array('tid', 'title'))
       ->condition('p.tid', $list_parent_tids, 'IN')
       ->execute()->fetchAllKeyed();
@@ -961,6 +964,7 @@ function droptickets_member_page($account) {
   $active = droptickets_active_statuses();
 
   $assigned_tickets = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t')
     ->condition('t.assignee_uid', $account->uid)
     ->condition('t.status', $active, 'IN')
@@ -1173,6 +1177,7 @@ function droptickets_kanban_page() {
 
   // Load team members who have tickets assigned to them.
   $assignee_uids = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('assignee_uid'))
     ->condition('t.assignee_mode', 'user')
     ->isNotNull('t.assignee_uid')
@@ -1223,6 +1228,7 @@ function droptickets_kanban_page() {
 
   // --- Base query ---
   $query = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t')
     ->condition('t.status', array_keys($kanban_statuses), 'IN')
     ->isNull('t.import_id')
@@ -1298,6 +1304,7 @@ function droptickets_kanban_page() {
   $parent_titles = array();
   if (!empty($parent_tids)) {
     $parent_rows = db_select('drop_ticket', 'p')
+      ->addTag('drop_ticket_access')
       ->fields('p', array('tid', 'title'))
       ->condition('p.tid', $parent_tids, 'IN')
       ->execute()->fetchAllKeyed();
@@ -2318,6 +2325,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
 
   // Child tickets — loaded here, rendered in main content below description.
   $children = db_select('drop_ticket', 'c')
+    ->addTag('drop_ticket_access')
     ->fields('c', array('tid', 'title', 'status', 'pid', 'ticket_number'))
     ->condition('c.parent_tid', $ticket->tid)
     ->orderBy('c.priority', 'DESC')
@@ -3040,6 +3048,13 @@ function droptickets_notifications_page() {
   // Bulk-load tickets and actors.
   $tids = array_unique(array_column((array) $notifications, 'tid'));
   $tickets = entity_load('drop_ticket', $tids);
+  // Notifications about a ticket that is now hidden from this person are
+  // skipped, like those about deleted tickets.
+  foreach ($tickets as $notified_tid => $notified_ticket) {
+    if (droptickets_ticket_hidden($notified_ticket)) {
+      unset($tickets[$notified_tid]);
+    }
+  }
 
   $pids = array_filter(array_unique(array_map(function($t) { return $t->pid; }, $tickets)));
   $projects = $pids ? entity_load('drop_project', $pids) : array();
@@ -3141,6 +3156,13 @@ function droptickets_notification_log_page() {
   // Bulk-load related records.
   $tids = array_unique(array_column((array) $notifications, 'tid'));
   $tickets = entity_load('drop_ticket', $tids);
+  // Notifications about a ticket that is now hidden from this person are
+  // skipped, like those about deleted tickets.
+  foreach ($tickets as $notified_tid => $notified_ticket) {
+    if (droptickets_ticket_hidden($notified_ticket)) {
+      unset($tickets[$notified_tid]);
+    }
+  }
 
   $pids = array_filter(array_unique(array_map(function($t) { return $t->pid; }, $tickets)));
   $projects = $pids ? entity_load('drop_project', $pids) : array();
@@ -3426,6 +3448,13 @@ function droptickets_flagged_page() {
     $flags_by_tid[$tid][] = (int) $row->type_tid;
   }
   $tickets = entity_load('drop_ticket', $tids_in_order);
+  // Leave out tickets a module hides from this person (see
+  // hook_droptickets_ticket_hidden()).
+  foreach ($tickets as $flagged_tid => $flagged_ticket) {
+    if (droptickets_ticket_hidden($flagged_ticket)) {
+      unset($tickets[$flagged_tid]);
+    }
+  }
 
   $ordered = array();
   foreach ($tids_in_order as $tid) {
@@ -3672,6 +3701,7 @@ function droptickets_stale_report_page() {
 
   // Build project dropdown.
   $project_pids = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('pid'))
     ->isNull('t.import_id')
     ->distinct()
@@ -3687,6 +3717,7 @@ function droptickets_stale_report_page() {
 
   // Build assignee dropdown.
   $assignee_uids_all = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('assignee_uid'))
     ->isNotNull('t.assignee_uid')
     ->condition('t.assignee_uid', 0, '>')
@@ -3736,6 +3767,7 @@ function droptickets_stale_report_page() {
   $cutoff = REQUEST_TIME - ($stale_days * 86400);
 
   $query = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t')
     ->condition('t.changed', $cutoff, '<')
     ->orderBy('t.changed', 'ASC');
@@ -3916,6 +3948,7 @@ function droptickets_review_page() {
 
   // Build project dropdown (all projects that have tickets).
   $all_project_pids = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('pid'))
     ->distinct()
     ->execute()->fetchCol();
@@ -3988,6 +4021,7 @@ function droptickets_review_page() {
 
   // Load active tickets, applying any filters.
   $query = db_select('drop_ticket', 't')
+    ->addTag('drop_ticket_access')
     ->fields('t', array('tid', 'title', 'status', 'pid', 'assignee_uid', 'priority', 'created', 'changed', 'active_since'))
     ->orderBy('t.priority', 'DESC')
     ->orderBy('t.tid', 'ASC');
