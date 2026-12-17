@@ -427,6 +427,16 @@
   font-style: italic;
 }
 
+/* Says how many tickets the list's display options leave out. */
+.droptickets-hidden-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  color: var(--drop-text-secondary, #666);
+  font-size: 0.875em;
+}
+
 /* ---------------------------------------------------------------------------
    Type badges
    --------------------------------------------------------------------------- */

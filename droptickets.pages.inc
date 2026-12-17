@@ -375,8 +375,9 @@ function droptickets_list_page() {
   // Tag filter.
   $tag_filter = (!empty($_GET['tag']) && is_numeric($_GET['tag'])) ? (int) $_GET['tag'] : 0;
 
-  // Show child tickets toggle.
-  $show_children = !empty($_GET['show_children']);
+  // Subtasks show by default; ?show_children=0 hides them. Older links with
+  // show_children=1 still mean "show".
+  $show_children = !isset($_GET['show_children']) || (string) $_GET['show_children'] !== '0';
 
   // Sort: most recent activity (edit or comment) first by default, or
   // highest priority first.
@@ -439,9 +440,11 @@ function droptickets_list_page() {
     'tag'           => $tag_filter ?: NULL,
     'search'        => $search !== '' ? $search : NULL,
     'assignee'      => $assignee_param ?: NULL,
-    'show_children' => $show_children ? 1 : NULL,
     'sort'          => $sort !== 'recent' ? $sort : NULL,
   ));
+  if (!$show_children) {
+    $current_query['show_children'] = 0;
+  }
 
   // Combined filter row: status dropdown + project dropdown + search + add link.
 
@@ -553,7 +556,7 @@ function droptickets_list_page() {
 
   $filter_form .= '<input type="search" name="search" value="' . check_plain($search) . '" placeholder="' . t('Search tickets…') . '" class="droptickets-search-input">'
     . '<button type="submit" class="droptickets-search-btn">' . icon('magnifying-glass', array('attributes' => array('width' => 15, 'height' => 15))) . '</button>'
-    . ($show_children ? '<input type="hidden" name="show_children" value="1">' : '')
+    . ($show_children ? '' : '<input type="hidden" name="show_children" value="0">')
     . '</form>';
 
   // "Show tags" toggle — rendered outside the filter form so it doesn't
@@ -562,20 +565,20 @@ function droptickets_list_page() {
   // Display menu: options that change how the list looks, not which
   // tickets are in it. Each item is a link that flips one option and keeps
   // the filters. Show tags is a saved preference (handled at the top of this
-  // page); Show subtasks is part of the URL.
+  // page); Hide subtasks is part of the URL.
   $subtasks_query = $current_query;
   if ($show_children) {
-    unset($subtasks_query['show_children']);
+    $subtasks_query['show_children'] = 0;
   }
   else {
-    $subtasks_query['show_children'] = 1;
+    unset($subtasks_query['show_children']);
   }
   $tags_query = $current_query;
   $tags_query['show_tags'] = droptickets_show_list_tags_get($user->uid) ? '0' : '1';
   $display_menu = _droptickets_display_menu_html(array(
     array(
-      'title' => t('Show subtasks'),
-      'on'    => $show_children,
+      'title' => t('Hide subtasks'),
+      'on'    => !$show_children,
       'href'  => 'drop/tickets',
       'query' => $subtasks_query,
     ),
@@ -641,7 +644,9 @@ function droptickets_list_page() {
       ->orderBy('t.tid', 'DESC');
   }
 
-  _droptickets_filter_ticket_list_query($query, $status, $show_children);
+  // Subtasks are left out below, after the other filters, so the hidden ones
+  // can be counted.
+  _droptickets_filter_ticket_list_query($query, $status, TRUE);
 
   if ($pid_filter) {
     $query->condition('t.pid', $pid_filter);
@@ -662,6 +667,28 @@ function droptickets_list_page() {
       $order = &$query->getOrderBy();
       $order = array('search_relevance' => 'DESC') + $order;
     }
+  }
+
+  // When subtasks are hidden, say how many this list leaves out, with a link
+  // that shows them: a list that silently drops tickets is easy to trust by
+  // mistake.
+  if (!$show_children) {
+    $hidden_query = clone $query;
+    $hidden_query->condition('t.parent_tid', 0, '>');
+    $hidden_count = (int) $hidden_query->countQuery()->execute()->fetchField();
+    if ($hidden_count) {
+      $show_query = $current_query;
+      unset($show_query['show_children']);
+      $output['hidden_subtasks'] = array(
+        '#markup' => '<p class="droptickets-hidden-notice">'
+          . icon('eye-slash', array('attributes' => array('width' => 14, 'height' => 14, 'aria-hidden' => 'true')))
+          . ' ' . format_plural($hidden_count, '1 subtask is not shown.', '@count subtasks are not shown.')
+          . ' ' . l(t('Show subtasks'), 'drop/tickets', array('query' => $show_query))
+          . '</p>',
+        '#weight' => -17,
+      );
+    }
+    $query->condition(db_or()->condition('t.parent_tid', 0)->isNull('t.parent_tid'));
   }
 
   $tickets = $query->extend('PagerDefault')->limit(25)->execute()->fetchAll();
@@ -766,10 +793,12 @@ function droptickets_list_page() {
     'pid' => $pid_filter,
     'tag' => $tag_filter,
     'assignee' => $assignee_param,
-    'show_children' => (int) $show_children,
     'sort' => $sort !== 'recent' ? $sort : NULL,
     'page' => pager_find_page(),
   ));
+  if (!$show_children) {
+    $report_query['show_children'] = 0;
+  }
   if ($search !== '') {
     $report_query['search'] = $search;
   }

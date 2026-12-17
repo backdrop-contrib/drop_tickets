@@ -1293,16 +1293,26 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $this->assertRaw('droptickets-display-menu', 'The Display menu is on the page.');
     $this->assertNoRaw('<details class="droptickets-display-menu"', 'The Display menu is not a details element (themes restyle those).');
     $this->assertNoRaw('type="checkbox" name="show_children"', 'Show subtasks is no longer a checkbox in the filters.');
-    $this->assertNoText('Child ticket', 'Subtasks are hidden by default.');
+    $this->assertText('Child ticket', 'Subtasks show by default.');
+    $this->assertNoRaw('droptickets-hidden-notice', 'No hidden-subtasks notice while subtasks show.');
 
     $in_filters = $this->xpath('//div[contains(@class, "droptickets-filter-row")]//a[contains(@class, "droptickets-project-mode-btn")]');
     $this->assertEqual(count($in_filters), 1, 'Project Mode is in the filter row.');
     $in_nav = $this->xpath('//div[contains(@class, "drop-snav__extras")]//a[contains(@class, "droptickets-project-mode-btn")]');
     $this->assertEqual(count($in_nav), 0, 'Project Mode is not in the tabs row.');
 
+    $this->clickLink(t('Hide subtasks'));
+    $this->assertNoText('Child ticket', 'Hide subtasks in the Display menu hides subtasks.');
+    $this->assertRaw('name="show_children" value="0"', 'The filter form keeps Hide subtasks.');
+    $this->assertText('1 subtask is not shown.', 'The list says how many subtasks it hides.');
+
     $this->clickLink(t('Show subtasks'));
-    $this->assertText('Child ticket', 'Show subtasks in the Display menu shows subtasks.');
-    $this->assertRaw('name="show_children" value="1"', 'The filter form keeps Show subtasks.');
+    $this->assertText('Child ticket', 'The notice link shows the subtasks again.');
+    $this->assertNoRaw('droptickets-hidden-notice', 'The notice is gone once subtasks show.');
+
+    // Old links that asked for subtasks still show them.
+    $this->backdropGet('drop/tickets', array('query' => array('show_children' => 1)));
+    $this->assertText('Child ticket', 'show_children=1 still shows subtasks.');
   }
 
   /**
