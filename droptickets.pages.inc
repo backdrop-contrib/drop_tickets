@@ -363,8 +363,10 @@ function droptickets_list_page() {
   // Search query.
   $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 
-  // Project filter.
-  $pid_filter = (!empty($_GET['pid']) && is_numeric($_GET['pid'])) ? (int) $_GET['pid'] : 0;
+  // Project filter: a project ID, 'mine' (My projects, Drop Teams) or 'all'.
+  // With no project in the URL, people in a project team start on My
+  // projects.
+  $pid_param = isset($_GET['pid']) ? droptickets_project_param($_GET['pid']) : droptickets_project_param_default();
 
   // Assignee filter: a person's uid, or "me" for whoever is viewing (the My
   // tickets tab, so one bookmark works for everyone). $assignee_param keeps
@@ -391,19 +393,19 @@ function droptickets_list_page() {
   if (isset($_GET['enter_mode'])) {
     droptickets_project_mode_set($user->uid, 'all', t('All Tickets'), 'drop/tickets', array(
       'status'   => $status !== 'all' ? $status : NULL,
-      'pid'      => $pid_filter ?: NULL,
+      'pid'      => $pid_param ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
       'assignee' => $assignee_param ?: NULL,
       'sort'     => $sort !== 'recent' ? $sort : NULL,
     ));
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
   if (isset($_GET['exit_mode'])) {
     droptickets_project_mode_clear($user->uid);
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_filter ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
@@ -412,7 +414,7 @@ function droptickets_list_page() {
   if ($all_mode_active && !isset($_GET['status']) && !isset($_GET['pid']) && !isset($_GET['tag']) && !isset($_GET['search']) && !isset($_GET['assignee']) && !isset($_GET['sort'])) {
     $f              = $project_mode['filters'];
     $status         = !empty($f['status'])   ? $f['status']           : 'all';
-    $pid_filter     = !empty($f['pid'])      ? (int) $f['pid']        : 0;
+    $pid_param      = !empty($f['pid'])      ? droptickets_project_param($f['pid']) : '';
     $tag_filter     = !empty($f['tag'])      ? (int) $f['tag']        : 0;
     $search         = !empty($f['search'])   ? (string) $f['search']  : '';
     $assignee_param  = !empty($f['assignee']) ? _droptickets_assignee_param($f['assignee']) : '';
@@ -423,7 +425,7 @@ function droptickets_list_page() {
   elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']) || isset($_GET['sort']))) {
     droptickets_project_mode_set($user->uid, 'all', t('All Tickets'), 'drop/tickets', array(
       'status'   => $status !== 'all' ? $status : NULL,
-      'pid'      => $pid_filter ?: NULL,
+      'pid'      => $pid_param ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
       'assignee' => $assignee_param ?: NULL,
@@ -436,7 +438,7 @@ function droptickets_list_page() {
   // The current filters, for links that change one thing and keep the rest.
   $current_query = array_filter(array(
     'status'        => $status !== 'all' ? $status : NULL,
-    'pid'           => $pid_filter ?: NULL,
+    'pid'           => $pid_param ?: NULL,
     'tag'           => $tag_filter ?: NULL,
     'search'        => $search !== '' ? $search : NULL,
     'assignee'      => $assignee_param ?: NULL,
@@ -462,17 +464,11 @@ function droptickets_list_page() {
   $status_opts_html .= '<option value="imported"' . ($status === 'imported' ? ' selected' : '') . '>' . t('Imported') . '</option>';
   $status_opts_html .= '</optgroup>';
 
-  // Project select — all active projects (the standard flat list).
+  // Project select — All projects, My projects (teams sites), then every
+  // active project.
   $all_projects = drop_suite_project_options();
-
-  $proj_opts_html = '<option value="0"' . (!$pid_filter ? ' selected' : '') . '>' . t('— All projects —') . '</option>';
-  $show_proj_select = FALSE;
-  if (!empty($all_projects)) {
-    foreach ($all_projects as $pid => $name) {
-      $proj_opts_html .= '<option value="' . (int) $pid . '"' . ($pid_filter === (int) $pid ? ' selected' : '') . '>' . check_plain($name) . '</option>';
-    }
-    $show_proj_select = TRUE;
-  }
+  $proj_opts_html = droptickets_project_filter_options_html($pid_param, $all_projects);
+  $show_proj_select = !empty($all_projects);
 
   // Tag select — lists every term in the drop_tags vocabulary so you can
   // filter on any tag (module label, cross-cutting theme, etc.).
@@ -648,9 +644,7 @@ function droptickets_list_page() {
   // can be counted.
   _droptickets_filter_ticket_list_query($query, $status, TRUE);
 
-  if ($pid_filter) {
-    $query->condition('t.pid', $pid_filter);
-  }
+  droptickets_project_param_apply($query, $pid_param);
   if ($assignee_filter) {
     $query->condition('t.assignee_uid', $assignee_filter);
   }
@@ -698,6 +692,10 @@ function droptickets_list_page() {
   }
   elseif ($assignee_param === 'me') {
     $empty_msg = t('No tickets with this status are assigned to you.');
+  }
+  elseif ($pid_param === 'mine') {
+    $all_query = array('pid' => 'all') + $current_query;
+    $empty_msg = t('No tickets with this status in your projects.') . ' ' . l(t('Show all projects'), 'drop/tickets', array('query' => $all_query));
   }
   else {
     $empty_msg = t('No tickets with this status.');
@@ -790,7 +788,7 @@ function droptickets_list_page() {
 
   $report_query = array_filter(array(
     'status' => $status,
-    'pid' => $pid_filter,
+    'pid' => $pid_param,
     'tag' => $tag_filter,
     'assignee' => $assignee_param,
     'sort' => $sort !== 'recent' ? $sort : NULL,
@@ -1162,8 +1160,8 @@ function droptickets_kanban_page() {
   $output['controls_open'] = array('#markup' => '<div class="droptickets-kanban-controls">', '#weight' => -25);
   $output['board_switcher'] = array('#markup' => $switcher, '#weight' => -20);
 
-  // --- Project filter ---
-  $pid_filter = (!empty($_GET['pid']) && is_numeric($_GET['pid'])) ? (int) $_GET['pid'] : 0;
+  // --- Project filter --- (a project ID, 'mine' or 'all'; see the list page)
+  $pid_param = isset($_GET['pid']) ? droptickets_project_param($_GET['pid']) : droptickets_project_param_default();
 
   // Assignee filter.
   $assignee_filter = (!empty($_GET['assignee']) && is_numeric($_GET['assignee'])) ? (int) $_GET['assignee'] : 0;
@@ -1183,11 +1181,7 @@ function droptickets_kanban_page() {
   $kanban_accounts = $assignee_uids ? user_load_multiple($assignee_uids) : array();
   uasort($kanban_accounts, function($a, $b) { return strcasecmp($a->name, $b->name); });
 
-  $opts = '<option value="0"' . (!$pid_filter ? ' selected' : '') . '>' . t('— All projects —') . '</option>';
-  foreach ($all_projects as $pid => $name) {
-    $sel   = ($pid_filter === (int) $pid) ? ' selected' : '';
-    $opts .= '<option value="' . (int) $pid . '"' . $sel . '>' . check_plain($name) . '</option>';
-  }
+  $opts = droptickets_project_filter_options_html($pid_param, $all_projects);
 
   $assignee_opts = '<option value="0"' . (!$assignee_filter ? ' selected' : '') . '>' . t('— All people —') . '</option>';
   foreach ($kanban_accounts as $account) {
@@ -1235,9 +1229,7 @@ function droptickets_kanban_page() {
     ->orderBy('t.priority', 'DESC')
     ->orderBy('t.created', 'ASC');
 
-  if ($pid_filter) {
-    $query->condition('t.pid', $pid_filter);
-  }
+  droptickets_project_param_apply($query, $pid_param);
   if ($assignee_filter) {
     $query->condition('t.assignee_uid', $assignee_filter);
     $query->condition('t.assignee_mode', 'user');

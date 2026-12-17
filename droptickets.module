@@ -1614,6 +1614,103 @@ function droptickets_ticket_report_link_options($report) {
 }
 
 /**
+ * Tells whether the Project filter offers "My projects".
+ *
+ * Only while Drop Teams is on; without it every project is everyone's.
+ *
+ * @return bool
+ *   TRUE when "My projects" is a choice.
+ */
+function droptickets_my_projects_offered() {
+  return module_exists('drop_teams') && drop_teams_enabled();
+}
+
+/**
+ * Cleans a Project filter value from the URL or saved Project Mode filters.
+ *
+ * @param mixed $value
+ *   The raw value.
+ *
+ * @return int|string
+ *   A project ID, 'mine' (My projects), 'all' (chosen explicitly, so lists
+ *   that start on My projects stay on all), or '' when not set.
+ */
+function droptickets_project_param($value) {
+  if (is_numeric($value) && (int) $value > 0) {
+    return (int) $value;
+  }
+  if ($value === 'mine' && droptickets_my_projects_offered()) {
+    return 'mine';
+  }
+  if ($value === 'all') {
+    return 'all';
+  }
+  return '';
+}
+
+/**
+ * Returns the Project filter a list starts on when the URL names none.
+ *
+ * @return string
+ *   'mine' for people in a project team on a teams site (Drop Teams
+ *   decides), '' (all projects) otherwise.
+ */
+function droptickets_project_param_default() {
+  return (module_exists('drop_teams') && drop_teams_focus_default()) ? 'mine' : '';
+}
+
+/**
+ * Applies the Project filter to a ticket query.
+ *
+ * @param SelectQueryInterface $query
+ *   The query.
+ * @param int|string $param
+ *   A value from droptickets_project_param().
+ * @param string $field
+ *   The project ID column, with its table alias.
+ */
+function droptickets_project_param_apply($query, $param, $field = 't.pid') {
+  if (is_int($param)) {
+    $query->condition($field, $param);
+  }
+  elseif ($param === 'mine' && droptickets_my_projects_offered()) {
+    $others = drop_teams_other_project_ids();
+    if ($others) {
+      $query->condition($field, $others, 'NOT IN');
+    }
+  }
+}
+
+/**
+ * Builds the <option> tags for a Project filter select.
+ *
+ * @param int|string $param
+ *   The current value, from droptickets_project_param().
+ * @param array|null $projects
+ *   Project names keyed by ID; defaults to every active project.
+ *
+ * @return string
+ *   HTML options: All projects, My projects (on teams sites), each project.
+ */
+function droptickets_project_filter_options_html($param, $projects = NULL) {
+  if ($projects === NULL) {
+    $projects = drop_suite_project_options();
+  }
+  $offered = droptickets_my_projects_offered();
+  // On teams sites "all" must be explicit, or the list would go back to My
+  // projects.
+  $all_value = $offered ? 'all' : '0';
+  $html = '<option value="' . $all_value . '"' . (($param === '' || $param === 'all') ? ' selected' : '') . '>' . t('— All projects —') . '</option>';
+  if ($offered) {
+    $html .= '<option value="mine"' . ($param === 'mine' ? ' selected' : '') . '>' . t('My projects') . '</option>';
+  }
+  foreach ($projects as $pid => $name) {
+    $html .= '<option value="' . (int) $pid . '"' . ($param === (int) $pid ? ' selected' : '') . '>' . check_plain($name) . '</option>';
+  }
+  return $html;
+}
+
+/**
  * Returns the sort options for the ticket list.
  *
  * @return array
