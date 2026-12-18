@@ -20,6 +20,40 @@
     editor.options.register('dropcomment_upload_url', {processor: 'string', default: ''});
     editor.options.register('dropcomment_upload_token', {processor: 'string', default: ''});
 
+    // Mockup of a contextual tip: if someone picks a mention with the mouse,
+    // remind them (max 3 times) that Enter works. Stops once they use Enter.
+    // Counters live in localStorage for now; clear keys "dropTip.mentionEnter.*"
+    // to see it again.
+    var lastEnterKey = 0;
+    editor.on('init', function () {
+      editor.getDoc().addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          lastEnterKey = Date.now();
+        }
+      }, true);
+    });
+    function dropcommentMentionTip() {
+      var shownKey = 'dropTip.mentionEnter.shown';
+      var learnedKey = 'dropTip.mentionEnter.learned';
+      try {
+        if (Date.now() - lastEnterKey < 1000) {
+          window.localStorage.setItem(learnedKey, '1');
+          return;
+        }
+        var shown = parseInt(window.localStorage.getItem(shownKey) || '0', 10);
+        if (window.localStorage.getItem(learnedKey) || shown >= 3) {
+          return;
+        }
+        window.localStorage.setItem(shownKey, String(shown + 1));
+        editor.notificationManager.open({
+          text: 'Tip: press Enter to pick a suggestion.',
+          type: 'info',
+          timeout: 4000
+        });
+      }
+      catch (e) {}
+    }
+
     // @mentions: type @ and the start of a name.
     var mentionsUrl = editor.options.get('dropcomment_mentions_url');
     if (mentionsUrl) {
@@ -39,6 +73,7 @@
             .catch(function () { return []; });
         },
         onAction: function (autocompleteApi, range, value) {
+          dropcommentMentionTip();
           editor.selection.setRng(range);
           editor.insertContent(editor.options.get('dropcomment_mentions_prefix') + value +
             editor.options.get('dropcomment_mentions_suffix') + '&nbsp;');
