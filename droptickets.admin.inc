@@ -559,19 +559,9 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   // On create: notify any @mentioned team members and add them as watchers.
   // Mirrors the comment submit handler. Edit-time mentions are intentionally
   // out of scope for tid 528 — the ticket asked for mentions on creation.
-  if ($is_new && module_exists('mentions') && !empty($ticket->body)) {
+  if ($is_new && !empty($ticket->body)) {
     global $user;
-    $mentions = mentions_get_mentions($ticket->body);
-    $already_notified = array();
-    foreach ($mentions as $mention) {
-      $mentioned_uid = (int) $mention['user']->uid;
-      if ($mentioned_uid === (int) $user->uid || in_array($mentioned_uid, $already_notified, TRUE)) {
-        continue;
-      }
-      droptickets_watcher_add($ticket->tid, $mentioned_uid);
-      droptickets_notify_create($mentioned_uid, $ticket->tid, NULL, 'mentioned', $user->uid);
-      $already_notified[] = $mentioned_uid;
-    }
+    droptickets_warn_mentions_blind(droptickets_notify_mentions($ticket->body, $ticket->tid, NULL, $user->uid));
   }
 
   $report = $form_state['ticket_report'] ?? NULL;
@@ -1107,19 +1097,7 @@ function droptickets_comment_form_submit($form, &$form_state) {
   droptickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid);
 
   // Notify any @mentioned team members and add them as watchers.
-  if (module_exists('mentions')) {
-    $mentions = mentions_get_mentions($comment->body);
-    $already_notified = array();
-    foreach ($mentions as $mention) {
-      $mentioned_uid = (int) $mention['user']->uid;
-      if ($mentioned_uid === (int) $user->uid || in_array($mentioned_uid, $already_notified)) {
-        continue;
-      }
-      droptickets_watcher_add($comment->tid, $mentioned_uid);
-      droptickets_notify_create($mentioned_uid, $comment->tid, $comment->tcid, 'mentioned', $user->uid);
-      $already_notified[] = $mentioned_uid;
-    }
-  }
+  droptickets_warn_mentions_blind(droptickets_notify_mentions($comment->body, $comment->tid, $comment->tcid, $user->uid));
 
   backdrop_set_message(t('Comment saved.'));
   $form_state['redirect'] = 'drop/tickets/' . $values['tid'];

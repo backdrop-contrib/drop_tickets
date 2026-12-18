@@ -769,6 +769,17 @@ function droptickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
+  // The same list for one ticket's comment box: only people who can see that
+  // ticket, so nobody is offered who wouldn't be notified.
+  $items['drop/tickets/%drop_ticket/mention-names/%'] = array(
+    'page callback'    => 'droptickets_mention_names',
+    'page arguments'   => array(4, 2),
+    'access callback'  => 'droptickets_ticket_permission_access',
+    'access arguments' => array('access droptickets', 2),
+    'file'             => 'droptickets.pages.inc',
+    'type'             => MENU_CALLBACK,
+  );
+
   // Emoji reaction toggle (AJAX).
   $items['drop/tickets/react/%/%'] = array(
     'page callback'    => 'droptickets_react_ajax',
@@ -1516,6 +1527,12 @@ function droptickets_watcher_remove($tid, $uid) {
  * assignments are never skipped: they are addressed to one person.
  */
 function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
+  // Nothing for a ticket the person can't see (a module such as Drop Teams
+  // hides it from them): a notification would tell them it exists.
+  if (droptickets_ticket_hidden_from_uid($tid, $uid)) {
+    return;
+  }
+
   $window = 180; // 3 minutes in seconds.
   $recent = db_select('drop_notification', 'n')
     ->condition('n.uid', $uid)
@@ -1541,6 +1558,92 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
       'created'   => REQUEST_TIME,
     ))
     ->execute();
+}
+
+/**
+ * Tells whether a ticket is hidden from a person, given only their IDs.
+ *
+ * For places that work with IDs (notifications, watchers). Skips loading
+ * anything when no module hides tickets.
+ *
+ * @param int $tid
+ *   Ticket ID.
+ * @param int $uid
+ *   Account ID.
+ *
+ * @return bool
+ *   TRUE when a module hides the ticket from this person.
+ */
+function droptickets_ticket_hidden_from_uid($tid, $uid) {
+  if (!module_implements('droptickets_ticket_hidden')) {
+    return FALSE;
+  }
+  $tickets = entity_load('drop_ticket', array($tid));
+  $account = user_load($uid);
+  if (!$tickets || !$account) {
+    return FALSE;
+  }
+  return droptickets_ticket_hidden(reset($tickets), $account);
+}
+
+/**
+ * Notifies the people @mentioned in some text, and makes them watchers.
+ *
+ * Skips the author and repeats. People who can't see the ticket (a module
+ * such as Drop Teams hides it from them) are neither notified nor made
+ * watchers; their names come back so the author can be told.
+ *
+ * @param string $text
+ *   The ticket or comment body.
+ * @param int $tid
+ *   The ticket's ID.
+ * @param int|null $tcid
+ *   The comment's ID, or NULL for a mention in the ticket itself.
+ * @param int $actor_uid
+ *   The author.
+ *
+ * @return string[]
+ *   Names of mentioned people who can't see the ticket.
+ */
+function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid) {
+  $blind = array();
+  if (!module_exists('mentions') || $text === '' || $text === NULL) {
+    return $blind;
+  }
+  $done = array();
+  foreach (mentions_get_mentions($text) as $mention) {
+    if (empty($mention['user']->uid)) {
+      continue;
+    }
+    $uid = (int) $mention['user']->uid;
+    if ($uid === (int) $actor_uid || in_array($uid, $done, TRUE)) {
+      continue;
+    }
+    $done[] = $uid;
+    if (droptickets_ticket_hidden_from_uid($tid, $uid)) {
+      $blind[$uid] = $mention['user']->name;
+      continue;
+    }
+    droptickets_watcher_add($tid, $uid);
+    droptickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
+  }
+  return array_values($blind);
+}
+
+/**
+ * Warns an author that mentioned people can't see the ticket.
+ *
+ * @param string[] $names
+ *   Names from droptickets_notify_mentions().
+ */
+function droptickets_warn_mentions_blind(array $names) {
+  if (!$names) {
+    return;
+  }
+  backdrop_set_message(format_plural(count($names),
+    '@names can\'t see this ticket, so they were not notified. Add them to its project\'s team, or tell them another way.',
+    '@names can\'t see this ticket, so they were not notified. Add them to its project\'s team, or tell them another way.',
+    array('@names' => implode(', ', $names))), 'warning');
 }
 
 /**
@@ -1599,10 +1702,18 @@ function droptickets_reactions_get($tid, $tcid = 0) {
  * Returns the number of distinct tickets with unread notifications for a user.
  */
 function droptickets_unread_count($uid) {
-  return (int) db_query(
-    'SELECT COUNT(DISTINCT tid) FROM {drop_notification} WHERE uid = :uid AND is_read = 0',
-    array(':uid' => $uid)
-  )->fetchField();
+  // Tagged, so tickets hidden from this person (for example after they left
+  // a team) don't add to the bell's number.
+  $query = db_select('drop_notification', 'n');
+  $query->innerJoin('drop_ticket', 't', 't.tid = n.tid');
+  $query->condition('n.uid', $uid)
+    ->condition('n.is_read', 0)
+    ->addTag('drop_ticket_access');
+  if ($account = user_load($uid)) {
+    $query->addMetaData('account', $account);
+  }
+  $query->addExpression('COUNT(DISTINCT n.tid)', 'unread');
+  return (int) $query->execute()->fetchField();
 }
 
 /**
@@ -2488,6 +2599,23 @@ function droptickets_untrack_comment_inline_images($tcid) {
 }
 
 /**
+ * Tells whether a ticket is kept from people outside its team.
+ *
+ * The Slack webhook posts to one shared channel, so it can't pick who sees a
+ * message. A ticket hidden from an anonymous visitor (a module such as Drop
+ * Teams keeps it to its project's team) is not announced there.
+ *
+ * @param object $ticket
+ *   A drop_ticket entity.
+ *
+ * @return bool
+ *   TRUE when a module hides the ticket from people outside it.
+ */
+function droptickets_ticket_is_private($ticket) {
+  return droptickets_ticket_hidden($ticket, backdrop_anonymous_user());
+}
+
+/**
  * Posts a Slack notification when a new ticket is created.
  *
  * @param object $ticket
@@ -2497,7 +2625,7 @@ function droptickets_slack_notify_new_ticket($ticket) {
   global $user;
 
   $webhook_url = config_get('droptickets.settings', 'slack_webhook_url');
-  if (empty($webhook_url)) {
+  if (empty($webhook_url) || droptickets_ticket_is_private($ticket)) {
     return;
   }
 
@@ -2561,7 +2689,7 @@ function droptickets_slack_notify_assignment($ticket, $original) {
   global $user;
 
   $webhook_url = config_get('droptickets.settings', 'slack_webhook_url');
-  if (empty($webhook_url)) {
+  if (empty($webhook_url) || droptickets_ticket_is_private($ticket)) {
     return;
   }
 
@@ -3869,7 +3997,11 @@ function droptickets_tinymce_external_plugins($format) {
     'dropcomment_upload_token' => backdrop_get_token('droptickets_image_upload'),
   );
   if (module_exists('mentions')) {
-    $variables['dropcomment_mentions_url'] = url('drop/tickets/mention-names') . '/';
+    // On a ticket's page, offer only people who can see that ticket.
+    $ticket = menu_get_object('drop_ticket', 2);
+    $variables['dropcomment_mentions_url'] = ($ticket && !empty($ticket->tid))
+      ? url('drop/tickets/' . $ticket->tid . '/mention-names') . '/'
+      : url('drop/tickets/mention-names') . '/';
     $mentions = config_get('mentions.settings', 'mentions');
     $variables['dropcomment_mentions_prefix'] = isset($mentions['input']['prefix']) ? $mentions['input']['prefix'] : '[@';
     $variables['dropcomment_mentions_suffix'] = isset($mentions['input']['suffix']) ? $mentions['input']['suffix'] : ']';

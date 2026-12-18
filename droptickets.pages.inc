@@ -4250,17 +4250,51 @@ function _droptickets_linked_ticket_row($linked, array $projects, $relationship,
 }
 
 /**
- * Page callback: usernames for the rich comment editor's @mention list.
+ * Page callback: @mention names for the rich comment editor.
  *
  * Wraps mentions_autocomplete(), which prints its JSON but doesn't stop the
- * page, so the HTML page would be appended after it.
+ * page, so the HTML page would be appended after it. For one ticket, people
+ * who can't see it (a module such as Drop Teams hides it from them) are left
+ * out, so nobody is offered who wouldn't be notified.
+ *
+ * @param string $string
+ *   The start of a name.
+ * @param object|null $ticket
+ *   The ticket the comment is on, or NULL for a general list.
  */
-function droptickets_mention_names($string = '') {
+function droptickets_mention_names($string = '', $ticket = NULL) {
   $json = '[]';
   if (module_exists('mentions')) {
-    ob_start();
-    mentions_autocomplete($string);
-    $json = ob_get_clean();
+    $names = NULL;
+    $settings = config_get('mentions.settings', 'mentions');
+    $by_name = !empty($settings['input']['source']) && $settings['input']['source'] === 'property:name';
+    if ($ticket && $string !== '' && $by_name && module_implements('droptickets_ticket_hidden')) {
+      // Look further than Mentions' own five, since some matches are dropped.
+      $found = db_select('users', 'u')
+        ->fields('u', array('uid', 'name'))
+        ->condition('u.status', 1)
+        ->condition('u.name', db_like($string) . '%', 'LIKE')
+        ->orderBy('u.name')
+        ->range(0, 50)
+        ->execute()
+        ->fetchAllKeyed();
+      $names = array();
+      foreach ($found as $uid => $name) {
+        $account = user_load($uid);
+        if ($account && !droptickets_ticket_hidden($ticket, $account)) {
+          $names[] = $name;
+          if (count($names) >= 5) {
+            break;
+          }
+        }
+      }
+      $json = backdrop_json_encode($names);
+    }
+    else {
+      ob_start();
+      mentions_autocomplete($string);
+      $json = ob_get_clean();
+    }
   }
   backdrop_add_http_header('Content-Type', 'application/json; charset=utf-8');
   print $json;

@@ -23,6 +23,13 @@
  * tagged 'drop_ticket_access'; Views on tickets get the tag from Entity
  * Plus). The two must give the same answer.
  *
+ * The same answer is used for what is sent out. No bell notification is
+ * created for a person the ticket is hidden from (droptickets_notify_create()),
+ * an @mention of them is not delivered and the author is warned
+ * (droptickets_notify_mentions()), the comment box's name list leaves them
+ * out, and a ticket hidden from an anonymous visitor is not posted to the
+ * shared Slack channel (droptickets_ticket_is_private()).
+ *
  * @param DropTicket $ticket
  *   The saved ticket.
  * @param object $account
