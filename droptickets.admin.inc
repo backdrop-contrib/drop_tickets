@@ -249,7 +249,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   if (!$is_edit && !empty($_GET['parent_tid']) && is_numeric($_GET['parent_tid'])) {
     $pre_parent = entity_load('drop_ticket', array((int) $_GET['parent_tid']));
     $pre_parent = $pre_parent ? reset($pre_parent) : NULL;
-    if ($pre_parent) {
+    if ($pre_parent && !droptickets_ticket_hidden($pre_parent)) {
       $pre_proj_load = !empty($pre_parent->pid) ? entity_load('drop_project', array($pre_parent->pid)) : array();
       $pre_proj      = $pre_proj_load ? reset($pre_proj_load) : NULL;
       $pre_label  = droptickets_ticket_label($pre_parent, $pre_proj);
@@ -259,7 +259,12 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   if ($is_edit && !empty($ticket->parent_tid)) {
     $parent_load = entity_load('drop_ticket', array($ticket->parent_tid));
     $parent      = $parent_load ? reset($parent_load) : NULL;
-    if ($parent) {
+    if ($parent && droptickets_ticket_hidden($parent)) {
+      // Keep the link, but don't show the title of a ticket this person can't
+      // see. Saving without changing the field keeps the parent.
+      $parent_default = t('A ticket you cannot see') . ' [' . $parent->tid . ']';
+    }
+    elseif ($parent) {
       $parent_proj_load = !empty($parent->pid) ? entity_load('drop_project', array($parent->pid)) : array();
       $parent_project   = $parent_proj_load ? reset($parent_proj_load) : NULL;
       $parent_label   = droptickets_ticket_label($parent, $parent_project);
@@ -445,6 +450,19 @@ function droptickets_ticket_form_validate($form, &$form_state) {
       $parent_tid = (int) $m[1];
     }
     $parent_check = $parent_tid ? entity_load('drop_ticket', array($parent_tid)) : array();
+    // A ticket hidden from this person can't be chosen, typed in or not. The
+    // one they already have as parent stays, so saving doesn't drop it.
+    if ($parent_check && droptickets_ticket_hidden(reset($parent_check))) {
+      $current_parent = 0;
+      if (!empty($form_state['values']['tid'])) {
+        $edited = entity_load('drop_ticket', array((int) $form_state['values']['tid']));
+        $edited = $edited ? reset($edited) : NULL;
+        $current_parent = $edited ? (int) $edited->parent_tid : 0;
+      }
+      if ($parent_tid !== $current_parent) {
+        $parent_check = array();
+      }
+    }
     if (!$parent_tid || !$parent_check) {
       form_set_error('parent_tid', t('Parent ticket not found. Select a suggestion from the list.'));
     }
@@ -481,6 +499,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
     $ticket = new DropTicket();
   }
 
+  $old_pid = isset($ticket->pid) ? (int) $ticket->pid : 0;
   $ticket->pid = (int) $values['pid'];
 
   // Remember last-used project per user (across devices).
@@ -563,6 +582,9 @@ function droptickets_ticket_form_submit($form, &$form_state) {
     global $user;
     droptickets_warn_mentions_blind(droptickets_notify_mentions($ticket->body, $ticket->tid, NULL, $user->uid));
   }
+
+  // Say so when the assignee (or, after a move, a watcher) can't see it.
+  droptickets_warn_blind_people($ticket, !$is_new && $old_pid !== (int) $ticket->pid);
 
   $report = $form_state['ticket_report'] ?? NULL;
   $ticket_path = 'drop/tickets/' . $ticket->tid;
@@ -864,7 +886,7 @@ function droptickets_relate_form_validate($form, &$form_state) {
 
   // Check the related ticket exists.
   $related = entity_load('drop_ticket', array($tid_b));
-  if (!$related) {
+  if (!$related || droptickets_ticket_hidden(reset($related))) {
     form_set_error('ticket_ref', t('Ticket not found.'));
     return;
   }

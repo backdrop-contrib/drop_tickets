@@ -2273,6 +2273,10 @@ function droptickets_ticket_view(DropTicket $ticket) {
   if (!empty($ticket->parent_tid)) {
     $parent_load = entity_load('drop_ticket', array($ticket->parent_tid));
     $parent      = $parent_load ? reset($parent_load) : NULL;
+    // A parent hidden from this person (another team's ticket) is not shown.
+    if ($parent && droptickets_ticket_hidden($parent)) {
+      $parent = NULL;
+    }
     if ($parent) {
       $parent_proj_load = !empty($parent->pid) ? entity_load('drop_project', array($parent->pid)) : array();
       $parent_proj      = $parent_proj_load ? reset($parent_proj_load) : NULL;

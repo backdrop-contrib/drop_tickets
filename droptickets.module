@@ -1201,7 +1201,12 @@ function droptickets_ticket_needs_triage($ticket) {
  *   The number of flagged tickets.
  */
 function droptickets_flagged_ticket_count() {
-  return (int) db_query('SELECT COUNT(DISTINCT f.tid) FROM {drop_ticket_flag} f INNER JOIN {drop_ticket} t ON t.tid = f.tid')->fetchField();
+  // Tagged: the number in the navigation counts only tickets this person can see.
+  $query = db_select('drop_ticket_flag', 'f');
+  $query->innerJoin('drop_ticket', 't', 't.tid = f.tid');
+  $query->addTag('drop_ticket_access');
+  $query->addExpression('COUNT(DISTINCT f.tid)', 'flagged');
+  return (int) $query->execute()->fetchField();
 }
 
 /**
@@ -1628,6 +1633,50 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid) {
     droptickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
   }
   return array_values($blind);
+}
+
+/**
+ * Warns when a ticket's assignee, or its watchers after a move, can't see it.
+ *
+ * Assigning to someone outside the project's team, or moving a ticket to
+ * another team's project, is allowed; the person saving is told what that
+ * means, so nobody is left holding a ticket they can't open.
+ *
+ * @param object $ticket
+ *   The saved ticket.
+ * @param bool $moved
+ *   TRUE when the ticket just changed project, to also warn about watchers.
+ */
+function droptickets_warn_blind_people($ticket, $moved = FALSE) {
+  if (!module_implements('droptickets_ticket_hidden') || empty($ticket->tid)) {
+    return;
+  }
+  global $user;
+  $assignee = (!empty($ticket->assignee_uid) && (empty($ticket->assignee_mode) || $ticket->assignee_mode === 'user'))
+    ? (int) $ticket->assignee_uid : 0;
+  $warned = array();
+  if ($assignee && droptickets_ticket_hidden_from_uid($ticket->tid, $assignee)) {
+    $account = user_load($assignee);
+    if ($account) {
+      backdrop_set_message(t('@name is assigned this ticket but can\'t see it, because they are not on its project\'s team. Add them to the team, or choose someone else.', array('@name' => $account->name)), 'warning');
+      $warned[] = $assignee;
+    }
+  }
+  if ($moved) {
+    $names = array();
+    foreach (droptickets_watchers_get($ticket->tid) as $uid) {
+      $uid = (int) $uid;
+      if ($uid === (int) $user->uid || in_array($uid, $warned, TRUE) || !droptickets_ticket_hidden_from_uid($ticket->tid, $uid)) {
+        continue;
+      }
+      if ($account = user_load($uid)) {
+        $names[] = $account->name;
+      }
+    }
+    if ($names) {
+      backdrop_set_message(t('Now that the ticket is in another project, @names can no longer see it and will not be notified about it.', array('@names' => implode(', ', $names))), 'warning');
+    }
+  }
 }
 
 /**
@@ -3070,6 +3119,8 @@ function droptickets_relationship_type_options() {
 /**
  * Returns related tickets for a given tid.
  *
+ * Tickets hidden from the current person are left out.
+ *
  * Each result is a stdClass with: trid, related_tid, type, rel_label.
  *
  * @param int $tid
@@ -3085,11 +3136,29 @@ function droptickets_get_related($tid) {
     ->execute()
     ->fetchAll();
 
+  // Tickets hidden from the current person (a module such as Drop Teams)
+  // are left out, so a ticket never shows the title of one they can't see.
+  $hidden_tids = array();
+  if ($rows && module_implements('droptickets_ticket_hidden')) {
+    $related_ids = array();
+    foreach ($rows as $row) {
+      $related_ids[] = ($row->tid_a == $tid) ? $row->tid_b : $row->tid_a;
+    }
+    foreach (entity_load('drop_ticket', $related_ids) as $related_ticket) {
+      if (droptickets_ticket_hidden($related_ticket)) {
+        $hidden_tids[(int) $related_ticket->tid] = TRUE;
+      }
+    }
+  }
+
   $type_options = droptickets_relationship_type_options();
   $results = array();
   foreach ($rows as $row) {
     $is_a = ($row->tid_a == $tid);
     $related_tid = $is_a ? $row->tid_b : $row->tid_a;
+    if (isset($hidden_tids[(int) $related_tid])) {
+      continue;
+    }
 
     if ($row->type === 'blocks') {
       $label = $is_a ? t('Blocks') : t('Blocked by');
@@ -3905,9 +3974,13 @@ function droptickets_drop_section_links($section) {
   }
 
   // Count discussions still needing attention (anything not concluded).
-  $disc_count = db_query(
-    "SELECT COUNT(*) FROM {drop_ticket} WHERE type = 'discussion' AND status <> 'disc_concluded'"
-  )->fetchField();
+  $disc_count = db_select('drop_ticket', 't')
+    ->condition('t.type', 'discussion')
+    ->condition('t.status', 'disc_concluded', '<>')
+    ->addTag('drop_ticket_access')
+    ->countQuery()
+    ->execute()
+    ->fetchField();
   $links['discussions'] = array(
     'title'   => t('Discussions'),
     'href'    => 'drop/tickets',
