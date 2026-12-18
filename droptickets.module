@@ -1606,11 +1606,14 @@ function droptickets_ticket_hidden_from_uid($tid, $uid) {
  *   The comment's ID, or NULL for a mention in the ticket itself.
  * @param int $actor_uid
  *   The author.
+ * @param string[] $notified
+ *   Optional, filled with the names of the people who were notified.
  *
  * @return string[]
  *   Names of mentioned people who can't see the ticket.
  */
-function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid) {
+function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified = NULL) {
+  $notified = array();
   $blind = array();
   if (!module_exists('mentions') || $text === '' || $text === NULL) {
     return $blind;
@@ -1631,8 +1634,33 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid) {
     }
     droptickets_watcher_add($tid, $uid);
     droptickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
+    $notified[] = $mention['user']->name;
   }
   return array_values($blind);
+}
+
+/**
+ * Notifies the people @mentioned in some text and tells the author who.
+ *
+ * Saying who was notified makes a mention that did not work easy to spot: a
+ * name that is missing from the message was not recognized.
+ *
+ * @param string $text
+ *   The ticket or comment body.
+ * @param int $tid
+ *   The ticket's ID.
+ * @param int|null $tcid
+ *   The comment's ID, or NULL for a mention in the ticket itself.
+ * @param int $actor_uid
+ *   The author.
+ */
+function droptickets_notify_mentions_report($text, $tid, $tcid, $actor_uid) {
+  $notified = array();
+  $blind = droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, $notified);
+  if ($notified) {
+    backdrop_set_message(t('Notified: @names.', array('@names' => implode(', ', $notified))));
+  }
+  droptickets_warn_mentions_blind($blind);
 }
 
 /**

@@ -580,7 +580,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   // out of scope for tid 528 — the ticket asked for mentions on creation.
   if ($is_new && !empty($ticket->body)) {
     global $user;
-    droptickets_warn_mentions_blind(droptickets_notify_mentions($ticket->body, $ticket->tid, NULL, $user->uid));
+    droptickets_notify_mentions_report($ticket->body, $ticket->tid, NULL, $user->uid);
   }
 
   // Say so when the assignee (or, after a move, a watcher) can't see it.
@@ -1119,7 +1119,7 @@ function droptickets_comment_form_submit($form, &$form_state) {
   droptickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid);
 
   // Notify any @mentioned team members and add them as watchers.
-  droptickets_warn_mentions_blind(droptickets_notify_mentions($comment->body, $comment->tid, $comment->tcid, $user->uid));
+  droptickets_notify_mentions_report($comment->body, $comment->tid, $comment->tcid, $user->uid);
 
   backdrop_set_message(t('Comment saved.'));
   $form_state['redirect'] = 'drop/tickets/' . $values['tid'];
