@@ -3071,16 +3071,25 @@ function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
     $default_prefix = droptickets_suggest_prefix($form_state['values']['name']);
   }
 
-  $form['prefix'] = array(
+  // The prefix sits beside the project name (the row is built by
+  // drop_suite_project_form()).
+  $parent = isset($form['identity']) ? 'identity' : NULL;
+  $prefix = array(
     '#type'          => 'textfield',
     '#title'         => t('Ticket prefix'),
     '#default_value' => $default_prefix,
     '#size'          => 8,
     '#maxlength'     => 10,
-    '#description'   => t('Short uppercase identifier for ticket numbers, e.g. <em>TRIP</em> → TRIP-1, TRIP-2. Leave blank to auto-generate.'),
-    '#weight'        => -15,
-    '#attributes'    => array('style' => 'text-transform:uppercase;'),
+    '#description'   => t('Short code for ticket numbers: <em>TRIP</em> gives TRIP-1. Blank makes one from the name.'),
+    '#weight'        => $parent ? 10 : -15,
+    '#attributes'    => array('class' => array('drop-form-narrow', 'drop-uppercase')),
   );
+  if ($parent) {
+    $form[$parent]['prefix'] = $prefix;
+  }
+  else {
+    $form['prefix'] = $prefix;
+  }
 
   $form['#validate'][] = 'droptickets_project_prefix_validate';
 
