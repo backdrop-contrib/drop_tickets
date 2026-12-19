@@ -2355,9 +2355,18 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $watcher_names = '';
   if (!empty($watcher_uids)) {
     $watcher_accounts = user_load_multiple($watcher_uids);
+    // Flag watchers who can't see the ticket: they get no notifications.
+    $hidden_uids = droptickets_hidden_uids($ticket->tid, $watcher_uids);
+    $blind_hint = t("Can't see this ticket, so not notified");
     $names = array();
     foreach ($watcher_accounts as $wa) {
-      $names[] = check_plain(format_username($wa));
+      $name = check_plain(format_username($wa));
+      if (in_array((int) $wa->uid, $hidden_uids, TRUE)) {
+        $name = '<span class="droptickets-watcher-blind" title="' . check_plain($blind_hint) . '">' . $name
+          . icon('warning', array('attributes' => array('width' => 12, 'height' => 12, 'aria-hidden' => 'true')))
+          . '<span class="element-invisible"> (' . check_plain($blind_hint) . ')</span></span>';
+      }
+      $names[] = $name;
     }
     $watcher_names = '<span class="droptickets-watcher-names">' . implode(', ', $names) . '</span>';
   }

@@ -580,7 +580,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   // out of scope for tid 528 — the ticket asked for mentions on creation.
   if ($is_new && !empty($ticket->body)) {
     global $user;
-    droptickets_notify_mentions_report($ticket->body, $ticket->tid, NULL, $user->uid);
+    droptickets_notify_report($ticket->body, $ticket->tid, NULL, $user->uid);
   }
 
   // Say so when the assignee (or, after a move, a watcher) can't see it.
@@ -1051,6 +1051,12 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
   }
   $form['tid'] = array('#type' => 'hidden', '#value' => $ticket->tid);
 
+  // Who will hear about this comment, so people can trust watching instead of
+  // @mentioning everyone.
+  $form['notify_preview'] = array(
+    '#markup' => droptickets_comment_notify_preview($ticket),
+  );
+
   $form['actions'] = array('#type' => 'actions');
   $form['actions']['submit'] = array(
     '#type'  => 'submit',
@@ -1061,6 +1067,49 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
   );
 
   return $form;
+}
+
+/**
+ * Builds the line under the comment box that says who will be notified.
+ *
+ * @param DropTicket $ticket
+ *   The ticket being commented on.
+ *
+ * @return string
+ *   HTML.
+ */
+function droptickets_comment_notify_preview(DropTicket $ticket) {
+  global $user;
+  $uids = array_diff(array_map('intval', droptickets_watchers_get($ticket->tid)), array((int) $user->uid));
+  $hidden = droptickets_hidden_uids($ticket->tid, $uids);
+  $notified = array();
+  $blind = array();
+  foreach (user_load_multiple($uids) as $account) {
+    if (in_array((int) $account->uid, $hidden, TRUE)) {
+      $blind[] = check_plain(format_username($account));
+    }
+    else {
+      $notified[] = check_plain(format_username($account));
+    }
+  }
+
+  if ($notified) {
+    $text = t('Watchers who will be notified: !names.', array('!names' => implode(', ', $notified)));
+  }
+  else {
+    $text = $blind ? t('No watcher will be notified.') : t('No one else is watching this ticket.');
+    if (module_exists('mentions')) {
+      $text .= ' ' . t('@mention someone to notify them.');
+    }
+  }
+  $output = '<div class="droptickets-notify-preview">' . $text;
+  if ($blind) {
+    $output .= ' <span class="droptickets-notify-preview-blind">' . format_plural(count($blind),
+      '!names is watching but can\'t see this ticket, so will not be notified.',
+      '!names are watching but can\'t see this ticket, so will not be notified.',
+      array('!names' => implode(', ', $blind))) . '</span>';
+  }
+  return $output . '</div>';
 }
 
 /**
@@ -1115,11 +1164,11 @@ function droptickets_comment_form_submit($form, &$form_state) {
 
   global $user;
 
-  // Notify watchers of the new comment.
-  droptickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid);
-
-  // Notify any @mentioned team members and add them as watchers.
-  droptickets_notify_mentions_report($comment->body, $comment->tid, $comment->tcid, $user->uid);
+  // Notify watchers of the new comment, then any @mentioned team members
+  // (who become watchers), and tell the author who heard about it.
+  $watchers = array();
+  droptickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid, $watchers);
+  droptickets_notify_report($comment->body, $comment->tid, $comment->tcid, $user->uid, $watchers);
 
   backdrop_set_message(t('Comment saved.'));
   $form_state['redirect'] = 'drop/tickets/' . $values['tid'];
@@ -1167,6 +1216,17 @@ function droptickets_watchers_form($form, &$form_state, DropTicket $ticket) {
 
   $team    = droptickets_assignee_options();
   $current = array_map('intval', droptickets_watchers_get($ticket->tid));
+
+  // Offer only people who can see the ticket. Current watchers who can't
+  // stay listed and marked, so they are not dropped on Update unnoticed.
+  foreach (droptickets_hidden_uids($ticket->tid, array_keys($team)) as $uid) {
+    if (in_array($uid, $current, TRUE)) {
+      $team[$uid] .= ' ' . t("(can't see this ticket)");
+    }
+    else {
+      unset($team[$uid]);
+    }
+  }
 
   $form['watcher_uids'] = array(
     '#type'          => 'checkboxes',

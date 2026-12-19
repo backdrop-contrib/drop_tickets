@@ -1208,6 +1208,17 @@ details.droptickets-related[open] > summary::after {
   line-height: 1.3;
 }
 
+.droptickets-watcher-blind {
+  color: var(--drop-warning, #b26a00);
+  white-space: nowrap;
+}
+
+.droptickets-watcher-blind svg {
+  margin-left: 0.15rem;
+  vertical-align: -1px;
+  fill: currentColor;
+}
+
 .droptickets-watchers-manage {
   margin-top: 0.25rem;
 }
@@ -2725,4 +2736,18 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
    to attach the editor) but there is only one format, so hide the box. */
 .droptickets-format-hidden {
   display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Comment box: who will be notified
+   --------------------------------------------------------------------------- */
+
+.droptickets-notify-preview {
+  font-size: 0.85em;
+  color: var(--drop-text-secondary, #555555);
+  margin: 0.25rem 0 0.75rem;
+}
+
+.droptickets-notify-preview-blind {
+  color: var(--drop-warning, #b26a00);
 }

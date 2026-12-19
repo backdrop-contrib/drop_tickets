@@ -1530,12 +1530,17 @@ function droptickets_watcher_remove($tid, $uid) {
  * Deduplicates: if an unread notification already exists for the same user
  * and ticket within the last 3 minutes, the new one is skipped. Mentions and
  * assignments are never skipped: they are addressed to one person.
+ *
+ * @return string
+ *   'created'; 'recent' when skipped because the person already has an unread
+ *   notification for the ticket from the last 3 minutes (they still hear about
+ *   it); 'hidden' when skipped because they can't see the ticket.
  */
 function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
   // Nothing for a ticket the person can't see (a module such as Drop Teams
   // hides it from them): a notification would tell them it exists.
   if (droptickets_ticket_hidden_from_uid($tid, $uid)) {
-    return;
+    return 'hidden';
   }
 
   $window = 180; // 3 minutes in seconds.
@@ -1549,7 +1554,7 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
     ->fetchField();
 
   if ($recent && !in_array($type, array('mentioned', 'assigned'))) {
-    return;
+    return 'recent';
   }
 
   db_insert('drop_notification')
@@ -1563,6 +1568,31 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
       'created'   => REQUEST_TIME,
     ))
     ->execute();
+  return 'created';
+}
+
+/**
+ * Returns which of the given people can't see a ticket.
+ *
+ * @param int $tid
+ *   Ticket ID.
+ * @param int[] $uids
+ *   Account IDs.
+ *
+ * @return int[]
+ *   The IDs of the people the ticket is hidden from.
+ */
+function droptickets_hidden_uids($tid, array $uids) {
+  $hidden = array();
+  if (!module_implements('droptickets_ticket_hidden')) {
+    return $hidden;
+  }
+  foreach ($uids as $uid) {
+    if (droptickets_ticket_hidden_from_uid($tid, (int) $uid)) {
+      $hidden[] = (int) $uid;
+    }
+  }
+  return $hidden;
 }
 
 /**
@@ -1606,8 +1636,8 @@ function droptickets_ticket_hidden_from_uid($tid, $uid) {
  *   The comment's ID, or NULL for a mention in the ticket itself.
  * @param int $actor_uid
  *   The author.
- * @param string[] $notified
- *   Optional, filled with the names of the people who were notified.
+ * @param int[] $notified
+ *   Optional, filled with the IDs of the people who were notified.
  *
  * @return string[]
  *   Names of mentioned people who can't see the ticket.
@@ -1634,16 +1664,18 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified 
     }
     droptickets_watcher_add($tid, $uid);
     droptickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
-    $notified[] = $mention['user']->name;
+    $notified[] = $uid;
   }
   return array_values($blind);
 }
 
 /**
- * Notifies the people @mentioned in some text and tells the author who.
+ * Notifies the people @mentioned in some text and tells the author who heard.
  *
- * Saying who was notified makes a mention that did not work easy to spot: a
- * name that is missing from the message was not recognized.
+ * Saying who was notified, mentioned people and watchers alike, lets the
+ * author trust watching instead of mentioning everyone, and makes a mention
+ * that did not work easy to spot: a missing name was not recognized. Watchers
+ * who can't see the ticket are named in a warning, since the page lists them.
  *
  * @param string $text
  *   The ticket or comment body.
@@ -1653,14 +1685,48 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified 
  *   The comment's ID, or NULL for a mention in the ticket itself.
  * @param int $actor_uid
  *   The author.
+ * @param array|null $watchers
+ *   What droptickets_notify_watchers() reported for the same change, or NULL
+ *   when watchers were not notified (a new ticket).
  */
-function droptickets_notify_mentions_report($text, $tid, $tcid, $actor_uid) {
-  $notified = array();
-  $blind = droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, $notified);
-  if ($notified) {
-    backdrop_set_message(t('Notified: @names.', array('@names' => implode(', ', $notified))));
+function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watchers = NULL) {
+  $mentioned = array();
+  $blind_mentioned = droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, $mentioned);
+
+  $watching = $watchers ? array_diff($watchers['notified'], $mentioned) : array();
+  $accounts = user_load_multiple(array_merge($mentioned, $watching));
+  $parts = array();
+  foreach ($mentioned as $uid) {
+    if (isset($accounts[$uid])) {
+      $parts[] = t('@name (mentioned)', array('@name' => format_username($accounts[$uid])));
+    }
   }
-  droptickets_warn_mentions_blind($blind);
+  foreach ($watching as $uid) {
+    if (isset($accounts[$uid])) {
+      $parts[] = t('@name (watching)', array('@name' => format_username($accounts[$uid])));
+    }
+  }
+  if ($parts) {
+    backdrop_set_message(t('Notified: !people.', array('!people' => implode(', ', $parts))));
+  }
+  elseif ($watchers !== NULL && $watchers['blind']) {
+    backdrop_set_message(t('No one was notified.'));
+  }
+  elseif ($watchers !== NULL) {
+    backdrop_set_message(t('No one was notified: nobody else is watching this ticket, and no one was mentioned.'));
+  }
+
+  droptickets_warn_mentions_blind($blind_mentioned);
+  if ($watchers && $watchers['blind']) {
+    $names = array();
+    foreach (user_load_multiple($watchers['blind']) as $account) {
+      $names[] = format_username($account);
+    }
+    backdrop_set_message(format_plural(count($names),
+      '@names is watching but can\'t see this ticket, so they were not notified. Add them to its project\'s team, or remove them from the watchers.',
+      '@names are watching but can\'t see this ticket, so they were not notified. Add them to its project\'s team, or remove them from the watchers.',
+      array('@names' => implode(', ', $names))), 'warning');
+  }
 }
 
 /**
@@ -1725,12 +1791,27 @@ function droptickets_warn_mentions_blind(array $names) {
 
 /**
  * Notifies all watchers of a ticket, skipping the actor.
+ *
+ * @param int $tid
+ *   Ticket ID.
+ * @param string $type
+ *   Notification type, e.g. 'commented'.
+ * @param int $actor_uid
+ *   The person who made the change.
+ * @param int|null $tcid
+ *   The comment's ID, if any.
+ * @param array $result
+ *   Optional, filled with 'notified' (IDs of watchers who were notified, or
+ *   already had an unread notification for the ticket) and 'blind' (IDs of
+ *   watchers who can't see the ticket, so got nothing).
  */
-function droptickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL) {
+function droptickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL, &$result = NULL) {
+  $result = array('notified' => array(), 'blind' => array());
   $watchers = droptickets_watchers_get($tid);
   foreach ($watchers as $uid) {
     if ($uid != $actor_uid) {
-      droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid);
+      $status = droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid);
+      $result[$status === 'hidden' ? 'blind' : 'notified'][] = (int) $uid;
     }
   }
 }
