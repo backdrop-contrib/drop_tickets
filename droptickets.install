@@ -870,6 +870,9 @@ function droptickets_install() {
   // have it without waiting for update 1008.
   _droptickets_ensure_ticket_files_field();
 
+  // Create the Documents (links to Google Docs and other web pages) field.
+  _droptickets_ensure_documents_field();
+
   // Create the Team Member role if it doesn't already exist.
   $role = user_role_load_by_name('team_member');
   if (!$role) {
@@ -1150,6 +1153,59 @@ function _droptickets_ensure_ticket_files_field() {
       ),
     );
     field_create_instance($instance);
+  }
+}
+
+/**
+ * Creates the field_drop_documents link field and its drop_ticket instance.
+ *
+ * Documents are links to files that live somewhere else (Google Docs, Sheets,
+ * Slides, a Drive folder, any web page). Nothing is copied or uploaded. The
+ * field is named for Drop Suite, not for tickets, so other entities can share
+ * it later. Idempotent: safe from hook_install() and update hooks.
+ */
+function _droptickets_ensure_documents_field() {
+  if (!field_info_field('field_drop_documents')) {
+    field_create_field(array(
+      'field_name'  => 'field_drop_documents',
+      'type'        => 'link_field',
+      'cardinality' => FIELD_CARDINALITY_UNLIMITED,
+    ));
+  }
+
+  if (!field_info_instance('drop_ticket', 'field_drop_documents', 'drop_ticket')) {
+    field_create_instance(array(
+      'field_name'  => 'field_drop_documents',
+      'entity_type' => 'drop_ticket',
+      'bundle'      => 'drop_ticket',
+      'label'       => t('Documents'),
+      'required'    => FALSE,
+      'description' => t('Link to a Google Doc, Sheet, Slides or Drive folder, or any web page. The document stays where it is; people still need access to it there.'),
+      'settings'    => array(
+        // Web addresses only, a title is optional, and links open in a new tab.
+        'type'       => LINK_EXTERNAL,
+        'title'      => 'optional',
+        'attributes' => array(
+          'target' => LINK_TARGET_NEW_WINDOW,
+          'rel'    => 'noopener noreferrer',
+          'class'  => '',
+          'configurable_class' => 0,
+          'title'  => '',
+          'configurable_title' => 0,
+        ),
+      ),
+      'widget'      => array(
+        'type'   => 'link_field',
+        'weight' => 20,
+      ),
+      'display'     => array(
+        'default' => array(
+          'label'  => 'above',
+          'type'   => 'droptickets_documents',
+          'weight' => 20,
+        ),
+      ),
+    ));
   }
 }
 
@@ -2102,4 +2158,15 @@ function droptickets_update_1046() {
   if (config_get('droptickets.settings', 'project_mode_enabled') === NULL) {
     config_set('droptickets.settings', 'project_mode_enabled', TRUE);
   }
+}
+
+/**
+ * Adds the Documents field (links to Google Docs and other web pages).
+ */
+function droptickets_update_1047() {
+  // The Link module is core; existing sites may not have it turned on.
+  if (!module_exists('link')) {
+    module_enable(array('link'));
+  }
+  _droptickets_ensure_documents_field();
 }

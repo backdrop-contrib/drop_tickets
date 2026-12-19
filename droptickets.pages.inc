@@ -2469,6 +2469,15 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $field_output = field_attach_view('drop_ticket', $ticket, 'full');
   unset($field_output['field_drop_tags']);
 
+  // Documents (links to Google Docs and other pages) get their own card,
+  // right after the body and before file attachments.
+  if (!empty($field_output['field_drop_documents'])) {
+    $main .= '<div class="droptickets-card droptickets-documents-card">'
+      . backdrop_render($field_output['field_drop_documents'])
+      . '</div>';
+    unset($field_output['field_drop_documents']);
+  }
+
   // Render file attachments inline, right after the body card.
   if (!empty($field_output['field_ticket_files'])) {
     $attachments_html = backdrop_render($field_output['field_ticket_files']);

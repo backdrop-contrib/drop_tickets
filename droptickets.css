@@ -2751,3 +2751,44 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 .droptickets-notify-preview-blind {
   color: var(--drop-warning, #b26a00);
 }
+
+/* Document links (Google Docs and other web pages) on a ticket */
+.droptickets-documents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.droptickets-documents .droptickets-document {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.3rem 0;
+}
+
+.droptickets-documents .droptickets-document + .droptickets-document {
+  border-top: 1px solid #ece9e5;
+}
+
+.droptickets-documents .droptickets-document > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.droptickets-documents .droptickets-document > a:hover .droptickets-document-title {
+  text-decoration: underline;
+}
+
+.droptickets-document-icon {
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.droptickets-document-type {
+  color: #666;
+  font-size: 0.85em;
+}

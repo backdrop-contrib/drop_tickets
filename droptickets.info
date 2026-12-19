@@ -7,3 +7,4 @@ backdrop = 1.x
 dependencies[] = drop_suite
 dependencies[] = entity_plus
 dependencies[] = colorfield
+dependencies[] = link

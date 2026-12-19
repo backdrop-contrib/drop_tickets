@@ -129,3 +129,9 @@ name = DropTickets Help
 description = Drop Help panels, "?" icons and guide pages for Drop Tickets.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsDocumentsTest]
+name = DropTickets Documents
+description = Links to Google Docs and other web pages on a ticket.
+group = DropTickets
+file = droptickets.test

@@ -4216,3 +4216,122 @@ function droptickets_tinymce_external_plugins($format) {
 function droptickets_rich_comments_enabled() {
   return module_exists('tinymce') && config_get('droptickets.settings', 'rich_comments');
 }
+
+/**
+ * Implements hook_field_formatter_info().
+ *
+ * "Document links" shows Link fields as a short list: an icon for the kind of
+ * document (Google Doc, Sheet, Slides, Drive folder, or a plain link), the
+ * title, and the kind of document in small text.
+ */
+function droptickets_field_formatter_info() {
+  return array(
+    'droptickets_documents' => array(
+      'label'       => t('Document links'),
+      'field types' => array('link_field'),
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_formatter_view().
+ */
+function droptickets_field_formatter_view($entity_type, $entity, $field, $instance, $langcode, $items, $display) {
+  $element = array();
+  if ($display['type'] !== 'droptickets_documents') {
+    return $element;
+  }
+
+  $list_items = array();
+  foreach ($items as $delta => $item) {
+    $url = isset($item['url']) ? trim($item['url']) : '';
+    if ($url === '') {
+      continue;
+    }
+    $info = droptickets_document_info($url);
+    // The Link module fills an empty title with the shortened address before
+    // this runs, so a title equal to that address counts as "no title".
+    $title = isset($item['title']) ? trim($item['title']) : '';
+    if ($title === '' || (isset($item['display_url']) && $title === $item['display_url'])) {
+      $title = $info['label'];
+    }
+    // Show the kind of document beside the title, unless the title is that.
+    $type_html = ($title !== $info['label'])
+      ? ' <span class="droptickets-document-type">' . check_plain($info['label']) . '</span>'
+      : '';
+
+    $list_items[$delta] = array(
+      'data' => '<a href="' . check_url($url) . '" target="_blank" rel="noopener noreferrer">'
+        . icon($info['icon'], array('attributes' => array('width' => 16, 'height' => 16, 'class' => array('droptickets-document-icon'))))
+        . '<span class="droptickets-document-title">' . check_plain($title) . '</span></a>'
+        . $type_html,
+      'class' => array('droptickets-document', 'droptickets-document-' . $info['type']),
+    );
+  }
+
+  if ($list_items) {
+    $element[0] = array(
+      '#theme'      => 'item_list',
+      '#items'      => $list_items,
+      '#attributes' => array('class' => array('droptickets-documents')),
+      '#attached'   => array(
+        'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+      ),
+    );
+  }
+  return $element;
+}
+
+/**
+ * Works out what kind of document a web address points to.
+ *
+ * Recognizes Google Docs, Sheets, Slides, Forms, Drawings, and Drive files
+ * and folders from the shape of the address; every other address is a plain
+ * link labelled with its host name. Nothing is fetched: private Google
+ * documents can't be read without a sign-in, so the title is whatever the
+ * person typed.
+ *
+ * @param string $url
+ *   A web address.
+ *
+ * @return array
+ *   An array with the keys:
+ *   - type: doc, sheet, slides, form, drawing, folder, file or link.
+ *   - label: Human readable kind, e.g. "Google Doc", or the host name.
+ *   - icon: A core icon name for icon().
+ */
+function droptickets_document_info($url) {
+  $parts = parse_url(trim($url));
+  $host = !empty($parts['host']) ? strtolower($parts['host']) : '';
+  $path = !empty($parts['path']) ? $parts['path'] : '';
+
+  if ($host === 'docs.google.com') {
+    // The first path segment names the kind: /document/d/ID, /spreadsheets/...
+    $known = array(
+      'document'      => array('doc', t('Google Doc'), 'file-doc'),
+      'spreadsheets'  => array('sheet', t('Google Sheet'), 'file-xls'),
+      'presentation'  => array('slides', t('Google Slides'), 'file-ppt'),
+      'forms'         => array('form', t('Google Form'), 'clipboard-text'),
+      'drawings'      => array('drawing', t('Google Drawing'), 'file'),
+    );
+    // Documents in a Workspace account look like /a/example.com/document/...
+    $path = preg_replace('#^/a/[^/]+#', '', $path);
+    $segments = explode('/', ltrim($path, '/'));
+    if (isset($known[$segments[0]])) {
+      list($type, $label, $icon) = $known[$segments[0]];
+      return array('type' => $type, 'label' => (string) $label, 'icon' => $icon);
+    }
+  }
+  elseif ($host === 'drive.google.com') {
+    if (strpos($path, '/folders/') !== FALSE) {
+      return array('type' => 'folder', 'label' => (string) t('Google Drive folder'), 'icon' => 'folder');
+    }
+    return array('type' => 'file', 'label' => (string) t('Google Drive file'), 'icon' => 'file-cloud');
+  }
+
+  return array(
+    'type'  => 'link',
+    'label' => $host !== '' ? preg_replace('/^www\./', '', $host) : (string) t('Link'),
+    'icon'  => 'link-simple',
+  );
+}

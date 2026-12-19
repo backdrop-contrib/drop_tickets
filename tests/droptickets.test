@@ -3363,3 +3363,125 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
   }
 
 }
+
+// ---------------------------------------------------------------------------
+// Document links (Google Docs and other web pages)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests the Documents field: recognizing Google links, the ticket form, the
+ * ticket page, and that fresh installs have the field.
+ */
+class DropTicketsDocumentsTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Documents',
+      'description' => 'Links to Google Docs and other web pages on a ticket.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+  }
+
+  /**
+   * A fresh install has the field, the instance and the Link module.
+   */
+  public function testFieldExistsOnInstall() {
+    $this->assertTrue(module_exists('link'), 'The Link module is enabled with Drop Tickets.');
+    $this->assertTrue(field_info_field('field_drop_documents') !== NULL, 'The Documents field exists.');
+    $this->assertTrue(field_info_instance('drop_ticket', 'field_drop_documents', 'drop_ticket') !== NULL, 'The Documents field is on tickets.');
+  }
+
+  /**
+   * Google addresses are recognized by their shape; others are plain links.
+   */
+  public function testDocumentInfo() {
+    $cases = array(
+      'https://docs.google.com/document/d/abc123/edit?usp=sharing' => array('doc', 'Google Doc', 'file-doc'),
+      'https://docs.google.com/spreadsheets/d/abc123/edit#gid=0'  => array('sheet', 'Google Sheet', 'file-xls'),
+      'https://docs.google.com/presentation/d/abc123/edit'        => array('slides', 'Google Slides', 'file-ppt'),
+      'https://docs.google.com/forms/d/abc123/viewform'           => array('form', 'Google Form', 'clipboard-text'),
+      'https://docs.google.com/a/example.org/document/d/abc/edit' => array('doc', 'Google Doc', 'file-doc'),
+      'https://drive.google.com/drive/u/0/folders/xyz'            => array('folder', 'Google Drive folder', 'folder'),
+      'https://drive.google.com/file/d/xyz/view'                  => array('file', 'Google Drive file', 'file-cloud'),
+      'https://www.example.org/brand/guide.pdf'                   => array('link', 'example.org', 'link-simple'),
+    );
+    foreach ($cases as $url => $expected) {
+      $info = droptickets_document_info($url);
+      $this->assertEqual($info['type'], $expected[0], format_string('@url is type @type.', array('@url' => $url, '@type' => $expected[0])));
+      $this->assertEqual($info['label'], $expected[1], format_string('@url is labelled @label.', array('@url' => $url, '@label' => $expected[1])));
+      $this->assertEqual($info['icon'], $expected[2], format_string('@url uses icon @icon.', array('@url' => $url, '@icon' => $expected[2])));
+    }
+  }
+
+  /**
+   * Links added on the ticket form are saved and shown on the ticket page.
+   */
+  public function testAddDocumentsOnForm() {
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/add');
+    $this->assertFieldByName('field_drop_documents[und][0][url]', NULL, 'The form has a document URL field.');
+    $this->assertText('people still need access', 'The form warns that linking does not share the document.');
+
+    $edit = array(
+      'title'       => 'Ticket with documents',
+      'type'        => 'task',
+      'body[value]' => 'Body.',
+      'pid'         => '',
+      'field_drop_documents[und][0][url]'   => 'https://docs.google.com/document/d/abc123/edit',
+      'field_drop_documents[und][0][title]' => 'Budget notes',
+    );
+    $this->backdropPost('drop/tickets/add', $edit, t('Add ticket'));
+
+    $tid = db_query('SELECT tid FROM {drop_ticket} WHERE title = :t', array(':t' => 'Ticket with documents'))->fetchField();
+    $this->assertTrue($tid, 'The ticket was saved.');
+
+    $this->backdropGet('drop/tickets/' . $tid);
+    $this->assertRaw('<span class="droptickets-document-title">Budget notes</span></a>', 'The document title is inside the link on the ticket page.');
+    $this->assertRaw('href="https://docs.google.com/document/d/abc123/edit"', 'The link points at the Google Doc.');
+    $this->assertRaw('target="_blank"', 'The link opens in a new tab.');
+    $this->assertRaw('rel="noopener noreferrer"', 'The link has rel noopener.');
+    $this->assertRaw('droptickets-document-doc', 'The Google Doc kind is marked.');
+    $this->assertText('Google Doc', 'The kind of document is shown beside the title.');
+  }
+
+  /**
+   * A link without a title is labelled with the kind of document.
+   */
+  public function testUntitledDocumentUsesKindAsTitle() {
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array(
+      'field_drop_documents' => array(LANGUAGE_NONE => array(
+        array('url' => 'https://docs.google.com/spreadsheets/d/abc/edit', 'title' => '', 'attributes' => array()),
+      )),
+    ));
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertRaw('<span class="droptickets-document-title">Google Sheet</span></a>', 'An untitled link is labelled with its kind.');
+  }
+
+  /**
+   * Addresses that are not web pages are refused.
+   */
+  public function testRejectsNonWebAddresses() {
+    $this->backdropLogin($this->adminUser);
+    $edit = array(
+      'title'       => 'Bad link ticket',
+      'type'        => 'task',
+      'body[value]' => 'Body.',
+      'pid'         => '',
+      'field_drop_documents[und][0][url]' => 'javascript:alert(1)',
+    );
+    $this->backdropPost('drop/tickets/add', $edit, t('Add ticket'));
+    $count = db_query('SELECT COUNT(*) FROM {drop_ticket} WHERE title = :t', array(':t' => 'Bad link ticket'))->fetchField();
+    $this->assertEqual(0, (int) $count, 'A javascript: address is not saved.');
+  }
+
+}

@@ -379,10 +379,17 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       unset($form[$field_name]);
     }
   }
+  // Documents (links) come first below the layout, then file attachments.
+  // Like the file field, this multi-value field adds items by AJAX, so it
+  // stays at form root and is positioned with #weight only.
+  if (isset($form['field_drop_documents'])) {
+    $form['field_drop_documents']['#weight'] = -19;
+  }
+
   // The file field stays at form root for AJAX compatibility but is weighted
   // to render after the main layout.
   if (isset($form['field_ticket_files'])) {
-    $form['field_ticket_files']['#weight'] = -19;
+    $form['field_ticket_files']['#weight'] = -18;
     // Attachments are private files. Without a private files folder the
     // upload widget only produces PHP warnings, so leave it out (saved
     // attachments are kept) and tell administrators how to turn it on.
@@ -391,7 +398,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       if (user_access('administer site configuration')) {
         $form['files_unavailable'] = array(
           '#markup' => '<p class="droptickets-files-unavailable">' . t('File attachments are off because this site has no private files folder. Set one on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))) . '</p>',
-          '#weight' => -19,
+          '#weight' => -18,
         );
       }
     }
@@ -801,6 +808,23 @@ function droptickets_ticket_merge($source_tid, $destination_tid) {
       }
       $destination->original = clone $destination;
       $destination->field_ticket_files[$language] = $destination_files;
+      field_attach_update('drop_ticket', $destination);
+    }
+
+    // Document links move over too, skipping any the destination already has.
+    $docs = field_get_items('drop_ticket', $source, 'field_drop_documents');
+    if ($docs) {
+      $language = field_language('drop_ticket', $destination, 'field_drop_documents');
+      $destination_docs = field_get_items('drop_ticket', $destination, 'field_drop_documents') ?: array();
+      $existing_urls = array_fill_keys(array_column($destination_docs, 'url'), TRUE);
+      foreach ($docs as $doc) {
+        if (!isset($existing_urls[$doc['url']])) {
+          $destination_docs[] = $doc;
+          $existing_urls[$doc['url']] = TRUE;
+        }
+      }
+      $destination->original = clone $destination;
+      $destination->field_drop_documents[$language] = $destination_docs;
       field_attach_update('drop_ticket', $destination);
     }
 
