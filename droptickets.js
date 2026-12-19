@@ -295,6 +295,29 @@
         var $url    = $card.find('.droptickets-documents-url');
         var $name   = $card.find('.droptickets-documents-name');
         var $msg    = $card.find('.droptickets-documents-message');
+        var $undo   = $card.find('.droptickets-documents-undo');
+        var removed = [];
+        var undoTimer = null;
+
+        // Shows "Removed ... Undo" for a while after links are removed. Each
+        // new removal joins the same undo, and restarts the timer.
+        function showUndo() {
+          var label = removed.length === 1
+            ? Backdrop.t('Removed') + ' \u201c' + removed[0].shown + '\u201d.'
+            : Backdrop.t('Removed') + ' ' + removed.length + ' ' + Backdrop.t('links') + '.';
+          $undo.empty()
+            .append($('<span></span>').text(label + ' '))
+            .append($('<button type="button" class="droptickets-documents-undo-button"></button>').text(Backdrop.t('Undo')))
+            .prop('hidden', false);
+          clearTimeout(undoTimer);
+          undoTimer = setTimeout(hideUndo, 10000);
+        }
+
+        function hideUndo() {
+          clearTimeout(undoTimer);
+          removed = [];
+          $undo.prop('hidden', true).empty();
+        }
 
         function openPanel() {
           $panel.prop('hidden', false);
@@ -308,7 +331,7 @@
           $msg.text('');
         }
 
-        function send(data, onDone) {
+        function send(data, onDone, onFail) {
           $card.addClass('droptickets-saving');
           $msg.text('');
           data.token = $card.data('token');
@@ -325,10 +348,12 @@
               }
               else {
                 $msg.text(resp.message || Backdrop.t('Could not save the link.'));
+                if (onFail) { onFail(); }
               }
             },
             error: function () {
               $msg.text(Backdrop.t('Could not save the link. Reload the page and try again.'));
+              if (onFail) { onFail(); }
             },
             complete: function () {
               $card.removeClass('droptickets-saving');
@@ -367,9 +392,31 @@
         });
 
         // The list is replaced after every save, so listen on the body.
+        // A removal can be undone for a few seconds: Undo adds the links
+        // back (at the end of the list) with the titles they had.
         $card.find('.droptickets-documents-body').on('click', '.droptickets-document-remove', function (e) {
           e.preventDefault();
-          send({op: 'remove', url: $(this).closest('.droptickets-document').attr('data-url')});
+          var $row = $(this).closest('.droptickets-document');
+          var gone = {
+            url:   $row.attr('data-url'),
+            title: $row.attr('data-title') || '',
+            shown: $row.find('.droptickets-document-title').text()
+          };
+          send({op: 'remove', url: gone.url}, function () {
+            removed.push(gone);
+            showUndo();
+          });
+        });
+
+        $undo.on('click', '.droptickets-documents-undo-button', function () {
+          var queue = removed.slice();
+          hideUndo();
+          (function restore() {
+            var next = queue.shift();
+            if (next) {
+              send({op: 'add', url: next.url, title: next.title}, restore);
+            }
+          })();
         });
       });
     }

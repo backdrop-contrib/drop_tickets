@@ -2891,6 +2891,8 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   pointer-events: none;
 }
 
+/* Always visible, so it can be found (and is not an invisible tap target on
+   a touch screen); stronger on hover and focus. */
 .droptickets-document-remove {
   margin-left: auto;
   background: none;
@@ -2900,7 +2902,7 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   line-height: 1;
   color: #888;
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.55;
 }
 
 .droptickets-document:hover .droptickets-document-remove,
@@ -2910,4 +2912,38 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 
 .droptickets-document-remove:hover {
   color: #b00020;
+}
+
+@media (hover: none) {
+  .droptickets-document-remove {
+    opacity: 1;
+    padding: 0.25rem 0.6rem;
+  }
+}
+
+/* "Removed ... Undo" line under the list */
+.droptickets-documents-undo {
+  margin: 0.5rem 0 0;
+  padding: 0.35rem 0.6rem;
+  background: #f5f3f0;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.droptickets-documents-undo[hidden] {
+  display: none;
+}
+
+.droptickets-documents-undo-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--drop-primary, #1565c0);
+}
+
+.droptickets-documents-undo-button:hover {
+  text-decoration: underline;
 }

@@ -3530,6 +3530,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->assertText('Add document', 'The Documents card has an Add document link with no links yet.');
     $this->assertText('No documents yet', 'The empty Documents card says what to do.');
     $this->assertRaw('droptickets-documents-url', 'The add row has a URL box.');
+    $this->assertRaw('droptickets-documents-undo', 'The card has a place for the Undo line.');
   }
 
   /**
@@ -3546,6 +3547,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->assertEqual($resp['count'], 1, 'The count is 1.');
     $this->assertTrue(strpos($resp['html'], 'Budget notes') !== FALSE, 'The reply holds the new list.');
     $this->assertTrue(strpos($resp['html'], 'droptickets-document-remove') !== FALSE, 'Rows have a remove button.');
+    $this->assertTrue(strpos($resp['html'], 'data-title="Budget notes"') !== FALSE, 'Rows carry their stored title, for Undo.');
     $this->assertEqual($this->storedDocumentUrls($ticket), array($url), 'The link is stored on the ticket.');
 
     // The same address twice is kept once.
@@ -3556,6 +3558,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => 'docs.google.com/spreadsheets/d/zzz/edit'));
     $this->assertTrue(!empty($resp['ok']), 'A bare address is accepted.');
     $this->assertEqual($resp['count'], 2, 'The second link is added.');
+    $this->assertTrue(strpos($resp['html'], 'data-title=""') !== FALSE, 'An untitled link carries an empty stored title, not the kind of document.');
     $this->assertTrue(in_array('https://docs.google.com/spreadsheets/d/zzz/edit', $this->storedDocumentUrls($ticket)), 'The bare address was saved with https://.');
 
     // The ticket page shows both.

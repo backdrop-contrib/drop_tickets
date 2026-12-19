@@ -1761,6 +1761,11 @@ function _droptickets_documents_card_html(DropTicket $ticket, array $documents) 
 
   $html .= '<div class="droptickets-documents-body">' . _droptickets_documents_body_html($documents, $can_update) . '</div>';
 
+  // "Removed ... Undo" line, filled in by droptickets.js after a removal.
+  if ($can_update) {
+    $html .= '<p class="droptickets-documents-undo" role="status" hidden></p>';
+  }
+
   if ($can_update) {
     $html .= '<div class="droptickets-documents-add" hidden>'
       . '<div class="droptickets-documents-fields">'

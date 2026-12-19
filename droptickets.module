@@ -4298,6 +4298,9 @@ function droptickets_documents_list(array $documents, $removable = FALSE) {
     }
     $info = droptickets_document_info($url);
     $title = isset($document['title']) ? trim($document['title']) : '';
+    // The title as stored, so that undoing a removal puts back what was there
+    // (an empty title stays empty and shows the kind of document).
+    $stored_title = $title;
     if ($title === '') {
       $title = $info['label'];
     }
@@ -4316,6 +4319,7 @@ function droptickets_documents_list(array $documents, $removable = FALSE) {
         . $type_html . $remove_html,
       'class' => array('droptickets-document', 'droptickets-document-' . $info['type']),
       'data-url' => $url,
+      'data-title' => $stored_title,
     );
   }
 
