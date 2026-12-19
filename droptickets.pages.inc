@@ -4265,8 +4265,9 @@ function _droptickets_linked_ticket_row($linked, array $projects, $relationship,
 /**
  * Page callback: @mention names for the rich comment editor.
  *
- * Wraps mentions_autocomplete(), which prints its JSON but doesn't stop the
- * page, so the HTML page would be appended after it. For one ticket, people
+ * Wraps mentions_autocomplete(). Up to Mentions 1.x-1.0.0-beta, that prints
+ * its JSON without stopping the page, so the HTML page would follow it; later
+ * versions return the names instead. Both are handled. For one ticket, people
  * who can't see it (a module such as Drop Teams hides it from them) are left
  * out, so nobody is offered who wouldn't be notified.
  *
@@ -4305,8 +4306,11 @@ function droptickets_mention_names($string = '', $ticket = NULL) {
     }
     else {
       ob_start();
-      mentions_autocomplete($string);
+      $result = mentions_autocomplete($string);
       $json = ob_get_clean();
+      if (is_array($result)) {
+        $json = backdrop_json_encode($result);
+      }
     }
   }
   backdrop_add_http_header('Content-Type', 'application/json; charset=utf-8');

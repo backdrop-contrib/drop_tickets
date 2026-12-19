@@ -759,7 +759,8 @@ function droptickets_menu() {
   );
 
   // Clean JSON wrapper around the Mentions module's autocomplete, for the
-  // rich comment editor (Mentions' own route doesn't stop after the JSON).
+  // rich comment editor (up to Mentions 1.x-1.0.0-beta, its own route doesn't
+  // stop after the JSON).
   $items['drop/tickets/mention-names/%'] = array(
     'page callback'    => 'droptickets_mention_names',
     'page arguments'   => array(3),
