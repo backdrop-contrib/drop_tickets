@@ -279,6 +279,103 @@
   };
 
   /**
+   * Documents card on the ticket page: add and remove links without editing
+   * the ticket.
+   *
+   * "+ Add document" opens a URL and title row; Enter or Add saves, the row
+   * stays open for the next link, Escape or Done closes it. The x on a row
+   * removes the link (the document itself is untouched).
+   */
+  Backdrop.behaviors.dropticketsInlineDocuments = {
+    attach: function (context, settings) {
+      $('.droptickets-documents-card[data-endpoint]', context).once('droptickets-inline-documents').each(function () {
+        var $card   = $(this);
+        var $panel  = $card.find('.droptickets-documents-add');
+        var $toggle = $card.find('.droptickets-documents-toggle');
+        var $url    = $card.find('.droptickets-documents-url');
+        var $name   = $card.find('.droptickets-documents-name');
+        var $msg    = $card.find('.droptickets-documents-message');
+
+        function openPanel() {
+          $panel.prop('hidden', false);
+          $toggle.attr('aria-expanded', 'true');
+          $url.focus();
+        }
+
+        function closePanel() {
+          $panel.prop('hidden', true);
+          $toggle.attr('aria-expanded', 'false').focus();
+          $msg.text('');
+        }
+
+        function send(data, onDone) {
+          $card.addClass('droptickets-saving');
+          $msg.text('');
+          data.token = $card.data('token');
+          $.ajax({
+            url:      $card.data('endpoint'),
+            type:     'POST',
+            data:     data,
+            dataType: 'json',
+            success: function (resp) {
+              if (resp.ok) {
+                $card.find('.droptickets-documents-body').html(resp.html);
+                $card.find('.droptickets-documents-count').text('(' + resp.count + ')');
+                if (onDone) { onDone(); }
+              }
+              else {
+                $msg.text(resp.message || Backdrop.t('Could not save the link.'));
+              }
+            },
+            error: function () {
+              $msg.text(Backdrop.t('Could not save the link. Reload the page and try again.'));
+            },
+            complete: function () {
+              $card.removeClass('droptickets-saving');
+            }
+          });
+        }
+
+        function add() {
+          var url = $.trim($url.val());
+          if (!url) {
+            $msg.text(Backdrop.t('Paste a link first.'));
+            $url.focus();
+            return;
+          }
+          send({op: 'add', url: url, title: $.trim($name.val())}, function () {
+            $url.val('');
+            $name.val('');
+            $url.focus();
+          });
+        }
+
+        $toggle.on('click', function () {
+          if ($panel.prop('hidden')) { openPanel(); } else { closePanel(); }
+        });
+        $card.find('.droptickets-documents-close').on('click', closePanel);
+        $card.find('.droptickets-documents-save').on('click', add);
+        $panel.on('keydown', 'input', function (e) {
+          if (e.which === 13) {
+            e.preventDefault();
+            add();
+          }
+          else if (e.which === 27) {
+            e.preventDefault();
+            closePanel();
+          }
+        });
+
+        // The list is replaced after every save, so listen on the body.
+        $card.find('.droptickets-documents-body').on('click', '.droptickets-document-remove', function (e) {
+          e.preventDefault();
+          send({op: 'remove', url: $(this).closest('.droptickets-document').attr('data-url')});
+        });
+      });
+    }
+  };
+
+  /**
    * Review / triage toggle buttons.
    *
    * POSTs to the toggle endpoint and updates the button + row class in place

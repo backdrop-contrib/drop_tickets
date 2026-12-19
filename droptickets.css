@@ -2771,12 +2771,16 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   border-top: 1px solid #ece9e5;
 }
 
-.droptickets-documents .droptickets-document > a {
+.droptickets-documents .droptickets-document > a,
+.droptickets-documents .droptickets-document > a:visited {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   font-weight: 600;
   text-decoration: none;
+  /* One colour whether or not the link was opened: "visited" means nothing
+     for a document list. */
+  color: var(--drop-primary, #1565c0);
 }
 
 .droptickets-documents .droptickets-document > a:hover .droptickets-document-title {
@@ -2791,4 +2795,119 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 .droptickets-document-type {
   color: #666;
   font-size: 0.85em;
+}
+
+/* Documents card: header, add row, remove buttons */
+.droptickets-documents-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.droptickets-documents-title {
+  margin: 0;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.droptickets-documents-count {
+  font-weight: 400;
+  color: #666;
+}
+
+.droptickets-documents-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85em;
+  cursor: pointer;
+  color: var(--drop-primary, #1565c0);
+}
+
+.droptickets-documents-toggle:hover {
+  text-decoration: underline;
+}
+
+.droptickets-documents-empty {
+  margin: 0;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.droptickets-documents-add {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ece9e5;
+}
+
+.droptickets-documents-add[hidden] {
+  display: none;
+}
+
+.droptickets-documents-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.droptickets-documents-fields .droptickets-documents-url {
+  flex: 2 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.droptickets-documents-fields .droptickets-documents-name {
+  flex: 1 1 9rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.droptickets-documents-fields .button,
+.droptickets-documents-fields .button-secondary {
+  margin: 0;
+}
+
+.droptickets-documents-help,
+.droptickets-documents-message {
+  margin: 0.4rem 0 0;
+  font-size: 0.85em;
+  color: #666;
+}
+
+.droptickets-documents-message:empty {
+  display: none;
+}
+
+.droptickets-documents-message {
+  color: #b00020;
+}
+
+.droptickets-documents-card.droptickets-saving {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.droptickets-document-remove {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 0 0.35rem;
+  font-size: 1.1em;
+  line-height: 1;
+  color: #888;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.droptickets-document:hover .droptickets-document-remove,
+.droptickets-document-remove:focus {
+  opacity: 1;
+}
+
+.droptickets-document-remove:hover {
+  color: #b00020;
 }

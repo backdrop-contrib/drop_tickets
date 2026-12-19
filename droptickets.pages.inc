@@ -1678,6 +1678,185 @@ function droptickets_inline_update_tags(DropTicket $ticket) {
 }
 
 /**
+ * Returns the stored document links of a ticket, as url/title pairs.
+ *
+ * @param DropTicket $ticket
+ *   The ticket.
+ *
+ * @return array
+ *   A list of arrays with 'url' and 'title'.
+ */
+function _droptickets_ticket_documents(DropTicket $ticket) {
+  $documents = array();
+  $items = field_get_items('drop_ticket', $ticket, 'field_drop_documents');
+  if ($items) {
+    foreach ($items as $item) {
+      if (!empty($item['url'])) {
+        $documents[] = array('url' => $item['url'], 'title' => isset($item['title']) ? $item['title'] : '');
+      }
+    }
+  }
+  return $documents;
+}
+
+/**
+ * Returns the inside of the Documents card: the list, or a hint when empty.
+ *
+ * @param array $documents
+ *   Url/title pairs from _droptickets_ticket_documents().
+ * @param bool $can_update
+ *   Whether the person can add and remove links.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_documents_body_html(array $documents, $can_update) {
+  $list = droptickets_documents_list($documents, $can_update);
+  if ($list) {
+    return backdrop_render($list);
+  }
+  return '<p class="droptickets-documents-empty">'
+    . t('No documents yet. Link a Google Doc, Sheet, Slides or Drive folder, or any web page.')
+    . '</p>';
+}
+
+/**
+ * Returns the Documents card for the ticket page, or '' when there is nothing
+ * to show and the person can't add anything.
+ *
+ * The "+ Add document" form posts to drop/tickets/N/documents (see
+ * droptickets_inline_update_documents()); droptickets.js does the rest.
+ *
+ * @param DropTicket $ticket
+ *   The ticket.
+ * @param array $documents
+ *   The stored url/title pairs, read before field_attach_prepare_view().
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_documents_card_html(DropTicket $ticket, array $documents) {
+  if (!field_info_instance('drop_ticket', 'field_drop_documents', 'drop_ticket')) {
+    return '';
+  }
+  $can_update = droptickets_ticket_access('update', $ticket);
+  if (!$documents && !$can_update) {
+    return '';
+  }
+
+  $html = '<div class="droptickets-card droptickets-documents-card"';
+  if ($can_update) {
+    $html .= ' data-endpoint="' . check_plain(url('drop/tickets/' . $ticket->tid . '/documents')) . '"'
+      . ' data-token="' . check_plain(backdrop_get_token('droptickets_inline_documents')) . '"';
+  }
+  $html .= '>';
+
+  $html .= '<div class="droptickets-documents-header">'
+    . '<h3 class="droptickets-documents-title">' . t('Documents')
+    . ' <span class="droptickets-documents-count">(' . count($documents) . ')</span></h3>';
+  if ($can_update) {
+    $html .= '<button type="button" class="droptickets-documents-toggle" aria-expanded="false">' . t('+ Add document') . '</button>';
+  }
+  $html .= '</div>';
+
+  $html .= '<div class="droptickets-documents-body">' . _droptickets_documents_body_html($documents, $can_update) . '</div>';
+
+  if ($can_update) {
+    $html .= '<div class="droptickets-documents-add" hidden>'
+      . '<div class="droptickets-documents-fields">'
+      . '<input type="url" class="droptickets-documents-url form-text" maxlength="' . (int) LINK_URL_MAX_LENGTH . '" placeholder="' . check_plain(t('Paste a link, e.g. https://docs.google.com/...')) . '" aria-label="' . check_plain(t('Document link')) . '" />'
+      . '<input type="text" class="droptickets-documents-name form-text" maxlength="128" placeholder="' . check_plain(t('Title (optional)')) . '" aria-label="' . check_plain(t('Title')) . '" />'
+      . '<button type="button" class="droptickets-documents-save button">' . t('Add') . '</button>'
+      . '<button type="button" class="droptickets-documents-close button-secondary">' . t('Done') . '</button>'
+      . '</div>'
+      . '<p class="droptickets-documents-help">' . t("Linking doesn't share the document: people still need access to it in Google.") . '</p>'
+      . '<p class="droptickets-documents-message" role="status"></p>'
+      . '</div>';
+  }
+
+  $html .= '</div>';
+  return $html;
+}
+
+/**
+ * AJAX callback: add or remove a document link from the ticket page.
+ *
+ * Expects POST fields: op (add|remove), token, url, and for add an optional
+ * title. Returns JSON: {ok: true, html: '<list>', count: N} or
+ * {ok: false, message: '...'}. Access is the same as editing the ticket.
+ */
+function droptickets_inline_update_documents(DropTicket $ticket) {
+  backdrop_add_http_header('Content-Type', 'application/json');
+
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'POST required.'));
+    exit();
+  }
+  $token = isset($_POST['token']) ? $_POST['token'] : '';
+  if (!backdrop_valid_token($token, 'droptickets_inline_documents')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid token.'));
+    exit();
+  }
+  if (!field_info_instance('drop_ticket', 'field_drop_documents', 'drop_ticket')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Documents are not set up on this site. Run the database updates.'));
+    exit();
+  }
+
+  $op        = isset($_POST['op']) ? $_POST['op'] : '';
+  $url       = isset($_POST['url']) ? trim($_POST['url']) : '';
+  $documents = _droptickets_ticket_documents($ticket);
+
+  if ($op === 'add') {
+    $title = isset($_POST['title']) ? trim($_POST['title']) : '';
+    if ($url !== '' && !preg_match('#^[a-z][a-z0-9+.-]*:#i', $url)) {
+      // A bare address (docs.google.com/...) gets https://.
+      $url = 'https://' . $url;
+    }
+    if ($url === '' || strlen($url) > LINK_URL_MAX_LENGTH || !preg_match('#^https?://#i', $url) || link_validate_url($url) !== LINK_EXTERNAL) {
+      print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Enter a web address that starts with http:// or https://.')));
+      exit();
+    }
+    if (backdrop_strlen($title) > 128) {
+      print backdrop_json_encode(array('ok' => FALSE, 'message' => t('The title can be at most 128 characters.')));
+      exit();
+    }
+    $known = FALSE;
+    foreach ($documents as $document) {
+      if ($document['url'] === $url) {
+        $known = TRUE;
+        break;
+      }
+    }
+    if (!$known) {
+      $documents[] = array('url' => $url, 'title' => $title);
+    }
+  }
+  elseif ($op === 'remove') {
+    $documents = array_values(array_filter($documents, function ($document) use ($url) {
+      return $document['url'] !== $url;
+    }));
+  }
+  else {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid operation.'));
+    exit();
+  }
+
+  $items = array();
+  foreach ($documents as $document) {
+    $items[] = array('url' => $document['url'], 'title' => $document['title'], 'attributes' => array());
+  }
+  $ticket->field_drop_documents[LANGUAGE_NONE] = $items;
+  $ticket->save();
+
+  print backdrop_json_encode(array(
+    'ok'    => TRUE,
+    'html'  => _droptickets_documents_body_html($documents, TRUE),
+    'count' => count($documents),
+  ));
+  exit();
+}
+
+/**
  * AJAX callback: inline priority update from the ticket view page.
  *
  * Expects POST fields: priority (0-4), token.
@@ -2465,18 +2644,19 @@ function droptickets_ticket_view(DropTicket $ticket) {
   // have $item['taxonomy_term'] populated before field_attach_view() runs.
   // field_drop_tags is removed — tags are in the sidebar.
   // field_ticket_files is removed — rendered inline below the body.
+  // Read the stored document links first: the Link module's prepare_view
+  // rewrites titles and addresses in place, and removing a link must match
+  // the address as it is stored.
+  $stored_documents = _droptickets_ticket_documents($ticket);
   field_attach_prepare_view('drop_ticket', array($ticket->tid => $ticket), 'full');
   $field_output = field_attach_view('drop_ticket', $ticket, 'full');
   unset($field_output['field_drop_tags']);
 
   // Documents (links to Google Docs and other pages) get their own card,
-  // right after the body and before file attachments.
-  if (!empty($field_output['field_drop_documents'])) {
-    $main .= '<div class="droptickets-card droptickets-documents-card">'
-      . backdrop_render($field_output['field_drop_documents'])
-      . '</div>';
-    unset($field_output['field_drop_documents']);
-  }
+  // right after the body and before file attachments. People who can edit
+  // the ticket always see it, so they can add the first link from here.
+  unset($field_output['field_drop_documents']);
+  $main .= _droptickets_documents_card_html($ticket, $stored_documents);
 
   // Render file attachments inline, right after the body card.
   if (!empty($field_output['field_ticket_files'])) {

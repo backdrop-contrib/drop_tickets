@@ -3374,6 +3374,9 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
  */
 class DropTicketsDocumentsTest extends DropTicketsTestBase {
 
+  /** @var string CSRF token read from the ticket page. */
+  protected $documentsToken = '';
+
   public static function getInfo() {
     return array(
       'name'        => 'DropTickets Documents',
@@ -3482,6 +3485,129 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->backdropPost('drop/tickets/add', $edit, t('Add ticket'));
     $count = db_query('SELECT COUNT(*) FROM {drop_ticket} WHERE title = :t', array(':t' => 'Bad link ticket'))->fetchField();
     $this->assertEqual(0, (int) $count, 'A javascript: address is not saved.');
+  }
+
+
+  /**
+   * Helper: raw POST to the documents endpoint, returns the decoded JSON.
+   */
+  protected function documentsPost(DropTicket $ticket, array $post, $token = NULL) {
+    // The token belongs to the browser's session, so read it from the ticket
+    // page the way droptickets.js does (the page must have been loaded).
+    // After a POST the current "page" is the JSON reply, so keep the token.
+    if ($token === NULL) {
+      if (empty($this->documentsToken)) {
+        preg_match('/droptickets-documents-card"[^>]*data-token="([^"]+)"/', $this->backdropGetContent(), $m);
+        $this->documentsToken = isset($m[1]) ? html_entity_decode($m[1]) : '';
+      }
+      $token = $this->documentsToken;
+    }
+    $post += array('token' => $token);
+    $out = $this->curlExec(array(
+      CURLOPT_URL        => url('drop/tickets/' . $ticket->tid . '/documents', array('absolute' => TRUE)),
+      CURLOPT_POST       => TRUE,
+      CURLOPT_POSTFIELDS => http_build_query($post),
+    ));
+    return backdrop_json_decode($out);
+  }
+
+  /**
+   * Returns the stored document URLs of a ticket, freshly loaded.
+   */
+  protected function storedDocumentUrls(DropTicket $ticket) {
+    $loaded = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
+    $items = field_get_items('drop_ticket', reset($loaded), 'field_drop_documents');
+    return $items ? array_column($items, 'url') : array();
+  }
+
+  /**
+   * The ticket page offers "+ Add document" even when there are no links.
+   */
+  public function testTicketPageOffersAddDocument() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertText('Add document', 'The Documents card has an Add document link with no links yet.');
+    $this->assertText('No documents yet', 'The empty Documents card says what to do.');
+    $this->assertRaw('droptickets-documents-url', 'The add row has a URL box.');
+  }
+
+  /**
+   * Links can be added and removed from the ticket page without editing it.
+   */
+  public function testAddAndRemoveWithoutEditing() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+
+    $url = 'https://docs.google.com/document/d/abc123/edit?usp=sharing';
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => $url, 'title' => 'Budget notes'));
+    $this->assertTrue(!empty($resp['ok']), 'Adding a link works: ' . (isset($resp['message']) ? $resp['message'] : ''));
+    $this->assertEqual($resp['count'], 1, 'The count is 1.');
+    $this->assertTrue(strpos($resp['html'], 'Budget notes') !== FALSE, 'The reply holds the new list.');
+    $this->assertTrue(strpos($resp['html'], 'droptickets-document-remove') !== FALSE, 'Rows have a remove button.');
+    $this->assertEqual($this->storedDocumentUrls($ticket), array($url), 'The link is stored on the ticket.');
+
+    // The same address twice is kept once.
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => $url, 'title' => 'Again'));
+    $this->assertEqual($resp['count'], 1, 'A duplicate address is not added again.');
+
+    // A bare address gets https://, and a second link is added.
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => 'docs.google.com/spreadsheets/d/zzz/edit'));
+    $this->assertTrue(!empty($resp['ok']), 'A bare address is accepted.');
+    $this->assertEqual($resp['count'], 2, 'The second link is added.');
+    $this->assertTrue(in_array('https://docs.google.com/spreadsheets/d/zzz/edit', $this->storedDocumentUrls($ticket)), 'The bare address was saved with https://.');
+
+    // The ticket page shows both.
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertText('Budget notes', 'The first link shows on the ticket page.');
+    $this->assertText('Google Sheet', 'The untitled link is labelled with its kind.');
+
+    // Removing one leaves the other.
+    $resp = $this->documentsPost($ticket, array('op' => 'remove', 'url' => $url));
+    $this->assertTrue(!empty($resp['ok']), 'Removing a link works.');
+    $this->assertEqual($resp['count'], 1, 'One link is left.');
+    $this->assertEqual($this->storedDocumentUrls($ticket), array('https://docs.google.com/spreadsheets/d/zzz/edit'), 'Only the other link is stored.');
+
+    // Removing the last one empties the card but keeps the hint.
+    $resp = $this->documentsPost($ticket, array('op' => 'remove', 'url' => 'https://docs.google.com/spreadsheets/d/zzz/edit'));
+    $this->assertEqual($resp['count'], 0, 'No links are left.');
+    $this->assertTrue(strpos($resp['html'], 'No documents yet') !== FALSE, 'The empty hint comes back.');
+  }
+
+  /**
+   * The endpoint refuses bad addresses, a missing token, and other methods.
+   */
+  public function testDocumentsEndpointRefusals() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+
+    foreach (array('javascript:alert(1)', 'ftp://example.org/file', 'mailto:a@example.org', 'not a url', '') as $bad) {
+      $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => $bad));
+      $this->assertFalse(!empty($resp['ok']), format_string('"@url" is refused.', array('@url' => $bad)));
+    }
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => 'https://example.org/'), 'wrong-token');
+    $this->assertFalse(!empty($resp['ok']), 'A wrong token is refused.');
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => 'https://example.org/', 'title' => str_repeat('x', 129)));
+    $this->assertFalse(!empty($resp['ok']), 'A title over 128 characters is refused.');
+    $this->assertEqual($this->storedDocumentUrls($ticket), array(), 'Nothing was saved by the refused requests.');
+  }
+
+  /**
+   * A person who can't edit the ticket can't change its links.
+   */
+  public function testDocumentsEndpointNeedsEditAccess() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $nobody = $this->backdropCreateUser(array());
+    $this->backdropLogin($nobody);
+    $out = $this->curlExec(array(
+      CURLOPT_URL        => url('drop/tickets/' . $ticket->tid . '/documents', array('absolute' => TRUE)),
+      CURLOPT_POST       => TRUE,
+      CURLOPT_POSTFIELDS => http_build_query(array('op' => 'add', 'url' => 'https://example.org/', 'token' => backdrop_get_token('droptickets_inline_documents'))),
+    ));
+    $this->assertResponse(403, 'A person without access gets 403.');
+    $this->assertEqual($this->storedDocumentUrls($ticket), array(), 'Nothing was saved.');
   }
 
 }

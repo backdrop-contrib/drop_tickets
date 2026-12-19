@@ -821,6 +821,16 @@ function droptickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
+  // AJAX endpoint: add or remove a document link from the ticket view page.
+  $items['drop/tickets/%drop_ticket/documents'] = array(
+    'page callback'    => 'droptickets_inline_update_documents',
+    'page arguments'   => array(2),
+    'access callback'  => 'droptickets_ticket_access',
+    'access arguments' => array('update', 2),
+    'file'             => 'droptickets.pages.inc',
+    'type'             => MENU_CALLBACK,
+  );
+
   // AJAX endpoint: inline tag add/remove from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-tags'] = array(
     'page callback'    => 'droptickets_inline_update_tags',
@@ -4242,44 +4252,81 @@ function droptickets_field_formatter_view($entity_type, $entity, $field, $instan
     return $element;
   }
 
+  // The Link module fills an empty title with the shortened address before
+  // this runs, so a title equal to that address counts as "no title".
+  $documents = array();
+  foreach ($items as $item) {
+    $title = isset($item['title']) ? trim($item['title']) : '';
+    if (isset($item['display_url']) && $title === $item['display_url']) {
+      $title = '';
+    }
+    $documents[] = array('url' => isset($item['url']) ? $item['url'] : '', 'title' => $title);
+  }
+
+  $list = droptickets_documents_list($documents);
+  if ($list) {
+    $element[0] = $list + array(
+      '#attached' => array(
+        'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+      ),
+    );
+  }
+  return $element;
+}
+
+/**
+ * Builds the list of document links shown on a ticket.
+ *
+ * Used by the Document links field formatter and by the Documents card on
+ * the ticket page, so both look the same.
+ *
+ * @param array $documents
+ *   Items with 'url' and 'title' (an empty title means "use the kind of
+ *   document").
+ * @param bool $removable
+ *   TRUE to add a remove button to each row (the ticket page card).
+ *
+ * @return array
+ *   An item_list render array, or an empty array when there are no links.
+ */
+function droptickets_documents_list(array $documents, $removable = FALSE) {
   $list_items = array();
-  foreach ($items as $delta => $item) {
-    $url = isset($item['url']) ? trim($item['url']) : '';
+  foreach ($documents as $document) {
+    $url = isset($document['url']) ? trim($document['url']) : '';
     if ($url === '') {
       continue;
     }
     $info = droptickets_document_info($url);
-    // The Link module fills an empty title with the shortened address before
-    // this runs, so a title equal to that address counts as "no title".
-    $title = isset($item['title']) ? trim($item['title']) : '';
-    if ($title === '' || (isset($item['display_url']) && $title === $item['display_url'])) {
+    $title = isset($document['title']) ? trim($document['title']) : '';
+    if ($title === '') {
       $title = $info['label'];
     }
     // Show the kind of document beside the title, unless the title is that.
     $type_html = ($title !== $info['label'])
       ? ' <span class="droptickets-document-type">' . check_plain($info['label']) . '</span>'
       : '';
+    $remove_html = $removable
+      ? '<button type="button" class="droptickets-document-remove" title="' . check_plain(t('Remove this link')) . '" aria-label="' . check_plain(t('Remove @title', array('@title' => $title))) . '">&times;</button>'
+      : '';
 
-    $list_items[$delta] = array(
+    $list_items[] = array(
       'data' => '<a href="' . check_url($url) . '" target="_blank" rel="noopener noreferrer">'
         . icon($info['icon'], array('attributes' => array('width' => 16, 'height' => 16, 'class' => array('droptickets-document-icon'))))
         . '<span class="droptickets-document-title">' . check_plain($title) . '</span></a>'
-        . $type_html,
+        . $type_html . $remove_html,
       'class' => array('droptickets-document', 'droptickets-document-' . $info['type']),
+      'data-url' => $url,
     );
   }
 
-  if ($list_items) {
-    $element[0] = array(
-      '#theme'      => 'item_list',
-      '#items'      => $list_items,
-      '#attributes' => array('class' => array('droptickets-documents')),
-      '#attached'   => array(
-        'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
-      ),
-    );
+  if (!$list_items) {
+    return array();
   }
-  return $element;
+  return array(
+    '#theme'      => 'item_list',
+    '#items'      => $list_items,
+    '#attributes' => array('class' => array('droptickets-documents')),
+  );
 }
 
 /**
