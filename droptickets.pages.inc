@@ -100,7 +100,7 @@ function _droptickets_bulk_comment_info(array $tids) {
     $info[$tid]['last_format'] = $row->body_format;
     $uid = (int) $row->uid;
     $info[$tid]['last_author'] = ($uid && isset($authors[$uid]))
-      ? format_username($authors[$uid])
+      ? user_format_name($authors[$uid])
       : t('Anonymous');
   }
 
@@ -2544,7 +2544,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $blind_hint = t("Can't see this ticket, so not notified");
     $names = array();
     foreach ($watcher_accounts as $wa) {
-      $name = check_plain(format_username($wa));
+      $name = check_plain(user_format_name($wa));
       if (in_array((int) $wa->uid, $hidden_uids, TRUE)) {
         $name = '<span class="droptickets-watcher-blind" title="' . check_plain($blind_hint) . '">' . $name
           . icon('warning', array('attributes' => array('width' => 12, 'height' => 12, 'aria-hidden' => 'true')))

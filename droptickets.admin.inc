@@ -562,7 +562,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   field_attach_submit('drop_ticket', $ticket, $form, $form_state);
 
   // Store the silence flag so hook_entity_insert() can read it.
-  $silence = &drupal_static('droptickets_silence_slack', FALSE);
+  $silence = &backdrop_static('droptickets_silence_slack', FALSE);
   $silence = !empty($values['silence_slack']);
 
   $ticket->save();
@@ -1110,10 +1110,10 @@ function droptickets_comment_notify_preview(DropTicket $ticket) {
   $blind = array();
   foreach (user_load_multiple($uids) as $account) {
     if (in_array((int) $account->uid, $hidden, TRUE)) {
-      $blind[] = check_plain(format_username($account));
+      $blind[] = check_plain(user_format_name($account));
     }
     else {
-      $notified[] = check_plain(format_username($account));
+      $notified[] = check_plain(user_format_name($account));
     }
   }
 

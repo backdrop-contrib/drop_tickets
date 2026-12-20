@@ -1709,12 +1709,12 @@ function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watch
   $parts = array();
   foreach ($mentioned as $uid) {
     if (isset($accounts[$uid])) {
-      $parts[] = t('@name (mentioned)', array('@name' => format_username($accounts[$uid])));
+      $parts[] = t('@name (mentioned)', array('@name' => user_format_name($accounts[$uid])));
     }
   }
   foreach ($watching as $uid) {
     if (isset($accounts[$uid])) {
-      $parts[] = t('@name (watching)', array('@name' => format_username($accounts[$uid])));
+      $parts[] = t('@name (watching)', array('@name' => user_format_name($accounts[$uid])));
     }
   }
   if ($parts) {
@@ -1731,7 +1731,7 @@ function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watch
   if ($watchers && $watchers['blind']) {
     $names = array();
     foreach (user_load_multiple($watchers['blind']) as $account) {
-      $names[] = format_username($account);
+      $names[] = user_format_name($account);
     }
     backdrop_set_message(format_plural(count($names),
       '@names is watching but can\'t see this ticket, so they were not notified. Add them to its project\'s team, or remove them from the watchers.',
@@ -2798,7 +2798,7 @@ function droptickets_slack_notify_new_ticket($ticket) {
     return;
   }
 
-  $silence = &drupal_static('droptickets_silence_slack', FALSE);
+  $silence = &backdrop_static('droptickets_silence_slack', FALSE);
   if ($silence) {
     return;
   }
@@ -2838,7 +2838,7 @@ function droptickets_slack_notify_new_ticket($ticket) {
 
   $payload = backdrop_json_encode(array('text' => $text));
 
-  drupal_http_request($webhook_url, array(
+  backdrop_http_request($webhook_url, array(
     'method'  => 'POST',
     'data'    => $payload,
     'headers' => array('Content-Type' => 'application/json'),
@@ -2889,7 +2889,7 @@ function droptickets_slack_notify_assignment($ticket, $original) {
     . ' — ' . check_plain($ticket->title)
     . "\nBy " . check_plain($user->name);
 
-  drupal_http_request($webhook_url, array(
+  backdrop_http_request($webhook_url, array(
     'method'  => 'POST',
     'data'    => backdrop_json_encode(array('text' => $text)),
     'headers' => array('Content-Type' => 'application/json'),
@@ -3498,7 +3498,7 @@ function droptickets_search_words($search) {
   $all = array_values(array_unique(preg_split('/\s+/u', trim($clean), -1, PREG_SPLIT_NO_EMPTY)));
   $long = array();
   foreach ($all as $word) {
-    if (drupal_strlen($word) >= DROPTICKETS_SEARCH_MIN_WORD) {
+    if (backdrop_strlen($word) >= DROPTICKETS_SEARCH_MIN_WORD) {
       $long[] = $word;
     }
   }
