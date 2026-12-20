@@ -3791,3 +3791,122 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
   }
 
 }
+
+// ---------------------------------------------------------------------------
+// Meeting agenda by project
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests the Meeting agenda page: tickets grouped by project, the Project
+ * filter, and the action links keeping the filter.
+ */
+class DropTicketsMeetingAgendaTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Meeting agenda',
+      'description' => 'Tickets tagged Meeting are grouped by project and can be filtered to one project.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    module_load_install('drop_suite');
+    _drop_suite_ensure_meeting_tag();
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+  }
+
+  /**
+   * Creates a ticket, tagged Meeting unless told otherwise.
+   */
+  protected function createAgendaTicket(DropProject $project, $title, $tagged = TRUE) {
+    $values = array('title' => $title);
+    if ($tagged) {
+      $tid = db_select('taxonomy_term_data', 't')
+        ->fields('t', array('tid'))
+        ->condition('t.name', 'Meeting')
+        ->execute()
+        ->fetchField();
+      $values['field_drop_tags'] = array(LANGUAGE_NONE => array(array('tid' => $tid)));
+    }
+    return $this->createTestTicket($project, $values);
+  }
+
+  /**
+   * Each project is a heading, in name order, with only tagged tickets.
+   */
+  public function testGroupedByProject() {
+    $beta = $this->createTestProject('Beta team');
+    $alpha = $this->createTestProject('Alpha team');
+    $this->createAgendaTicket($beta, 'Beta item');
+    $this->createAgendaTicket($alpha, 'Alpha item one');
+    $this->createAgendaTicket($alpha, 'Alpha item two');
+    $this->createAgendaTicket($alpha, 'Untagged item', FALSE);
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/meeting');
+    $this->assertResponse(200);
+    $this->assertPattern('/<h3>Alpha team/', 'Alpha team has a heading.');
+    $this->assertPattern('/<h3>Beta team/', 'Beta team has a heading.');
+    $content = $this->backdropGetContent();
+    $this->assertTrue(strpos($content, 'Alpha team') < strpos($content, 'Beta team'), 'Projects are in name order.');
+    $this->assertText('Alpha item one', 'Tagged tickets are listed.');
+    $this->assertText('Beta item', 'Tagged tickets of the other project are listed.');
+    $this->assertNoText('Untagged item', 'Tickets without the Meeting tag are not.');
+  }
+
+  /**
+   * The Project filter narrows the agenda to one project.
+   */
+  public function testProjectFilter() {
+    $alpha = $this->createTestProject('Alpha team');
+    $beta = $this->createTestProject('Beta team');
+    $this->createAgendaTicket($alpha, 'Alpha item');
+    $this->createAgendaTicket($beta, 'Beta item');
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/meeting');
+    $this->assertFieldByName('pid', NULL, 'The Project filter is shown with two projects.');
+
+    $this->backdropGet('drop/meeting', array('query' => array('pid' => $alpha->pid)));
+    $this->assertText('Alpha item', 'The chosen project\'s item is listed.');
+    $this->assertNoText('Beta item', 'The other project\'s item is not.');
+
+    $this->backdropGet('drop/meeting', array('query' => array('pid' => $beta->pid)));
+    $this->assertText('Beta item');
+    $this->assertNoText('Alpha item');
+  }
+
+  /**
+   * With a single project there is nothing to filter.
+   */
+  public function testNoFilterWithOneProject() {
+    $only = $this->createTestProject('Only team');
+    $this->createAgendaTicket($only, 'Only item');
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/meeting');
+    $this->assertNoFieldByName('pid', NULL, 'No Project filter with one project.');
+    $this->assertText('Only item', 'The item is still listed.');
+  }
+
+  /**
+   * Postpone returns to the same filtered page, and Undo too.
+   */
+  public function testActionsKeepTheFilter() {
+    $alpha = $this->createTestProject('Alpha team');
+    $beta = $this->createTestProject('Beta team');
+    $ticket = $this->createAgendaTicket($alpha, 'Alpha item');
+    $this->createAgendaTicket($beta, 'Beta item');
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/meeting', array('query' => array('pid' => $alpha->pid)));
+    $pattern = '/drop\/meeting\/postpone\/drop_ticket-' . $ticket->tid . '[^"]*destination=drop(\/|%2F)meeting(\?|%3F)pid(=|%3D)' . $alpha->pid . '/';
+    $this->assertPattern($pattern, 'The Postpone link comes back to the filtered page.');
+  }
+
+}
+

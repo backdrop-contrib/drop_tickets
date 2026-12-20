@@ -141,3 +141,9 @@ name = DropTickets milestones and overview
 description = Milestone progress (Done and Closed count), the milestone page, list filters, the finished notice, and the overview counts.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsMeetingAgendaTest]
+name = DropTickets Meeting agenda
+description = Tickets tagged Meeting are grouped by project and can be filtered to one project.
+group = DropTickets
+file = droptickets.test
