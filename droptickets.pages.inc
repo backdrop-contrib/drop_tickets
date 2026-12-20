@@ -30,6 +30,108 @@ function _droptickets_child_count_badge(array $child_counts, $tid) {
 }
 
 /**
+ * Returns the subtask badge for a ticket row: progress for a milestone.
+ *
+ * @param object $ticket
+ *   The ticket row.
+ * @param array $child_counts
+ *   Map of tid => child count.
+ * @param array $milestone_progress
+ *   Result of droptickets_milestone_progress() for the rows on the page.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_child_badge($ticket, array $child_counts, array $milestone_progress) {
+  if ($ticket->type === 'milestone') {
+    return droptickets_milestone_chip(isset($milestone_progress[$ticket->tid]) ? $milestone_progress[$ticket->tid] : NULL);
+  }
+  return _droptickets_child_count_badge($child_counts, $ticket->tid);
+}
+
+/**
+ * Returns the IDs of the milestones among a list of ticket rows.
+ *
+ * @param array $tickets
+ *   Ticket rows with tid and type.
+ *
+ * @return int[]
+ */
+function _droptickets_milestone_tids(array $tickets) {
+  $tids = array();
+  foreach ($tickets as $ticket) {
+    if (isset($ticket->type) && $ticket->type === 'milestone') {
+      $tids[] = (int) $ticket->tid;
+    }
+  }
+  return $tids;
+}
+
+/**
+ * Returns a small overdue marker for a ticket row, or '' when not overdue.
+ *
+ * @param object $ticket
+ *   The ticket row, with due_date and status.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_overdue_flag($ticket) {
+  if (!droptickets_ticket_is_overdue($ticket)) {
+    return '';
+  }
+  $title = t('Overdue: due @date', array('@date' => format_date($ticket->due_date, 'custom', 'M j, Y')));
+  return ' <span class="droptickets-overdue-flag" title="' . check_plain($title) . '">'
+    . icon('warning-circle', array('attributes' => array('width' => 12, 'height' => 12, 'aria-hidden' => 'true')))
+    . '<span class="element-invisible">' . check_plain($title) . '</span>'
+    . '</span>';
+}
+
+/**
+ * Renders the progress panel at the top of a milestone's page.
+ *
+ * @param DropTicket $ticket
+ *   The milestone.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_milestone_panel(DropTicket $ticket) {
+  $progress = droptickets_milestone_progress(array($ticket->tid));
+  $total    = isset($progress[$ticket->tid]) ? $progress[$ticket->tid]['total'] : 0;
+  $finished = isset($progress[$ticket->tid]) ? $progress[$ticket->tid]['finished'] : 0;
+  $overdue  = droptickets_ticket_is_overdue($ticket);
+  $is_finished = in_array($ticket->status, droptickets_finished_statuses(), TRUE);
+
+  if ($ticket->due_date) {
+    $date = format_date($ticket->due_date, 'custom', 'M j, Y');
+    $due = $overdue
+      ? '<span class="droptickets-milestone-due droptickets-milestone-due--overdue">' . t('Overdue: was due @date', array('@date' => $date)) . '</span>'
+      : '<span class="droptickets-milestone-due">' . t('Due @date', array('@date' => $date)) . '</span>';
+  }
+  else {
+    $due = '<span class="droptickets-milestone-due droptickets-milestone-due--none">' . t('No due date') . '</span>';
+  }
+
+  $html = '<div class="droptickets-card droptickets-milestone-panel">';
+  $html .= '<div class="droptickets-milestone-panel-head">'
+    . '<span class="droptickets-section-heading">'
+    . icon('flag-checkered', array('attributes' => array('width' => 14, 'height' => 14, 'aria-hidden' => 'true')))
+    . ' ' . t('Milestone progress') . '</span>'
+    . $due
+    . '</div>';
+  $html .= droptickets_progress_bar($finished, $total, $overdue);
+  if (!$total) {
+    $html .= '<p class="droptickets-milestone-note">' . t('Add child tickets for the work this milestone needs. Its progress counts them as they are marked Done or Closed.') . '</p>';
+  }
+  elseif ($finished === $total && !$is_finished) {
+    $html .= '<p class="droptickets-milestone-note">' . t('All tickets in this milestone are finished. Set its status to Done or Closed when the goal is met.') . '</p>';
+  }
+  $html .= '</div>';
+  return $html;
+}
+
+/**
  * Bulk-load comment info for a set of tickets.
  *
  * Returns a map keyed by tid with: count, last_created, last_body,
@@ -237,6 +339,20 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
   }
 
   $query->isNull('t.import_id');
+  if ($status === 'milestones') {
+    // Open milestones: the overview's "Open milestones" count links here.
+    $query->condition('t.type', 'milestone');
+    $query->condition('t.status', droptickets_open_statuses(), 'IN');
+    return;
+  }
+  if ($status === 'overdue') {
+    // Open work past its due date: the overview's "Overdue" count.
+    $query->condition('t.type', 'discussion', '!=');
+    $query->condition('t.status', droptickets_open_statuses(), 'IN');
+    $query->condition('t.due_date', 0, '>');
+    $query->condition('t.due_date', droptickets_today_start(), '<');
+    return;
+  }
   $query->condition('t.type', 'discussion', $status === 'discussions' ? '=' : '!=');
   if (!$show_children) {
     $query->condition(db_or()->condition('t.parent_tid', 0)->isNull('t.parent_tid'));
@@ -245,7 +361,20 @@ function _droptickets_filter_ticket_list_query($query, $status, $show_children) 
   if ($status === 'all') {
     $query->condition('t.status', droptickets_active_statuses(), 'IN');
   }
-  elseif ($status !== 'all_tickets' && $status !== 'discussions') {
+  elseif ($status === 'open_work') {
+    // Open work (not Done yet), without the milestones that group it: the
+    // overview's "Open tickets" count.
+    $query->condition('t.type', 'milestone', '!=');
+    $query->condition('t.status', droptickets_open_statuses(), 'IN');
+  }
+  elseif ($status === 'finished_recent') {
+    // Tickets finished in the last 30 days: the overview's "Finished" count.
+    // The last edit stands in for the finishing date.
+    $query->condition('t.type', 'milestone', '!=');
+    $query->condition('t.status', droptickets_finished_statuses(), 'IN');
+    $query->condition('t.changed', REQUEST_TIME - DROPTICKETS_FINISHED_RECENT_DAYS * 86400, '>=');
+  }
+  elseif (!in_array($status, droptickets_list_status_extras(), TRUE)) {
     $query->condition('t.status', $status);
   }
 }
@@ -355,7 +484,7 @@ function droptickets_list_page() {
   // 'all_tickets' = truly everything including done
   // 'imported'    = imported tickets only
   // anything else = a specific status value
-  $valid_statuses = array_merge(array('all', 'all_tickets', 'imported', 'discussions'), array_keys(droptickets_status_options()));
+  $valid_statuses = array_merge(array('all', 'imported'), droptickets_list_status_extras(), array_keys(droptickets_status_options()));
   $status = (isset($_GET['status']) && in_array($_GET['status'], $valid_statuses))
     ? $_GET['status']
     : 'all';
@@ -460,6 +589,10 @@ function droptickets_list_page() {
   $status_opts_html .= '</optgroup>';
   $status_opts_html .= '<optgroup label="' . t('Other') . '">';
   $status_opts_html .= '<option value="discussions"' . ($status === 'discussions' ? ' selected' : '') . '>' . t('Discussions') . '</option>';
+  $status_opts_html .= '<option value="milestones"' . ($status === 'milestones' ? ' selected' : '') . '>' . t('Open milestones') . '</option>';
+  $status_opts_html .= '<option value="open_work"' . ($status === 'open_work' ? ' selected' : '') . '>' . t('Open work') . '</option>';
+  $status_opts_html .= '<option value="overdue"' . ($status === 'overdue' ? ' selected' : '') . '>' . t('Overdue') . '</option>';
+  $status_opts_html .= '<option value="finished_recent"' . ($status === 'finished_recent' ? ' selected' : '') . '>' . t('Finished in the last @days days', array('@days' => DROPTICKETS_FINISHED_RECENT_DAYS)) . '</option>';
   $status_opts_html .= '<option value="all_tickets"' . ($status === 'all_tickets' ? ' selected' : '') . '>' . t('All tickets') . '</option>';
   $status_opts_html .= '<option value="imported"' . ($status === 'imported' ? ' selected' : '') . '>' . t('Imported') . '</option>';
   $status_opts_html .= '</optgroup>';
@@ -726,6 +859,7 @@ function droptickets_list_page() {
       $child_counts[(int) $cr->parent_tid] = (int) $cr->cnt;
     }
   }
+  $milestone_progress = droptickets_milestone_progress(_droptickets_milestone_tids($tickets));
 
   // Load projects and users in bulk.
   $pids     = array_unique(array_column((array) $tickets, 'pid'));
@@ -859,7 +993,8 @@ function droptickets_list_page() {
     $tag_chip_strip    = _droptickets_tag_chip_strip($ticket_tag_terms, $show_list_tags);
 
     $title_cell_html = l($ticket->title, 'drop/tickets/' . $ticket->tid, $ticket_link_options)
-      . _droptickets_child_count_badge($child_counts, $ticket->tid)
+      . _droptickets_child_badge($ticket, $child_counts, $milestone_progress)
+      . _droptickets_overdue_flag($ticket)
       . $parent_indicator
       . $untagged_icon
       . $tag_chip_strip;
@@ -1287,6 +1422,7 @@ function droptickets_kanban_page() {
 
   // Bulk-load comment counts for cards.
   $kanban_tids = array_column((array) $tickets, 'tid');
+  $kanban_milestone_progress = droptickets_milestone_progress(_droptickets_milestone_tids((array) $tickets));
   $kanban_comment_counts = array();
   if ($kanban_tids) {
     $kc_query = db_select('drop_ticket_comment', 'c')
@@ -1403,7 +1539,7 @@ function droptickets_kanban_page() {
             . ' ' . (int) $days_active . 'd'
             . '</span>';
         }
-        $board .= '<div class="droptickets-kanban-card-id"><span class="droptickets-ticket-id">' . check_plain($label) . '</span>' . $flag_html . $age_badge_html . '</div>';
+        $board .= '<div class="droptickets-kanban-card-id"><span class="droptickets-ticket-id">' . check_plain($label) . '</span>' . $flag_html . $age_badge_html . _droptickets_overdue_flag($ticket) . '</div>';
         if ($kanban_modals) {
           $board .= '<div class="droptickets-kanban-card-title"><a href="' . url('drop/tickets/' . $ticket->tid) . '" class="droptickets-modal-open" data-tid="' . (int) $ticket->tid . '">' . check_plain($ticket->title) . '</a></div>';
         }
@@ -1413,6 +1549,9 @@ function droptickets_kanban_page() {
         $board .= $parent_html;
         $board .= '<div class="droptickets-kanban-card-meta">';
         $board .= '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>';
+        if ($ticket->type === 'milestone') {
+          $board .= droptickets_milestone_chip(isset($kanban_milestone_progress[$ticket->tid]) ? $kanban_milestone_progress[$ticket->tid] : NULL);
+        }
         $board .= '<span class="droptickets-kanban-assignee">' . $assignee_name . '</span>';
         $kc = isset($kanban_comment_counts[$ticket->tid]) ? (int) $kanban_comment_counts[$ticket->tid] : 0;
         if ($kc > 0) {
@@ -2632,6 +2771,12 @@ function droptickets_ticket_view(DropTicket $ticket) {
     )) . '</p>';
   }
 
+  // Milestone progress, above the description: it's what people open a
+  // milestone to see.
+  if ($ticket->type === 'milestone') {
+    $main .= _droptickets_milestone_panel($ticket);
+  }
+
   // Body.
   if (!empty($ticket->body)) {
     $main .= '<div class="droptickets-card droptickets-body droptickets-body--collapsible drop-reactions-host">';
@@ -2698,7 +2843,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
 
   // Linked tickets — one card for the parent, child and related tickets.
   // Parent/child lives in parent_tid; related lives in drop_ticket_relationship.
-  $done_statuses = array('done', 'closed');
+  $done_statuses = droptickets_finished_statuses();
   $total_count   = count($children);
   $related       = droptickets_get_related($ticket->tid);
   $related_tickets = array();

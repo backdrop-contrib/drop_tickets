@@ -3614,3 +3614,180 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
   }
 
 }
+
+// ---------------------------------------------------------------------------
+// Milestones and the overview
+// ---------------------------------------------------------------------------
+
+/**
+ * Tests milestones (parent tickets with progress) and the overview page.
+ */
+class DropTicketsMilestoneTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets milestones and overview',
+      'description' => 'Milestone progress (Done and Closed count), the milestone page, list filters, the finished notice, and the overview counts.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+  }
+
+  /**
+   * Creates a milestone with four children: Done, Closed, Open and To Do.
+   *
+   * @param DropProject $project
+   *   The project.
+   * @param array $values
+   *   Overrides for the milestone.
+   *
+   * @return DropTicket
+   *   The milestone.
+   */
+  protected function createMilestoneWithChildren(DropProject $project, array $values = array()) {
+    $milestone = $this->createTestTicket($project, $values + array(
+      'title' => 'Spring course launch',
+      'type'  => 'milestone',
+    ));
+    foreach (array('done', 'closed', 'open', 'todo') as $status) {
+      $this->createTestTicket($project, array(
+        'title'      => 'Child ' . $status,
+        'status'     => $status,
+        'parent_tid' => $milestone->tid,
+      ));
+    }
+    return $milestone;
+  }
+
+  /**
+   * Done and Closed are finished; open work leaves out Icebox and Done.
+   */
+  public function testStatusSets() {
+    $this->assertEqual(droptickets_finished_statuses(), array('done', 'closed'), 'Done and Closed count as finished.');
+    $open = droptickets_open_statuses();
+    $this->assertFalse(in_array('done', $open), 'Done is not open work.');
+    $this->assertFalse(in_array('icebox', $open), 'Icebox is not open work.');
+    $this->assertTrue(in_array('in_progress', $open), 'In progress is open work.');
+  }
+
+  /**
+   * Progress counts direct children, with Done and Closed as finished.
+   */
+  public function testProgressCounts() {
+    $project   = $this->createTestProject();
+    $milestone = $this->createMilestoneWithChildren($project);
+    // A grandchild doesn't count: only direct children do.
+    $children = db_query('SELECT tid FROM {drop_ticket} WHERE parent_tid = :tid', array(':tid' => $milestone->tid))->fetchCol();
+    $this->createTestTicket($project, array('title' => 'Grandchild', 'parent_tid' => $children[0]));
+
+    $progress = droptickets_milestone_progress(array($milestone->tid));
+    $this->assertEqual($progress[$milestone->tid]['total'], 4, 'Four direct children are counted.');
+    $this->assertEqual($progress[$milestone->tid]['finished'], 2, 'Done and Closed children count as finished.');
+  }
+
+  /**
+   * The milestone page shows the progress panel and overdue state.
+   */
+  public function testMilestonePage() {
+    $project   = $this->createTestProject();
+    $milestone = $this->createMilestoneWithChildren($project, array(
+      'due_date' => strtotime('-3 days'),
+    ));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets/' . $milestone->tid);
+    $this->assertText('Milestone progress', 'The milestone page shows its progress panel.');
+    $this->assertText('2 of 4 finished', 'The panel counts finished children.');
+    $this->assertText('Overdue: was due', 'A milestone past its due date says so.');
+
+    // An ordinary parent ticket has no panel.
+    $parent = $this->createTestTicket($project, array('title' => 'Ordinary parent'));
+    $this->createTestTicket($project, array('title' => 'Its child', 'parent_tid' => $parent->tid));
+    $this->backdropGet('drop/tickets/' . $parent->tid);
+    $this->assertNoText('Milestone progress', 'An ordinary parent ticket has no milestone panel.');
+  }
+
+  /**
+   * The list's milestone and overdue filters pick the right tickets.
+   */
+  public function testListFilters() {
+    $project = $this->createTestProject();
+    $this->createMilestoneWithChildren($project);
+    $this->createTestTicket($project, array('title' => 'Late task', 'due_date' => strtotime('-2 days')));
+    $this->createTestTicket($project, array('title' => 'Late but done', 'status' => 'done', 'due_date' => strtotime('-2 days')));
+    $this->createTestTicket($project, array('title' => 'Due later', 'due_date' => strtotime('+5 days')));
+    $this->backdropLogin($this->adminUser);
+
+    $this->backdropGet('drop/tickets', array('query' => array('status' => 'milestones', 'pid' => 'all')));
+    $this->assertText('Spring course launch', 'The milestone filter lists the open milestone.');
+    $this->assertNoText('Child open', 'The milestone filter leaves out ordinary tickets.');
+    $this->assertText('2/4', 'The milestone row shows its progress chip.');
+
+    $this->backdropGet('drop/tickets', array('query' => array('status' => 'overdue', 'pid' => 'all')));
+    $this->assertText('Late task', 'The overdue filter lists open work past its due date.');
+    $this->assertNoText('Late but done', 'Finished work is never overdue.');
+    $this->assertNoText('Due later', 'Work due later is not overdue.');
+  }
+
+  /**
+   * Finishing the last child suggests closing the milestone.
+   */
+  public function testFinishedNotice() {
+    $project   = $this->createTestProject();
+    $milestone = $this->createMilestoneWithChildren($project);
+    $open_children = entity_load('drop_ticket', db_query("SELECT tid FROM {drop_ticket} WHERE parent_tid = :tid AND status IN ('open', 'todo')", array(':tid' => $milestone->tid))->fetchCol());
+    $first = array_shift($open_children);
+    $last  = array_shift($open_children);
+
+    backdrop_get_messages();
+    $first->status = 'done';
+    $first->save();
+    $messages = backdrop_get_messages('status');
+    $this->assertTrue(empty($messages['status']), 'No notice while a child is still open.');
+
+    $last->status = 'closed';
+    $last->save();
+    $messages = backdrop_get_messages('status');
+    $found = FALSE;
+    foreach (isset($messages['status']) ? $messages['status'] : array() as $message) {
+      if (strpos($message, 'are finished') !== FALSE) {
+        $found = TRUE;
+      }
+    }
+    $this->assertTrue($found, 'Finishing the last child suggests closing the milestone.');
+    $milestone = drop_ticket_load($milestone->tid, TRUE);
+    $this->assertEqual($milestone->status, 'open', 'The milestone itself stays open.');
+  }
+
+  /**
+   * The overview counts milestones, open work, finished work and overdue.
+   */
+  public function testOverview() {
+    $project = $this->createTestProject();
+    $this->createMilestoneWithChildren($project, array('due_date' => strtotime('-1 day')));
+    $this->createTestTicket($project, array('title' => 'Parked', 'status' => 'icebox'));
+
+    module_load_include('inc', 'droptickets', 'droptickets.overview');
+    $counts = droptickets_overview_counts();
+    $this->assertEqual($counts['milestones'], 1, 'One open milestone.');
+    $this->assertEqual($counts['open'], 2, 'Open tickets: the Open and To Do children, not the milestone or Icebox.');
+    $this->assertEqual($counts['unassigned'], 2, 'Both open tickets are unassigned.');
+    $this->assertEqual($counts['overdue'], 1, 'The milestone past its due date is overdue.');
+    $this->assertEqual($counts['finished'], 2, 'The Done and Closed children were finished lately.');
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/overview');
+    $this->assertResponse(200);
+    $this->assertText('Open milestones', 'The overview shows the summary.');
+    $this->assertText('Spring course launch', 'The overview lists the milestone.');
+    $this->assertText('2 of 4 finished', 'The overview shows its progress.');
+  }
+
+}

@@ -40,6 +40,12 @@ function _droptickets_help_items() {
     'paths' => array('drop/tickets/kanban'),
     'guide' => 'tickets-kanban',
   );
+  $items['droptickets.overview'] = array(
+    'type' => 'page',
+    'title' => t('Overview'),
+    'text' => t('How the work is going: open milestones, open tickets, tickets finished in the last @days days and overdue work. Click a number to see those tickets. A milestone is a ticket of the type <em>Milestone</em> with the work as its child tickets; its bar counts the children marked Done or Closed. Site Architects can place both parts as blocks on other pages.', array('@days' => DROPTICKETS_FINISHED_RECENT_DAYS)),
+    'paths' => array('drop/tickets/overview'),
+  );
   $items['droptickets.stale'] = array(
     'type' => 'page',
     'title' => t('Stale tickets'),

@@ -455,6 +455,7 @@
 .droptickets-type--feature     { background: #e8f5e9; color: #2e7d32; }
 .droptickets-type--task        { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
 .droptickets-type--improvement { background: #f3e5f5; color: #7b1fa2; }
+.droptickets-type--milestone   { background: #fff8e1; color: var(--drop-text, #222222); }
 
 /* ---------------------------------------------------------------------------
    Status badges
@@ -2946,4 +2947,202 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 
 .droptickets-documents-undo-button:hover {
   text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------
+   Milestones: chip, progress bar, panel on the milestone's page
+   --------------------------------------------------------------------------- */
+
+.droptickets-milestone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--drop-text, #222222);
+  background: #fff8e1;
+  border: 1px solid #f0d58c;
+  border-radius: 10px;
+  padding: 0 6px;
+  margin-left: 5px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.droptickets-overdue-flag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: var(--drop-danger, #c62828);
+  vertical-align: middle;
+}
+
+.droptickets-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 10rem;
+}
+
+.droptickets-progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--drop-border, #e0e0e0);
+  overflow: hidden;
+}
+
+.droptickets-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--drop-success, #2e7d32);
+}
+
+.droptickets-progress--overdue .droptickets-progress-fill {
+  background: var(--drop-danger, #c62828);
+}
+
+.droptickets-progress-label {
+  flex-shrink: 0;
+  font-size: 0.85em;
+  color: var(--drop-text-secondary, #555555);
+  white-space: nowrap;
+}
+
+.droptickets-progress-pct {
+  font-weight: 600;
+  color: var(--drop-text, #222222);
+  margin-left: 0.25em;
+}
+
+.droptickets-milestone-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.droptickets-milestone-panel-head .droptickets-section-heading {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.droptickets-milestone-due {
+  font-size: 0.9em;
+  color: var(--drop-text-secondary, #555555);
+  white-space: nowrap;
+}
+
+.droptickets-milestone-due--overdue {
+  color: var(--drop-overdue-color, #c62828);
+  font-weight: 600;
+}
+
+.droptickets-milestone-due--none {
+  color: var(--drop-text-muted, #888888);
+  font-style: italic;
+}
+
+.droptickets-milestone-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.9em;
+  color: var(--drop-text-secondary, #555555);
+}
+
+/* ---------------------------------------------------------------------------
+   Overview: summary tiles and milestone progress table
+   --------------------------------------------------------------------------- */
+
+.droptickets-overview-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
+
+a.droptickets-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--drop-border, #e0e0e0);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--drop-text, #222222);
+  text-decoration: none;
+}
+
+a.droptickets-tile:hover,
+a.droptickets-tile:focus {
+  background: var(--drop-bg-hover, #f0f0f0);
+  text-decoration: none;
+}
+
+.droptickets-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.9em;
+  color: var(--drop-text-secondary, #555555);
+}
+
+.droptickets-tile-count {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.droptickets-tile-note {
+  font-size: 0.8em;
+  color: var(--drop-text-muted, #888888);
+}
+
+.droptickets-tile--milestones .droptickets-tile-count {
+  color: var(--drop-primary, #1565c0);
+}
+
+.droptickets-tile--finished .droptickets-tile-count {
+  color: var(--drop-success, #2e7d32);
+}
+
+.droptickets-tile--alert .droptickets-tile-count,
+.droptickets-tile--alert .droptickets-tile-label {
+  color: var(--drop-danger, #c62828);
+}
+
+.droptickets-overview-heading {
+  font-size: 1.1em;
+  margin: 0 0 0.5rem;
+}
+
+table.droptickets-overview-milestones {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table.droptickets-overview-milestones td {
+  padding: 0.45rem 0.6rem;
+  vertical-align: middle;
+}
+
+.droptickets-overview-col-progress {
+  width: 45%;
+}
+
+.droptickets-overview-col-due {
+  width: 8rem;
+  white-space: nowrap;
+}
+
+.droptickets-overview-project {
+  display: block;
+  font-size: 0.8em;
+  color: var(--drop-text-muted, #888888);
+}
+
+.droptickets-overview-more {
+  margin: 0.5rem 0 0;
+  font-size: 0.9em;
 }

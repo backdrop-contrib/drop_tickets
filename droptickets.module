@@ -4,6 +4,11 @@
  * DropTickets — lightweight ticket tracking for small teams.
  */
 
+/**
+ * How far back "finished recently" looks, in days (overview and list filter).
+ */
+define('DROPTICKETS_FINISHED_RECENT_DAYS', 30);
+
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
@@ -566,6 +571,15 @@ function droptickets_menu() {
     'access callback'  => 'user_access',
     'access arguments' => array('access droptickets'),
     'file'             => 'droptickets.pages.inc',
+    'type'             => MENU_CALLBACK,
+  );
+  // Overview: summary counts and milestone progress.
+  $items['drop/tickets/overview'] = array(
+    'title'            => 'Overview',
+    'page callback'    => 'droptickets_overview_page',
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'file'             => 'droptickets.overview.inc',
     'type'             => MENU_CALLBACK,
   );
   // Recent tickets report.
@@ -2968,6 +2982,9 @@ function droptickets_entity_update($entity, $type) {
       $event_type = 'reopened';
     }
     droptickets_event_write($entity->tid, $user->uid, t('changed status from @old to @new', array('@old' => $old_label, '@new' => $new_label)), $event_type);
+    if (!$suppress) {
+      _droptickets_milestone_finished_notice($entity);
+    }
   }
   if ($assignee_changed) {
     if (empty($entity->assignee_uid)) {
@@ -2985,6 +3002,90 @@ function droptickets_entity_update($entity, $type) {
     $new_label = isset($priority_labels[$entity->priority])   ? $priority_labels[$entity->priority]   : $entity->priority;
     droptickets_event_write($entity->tid, $user->uid, t('changed priority from @old to @new', array('@old' => $old_label, '@new' => $new_label)));
   }
+}
+
+/**
+ * Implements hook_block_info().
+ */
+function droptickets_block_info() {
+  $blocks['overview_summary'] = array(
+    'info'        => t('Tickets: work summary'),
+    'description' => t('Counts of open milestones, open tickets, tickets finished lately and overdue work, each linking to its list.'),
+  );
+  $blocks['milestone_progress'] = array(
+    'info'        => t('Tickets: milestone progress'),
+    'description' => t('Open milestones with a progress bar and due date, soonest due first.'),
+  );
+  return $blocks;
+}
+
+/**
+ * Implements hook_block_configure().
+ */
+function droptickets_block_configure($delta = '', $settings = array()) {
+  $form = array();
+  if ($delta === 'milestone_progress') {
+    $form['limit'] = array(
+      '#type'          => 'number',
+      '#title'         => t('Milestones to show'),
+      '#description'   => t('The block links to the full list when there are more. 0 shows them all.'),
+      '#min'           => 0,
+      '#max'           => 100,
+      '#default_value' => isset($settings['limit']) ? (int) $settings['limit'] : 10,
+    );
+  }
+  return $form;
+}
+
+/**
+ * Implements hook_block_view().
+ */
+function droptickets_block_view($delta = '', $settings = array()) {
+  if (!user_access('access droptickets')) {
+    return array();
+  }
+  module_load_include('inc', 'droptickets', 'droptickets.overview');
+  switch ($delta) {
+    case 'overview_summary':
+      return array(
+        'subject' => t('Work summary'),
+        'content' => droptickets_overview_summary(),
+      );
+
+    case 'milestone_progress':
+      $limit = isset($settings['limit']) ? (int) $settings['limit'] : 10;
+      return array(
+        'subject' => t('Milestone progress'),
+        'content' => droptickets_overview_milestones($limit),
+      );
+  }
+  return array();
+}
+
+/**
+ * Suggests closing a milestone once the last of its tickets is finished.
+ *
+ * Never closes it: the last child isn't always the last piece of work.
+ *
+ * @param DropTicket $ticket
+ *   A ticket whose status just changed.
+ */
+function _droptickets_milestone_finished_notice($ticket) {
+  $finished = droptickets_finished_statuses();
+  if (empty($ticket->parent_tid) || !in_array($ticket->status, $finished, TRUE)) {
+    return;
+  }
+  $parent = drop_ticket_load($ticket->parent_tid);
+  if (!$parent || $parent->type !== 'milestone' || in_array($parent->status, $finished, TRUE)) {
+    return;
+  }
+  $progress = droptickets_milestone_progress(array($parent->tid));
+  if (empty($progress[$parent->tid]) || $progress[$parent->tid]['finished'] < $progress[$parent->tid]['total']) {
+    return;
+  }
+  backdrop_set_message(t('All tickets in the milestone !link are finished. You can close it when its goal is met.', array(
+    '!link' => l($parent->title, 'drop/tickets/' . $parent->tid),
+  )));
 }
 
 /**
@@ -3589,7 +3690,184 @@ function droptickets_type_options() {
     'task'        => t('Task'),
     'improvement' => t('Improvement'),
     'discussion'  => t('Discussion'),
+    'milestone'   => t('Milestone'),
   );
+}
+
+/**
+ * Returns the status keys that count as finished work.
+ *
+ * Done and every status after it in the configured order (Closed with the
+ * shipped statuses). Used for milestone progress and the overview counts, so
+ * a ticket marked Done counts even before the project manager closes it.
+ *
+ * @return string[]
+ *   Status keys, sorted by weight.
+ */
+function droptickets_finished_statuses() {
+  $statuses = _droptickets_load_statuses();
+  $anchor = isset($statuses['done']) ? 'done' : (isset($statuses['closed']) ? 'closed' : NULL);
+  if (!$anchor) {
+    return array();
+  }
+  $anchor_weight = isset($statuses[$anchor]['weight']) ? (int) $statuses[$anchor]['weight'] : 0;
+  $finished = array();
+  foreach ($statuses as $key => $info) {
+    if ((isset($info['weight']) ? (int) $info['weight'] : 0) >= $anchor_weight) {
+      $finished[] = $key;
+    }
+  }
+  return $finished;
+}
+
+/**
+ * Returns the ticket list's status filter values that aren't statuses.
+ *
+ * Each picks a set of tickets in _droptickets_filter_ticket_list_query().
+ *
+ * @return string[]
+ */
+function droptickets_list_status_extras() {
+  return array('all_tickets', 'discussions', 'milestones', 'open_work', 'overdue', 'finished_recent');
+}
+
+/**
+ * Returns the status keys of open work: active and not yet finished.
+ *
+ * Leaves out parked statuses (Icebox) as well as Done and Closed.
+ *
+ * @return string[]
+ */
+function droptickets_open_statuses() {
+  return array_values(array_diff(droptickets_active_statuses(), droptickets_finished_statuses()));
+}
+
+/**
+ * Counts the direct children of milestone tickets, and how many are finished.
+ *
+ * Children are counted through the drop_ticket_access query tag, so a bar
+ * never counts tickets the viewer can't see. Imported tickets don't count.
+ *
+ * @param int[] $tids
+ *   Ticket IDs of the milestones.
+ *
+ * @return array
+ *   Keyed by tid, each an array with 'total' and 'finished'. Milestones with
+ *   no visible children are left out.
+ */
+function droptickets_milestone_progress(array $tids) {
+  $tids = array_filter(array_map('intval', $tids));
+  if (!$tids) {
+    return array();
+  }
+  $finished = droptickets_finished_statuses();
+  $query = db_select('drop_ticket', 'c')
+    ->addTag('drop_ticket_access')
+    ->fields('c', array('parent_tid', 'status'))
+    ->condition('c.parent_tid', $tids, 'IN')
+    ->isNull('c.import_id');
+  $progress = array();
+  foreach ($query->execute() as $row) {
+    $parent = (int) $row->parent_tid;
+    if (!isset($progress[$parent])) {
+      $progress[$parent] = array('total' => 0, 'finished' => 0);
+    }
+    $progress[$parent]['total']++;
+    if (in_array($row->status, $finished, TRUE)) {
+      $progress[$parent]['finished']++;
+    }
+  }
+  return $progress;
+}
+
+/**
+ * Tells whether a ticket is past its due date and not yet finished.
+ *
+ * @param object $ticket
+ *   A ticket entity or a row with due_date and status.
+ *
+ * @return bool
+ */
+function droptickets_ticket_is_overdue($ticket) {
+  if (empty($ticket->due_date)) {
+    return FALSE;
+  }
+  if (in_array($ticket->status, droptickets_finished_statuses(), TRUE)) {
+    return FALSE;
+  }
+  return (int) $ticket->due_date < droptickets_today_start();
+}
+
+/**
+ * Returns the timestamp of the start of today in the site's time zone.
+ *
+ * A ticket due today is not overdue yet.
+ *
+ * @return int
+ */
+function droptickets_today_start() {
+  // Backdrop sets PHP's default time zone to the person's (or the site's)
+  // during bootstrap, so "today" here is their today.
+  return (int) strtotime('today', REQUEST_TIME);
+}
+
+/**
+ * Renders a milestone's progress as a small chip: flag icon and "9/12".
+ *
+ * Used in ticket lists and on kanban cards in place of the subtask count.
+ *
+ * @param array|null $progress
+ *   One entry from droptickets_milestone_progress(), or NULL when the
+ *   milestone has no children yet.
+ *
+ * @return string
+ *   HTML.
+ */
+function droptickets_milestone_chip($progress) {
+  $total    = $progress ? (int) $progress['total'] : 0;
+  $finished = $progress ? (int) $progress['finished'] : 0;
+  $title = $total
+    ? t('Milestone: @done of @total tickets finished', array('@done' => $finished, '@total' => $total))
+    : t('Milestone with no tickets yet');
+  return ' <span class="droptickets-milestone-chip" title="' . check_plain($title) . '">'
+    . icon('flag-checkered', array('attributes' => array('width' => 11, 'height' => 11)))
+    . ' ' . ($total ? $finished . '/' . $total : '0')
+    . '</span>';
+}
+
+/**
+ * Renders a progress bar with a "9 of 12 finished" label.
+ *
+ * @param int $finished
+ *   Number of finished tickets.
+ * @param int $total
+ *   Number of tickets.
+ * @param bool $overdue
+ *   Whether the milestone is past its due date (colours the bar).
+ *
+ * @return string
+ *   HTML.
+ */
+function droptickets_progress_bar($finished, $total, $overdue = FALSE) {
+  $finished = (int) $finished;
+  $total    = (int) $total;
+  $pct = $total ? (int) round($finished / $total * 100) : 0;
+  $classes = array('droptickets-progress');
+  if ($overdue) {
+    $classes[] = 'droptickets-progress--overdue';
+  }
+  if ($total && $finished === $total) {
+    $classes[] = 'droptickets-progress--complete';
+  }
+  $label = $total
+    ? t('@done of @total finished', array('@done' => $finished, '@total' => $total))
+    : t('No tickets yet');
+  return '<div class="' . implode(' ', $classes) . '">'
+    . '<div class="droptickets-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $pct . '" aria-label="' . check_plain($label) . '">'
+    . '<div class="droptickets-progress-fill" style="width:' . $pct . '%"></div>'
+    . '</div>'
+    . '<span class="droptickets-progress-label">' . check_plain($label) . ($total ? ' <span class="droptickets-progress-pct">' . $pct . '%</span>' : '') . '</span>'
+    . '</div>';
 }
 
 /**
@@ -4122,6 +4400,12 @@ function droptickets_drop_section_links($section) {
     'title'  => t('Kanban'),
     'href'   => 'drop/tickets/kanban',
     'weight' => 0,
+  );
+
+  $links['overview'] = array(
+    'title'  => t('Overview'),
+    'href'   => 'drop/tickets/overview',
+    'weight' => 5,
   );
 
   if (config_get('droptickets.settings', 'review_enabled')) {
