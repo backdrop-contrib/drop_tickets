@@ -3146,3 +3146,44 @@ table.droptickets-overview-milestones td {
   margin: 0.5rem 0 0;
   font-size: 0.9em;
 }
+
+/* Dashboard blocks: My tickets and Notifications. */
+.droptickets-my-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.droptickets-my-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--drop-border, #e0e0e0);
+}
+
+.droptickets-my-item:last-child {
+  border-bottom: 0;
+}
+
+.droptickets-my-title {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.droptickets-my-meta {
+  display: inline-flex;
+  gap: 0.6rem;
+  font-size: 0.85em;
+  color: var(--drop-text-muted, #888888);
+}
+
+.droptickets-my-due--overdue {
+  color: var(--drop-danger, #c62828);
+  font-weight: 600;
+}
+
+.droptickets-my-done {
+  font-size: 0.85em;
+}

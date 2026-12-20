@@ -243,3 +243,151 @@ function droptickets_overview_milestones($limit = 0) {
   }
   return $build;
 }
+
+/**
+ * Builds the "My tickets" block: open tickets assigned to the viewer.
+ *
+ * Highest priority first, then oldest. Goes through the drop_ticket_access
+ * query tag, so tickets the viewer can no longer see are left out.
+ *
+ * @param int $limit
+ *   The most tickets to list; 0 for all.
+ *
+ * @return array
+ *   Render array.
+ */
+function droptickets_my_tickets_block($limit = 10) {
+  global $user;
+  $attached = array(
+    'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+  );
+  $active = droptickets_active_statuses();
+  $tids = array();
+  if ($user->uid && $active) {
+    $query = db_select('drop_ticket', 't')
+      ->addTag('drop_ticket_access')
+      ->fields('t', array('tid'))
+      ->isNull('t.import_id')
+      ->condition('t.assignee_uid', $user->uid)
+      ->condition('t.status', $active, 'IN')
+      ->orderBy('t.priority', 'DESC')
+      ->orderBy('t.created', 'ASC');
+    // One more than shown tells whether to link to the full list.
+    if ($limit) {
+      $query->range(0, $limit + 1);
+    }
+    $tids = $query->execute()->fetchCol();
+  }
+
+  if (!$tids) {
+    return array(
+      '#markup' => '<p class="droptickets-empty">' . t('Nothing is assigned to you right now.') . '</p>',
+      '#attached' => $attached,
+    );
+  }
+
+  $has_more = $limit && count($tids) > $limit;
+  if ($has_more) {
+    array_pop($tids);
+  }
+  $tickets  = entity_load('drop_ticket', $tids);
+  $statuses = droptickets_status_options();
+  $can_close = user_access('close droptickets');
+
+  $items = array();
+  foreach ($tids as $tid) {
+    if (!isset($tickets[$tid])) {
+      continue;
+    }
+    $ticket  = $tickets[$tid];
+    $overdue = droptickets_ticket_is_overdue($ticket);
+    $meta = '';
+    if ($ticket->due_date) {
+      $due = format_date($ticket->due_date, 'custom', 'M j');
+      $meta .= '<span class="droptickets-my-due' . ($overdue ? ' droptickets-my-due--overdue' : '') . '">'
+        . check_plain($overdue ? t('@date, overdue', array('@date' => $due)) : $due) . '</span>';
+    }
+    $status = isset($statuses[$ticket->status]) ? $statuses[$ticket->status] : $ticket->status;
+    $meta .= '<span class="droptickets-my-status drop-ticket-status--' . check_plain($ticket->status) . '">' . check_plain($status) . '</span>';
+    $done = $can_close ? l(t('Mark done'), 'drop/tickets/' . $tid . '/done', array('query' => backdrop_get_destination())) : '';
+
+    $items[] = '<li class="droptickets-my-item' . ($overdue ? ' droptickets-my-item--overdue' : '') . '">'
+      . '<span class="droptickets-my-title">' . l(droptickets_ticket_label($ticket) . ': ' . $ticket->title, 'drop/tickets/' . $tid) . '</span>'
+      . '<span class="droptickets-my-meta">' . $meta . '</span>'
+      . ($done ? '<span class="droptickets-my-done">' . $done . '</span>' : '')
+      . '</li>';
+  }
+
+  $html = '<ul class="droptickets-my-list">' . implode('', $items) . '</ul>';
+  if ($has_more) {
+    $html .= '<p class="droptickets-overview-more">' . l(t('All my tickets'), 'drop/tickets', array('query' => array('assignee' => 'me', 'pid' => 'all'))) . '</p>';
+  }
+  return array('#markup' => $html, '#attached' => $attached);
+}
+
+/**
+ * Builds the "Notifications" block: the viewer's unread notifications.
+ *
+ * Empty (so the block is not shown) when there are none. Tickets the viewer
+ * can no longer see are left out, as in the bell's count.
+ *
+ * @param int $limit
+ *   The most notifications to list.
+ *
+ * @return array
+ *   Render array, or an empty array when there is nothing unread.
+ */
+function droptickets_notifications_block($limit = 10) {
+  global $user;
+  if (!$user->uid) {
+    return array();
+  }
+  $query = db_select('drop_notification', 'n');
+  $query->innerJoin('drop_ticket', 't', 't.tid = n.tid');
+  $query->fields('n')
+    ->condition('n.uid', $user->uid)
+    ->condition('n.is_read', 0)
+    ->addTag('drop_ticket_access')
+    ->addMetaData('account', $user)
+    ->orderBy('n.created', 'DESC');
+  if ($limit) {
+    $query->range(0, $limit);
+  }
+  $unread = $query->execute()->fetchAll();
+  if (!$unread) {
+    return array();
+  }
+
+  $tickets = entity_load('drop_ticket', array_unique(array_column($unread, 'tid')));
+  $pids    = array_filter(array_unique(array_map(function ($t) { return $t->pid; }, $tickets)));
+  $projects = $pids ? entity_load('drop_project', $pids) : array();
+  $actor_uids = array_unique(array_column($unread, 'actor_uid'));
+  $actors = $actor_uids ? user_load_multiple($actor_uids) : array();
+  $type_labels = array(
+    'assigned'  => t('assigned to you'),
+    'commented' => t('new comment'),
+    'updated'   => t('updated'),
+  );
+
+  $items = '';
+  foreach ($unread as $n) {
+    if (!isset($tickets[$n->tid])) {
+      continue;
+    }
+    $ticket  = $tickets[$n->tid];
+    $project = isset($projects[$ticket->pid]) ? $projects[$ticket->pid] : NULL;
+    $actor   = isset($actors[$n->actor_uid]) ? $actors[$n->actor_uid]->name : '';
+    $type    = isset($type_labels[$n->type]) ? $type_labels[$n->type] : $n->type;
+    $meta    = $type . ($actor ? ' · ' . $actor : '') . ' · ' . format_date($n->created, 'custom', 'M j');
+    $items .= '<li class="droptickets-my-item">'
+      . '<span class="droptickets-my-title">' . l(droptickets_ticket_label($ticket, $project) . ': ' . $ticket->title, 'drop/tickets/' . $n->tid) . '</span>'
+      . '<span class="droptickets-my-meta">' . check_plain($meta) . '</span>'
+      . '</li>';
+  }
+
+  return array(
+    '#markup' => '<ul class="droptickets-my-list">' . $items . '</ul>'
+      . '<p class="droptickets-overview-more">' . l(t('View all'), 'drop/notifications') . '</p>',
+    '#attached' => array('css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css')),
+  );
+}

@@ -3008,6 +3008,14 @@ function droptickets_entity_update($entity, $type) {
  * Implements hook_block_info().
  */
 function droptickets_block_info() {
+  $blocks['my_tickets'] = array(
+    'info'        => t('Tickets: my tickets'),
+    'description' => t('Open tickets assigned to the person viewing the page, highest priority first.'),
+  );
+  $blocks['notifications'] = array(
+    'info'        => t('Tickets: my notifications'),
+    'description' => t('Unread ticket notifications for the person viewing the page. Not shown when there are none.'),
+  );
   $blocks['overview_summary'] = array(
     'info'        => t('Tickets: work summary'),
     'description' => t('Counts of open milestones, open tickets, tickets finished lately and overdue work, each linking to its list.'),
@@ -3024,10 +3032,15 @@ function droptickets_block_info() {
  */
 function droptickets_block_configure($delta = '', $settings = array()) {
   $form = array();
-  if ($delta === 'milestone_progress') {
+  if (in_array($delta, array('milestone_progress', 'my_tickets', 'notifications'), TRUE)) {
+    $labels = array(
+      'milestone_progress' => t('Milestones to show'),
+      'my_tickets'         => t('Tickets to show'),
+      'notifications'      => t('Notifications to show'),
+    );
     $form['limit'] = array(
       '#type'          => 'number',
-      '#title'         => t('Milestones to show'),
+      '#title'         => $labels[$delta],
       '#description'   => t('The block links to the full list when there are more. 0 shows them all.'),
       '#min'           => 0,
       '#max'           => 100,
@@ -3051,6 +3064,16 @@ function droptickets_block_view($delta = '', $settings = array()) {
         'subject' => t('Work summary'),
         'content' => droptickets_overview_summary(),
       );
+
+    case 'my_tickets':
+      return array(
+        'subject' => t('My tickets'),
+        'content' => droptickets_my_tickets_block(isset($settings['limit']) ? (int) $settings['limit'] : 10),
+      );
+
+    case 'notifications':
+      $content = droptickets_notifications_block(isset($settings['limit']) ? (int) $settings['limit'] : 10);
+      return $content ? array('subject' => t('Notifications'), 'content' => $content) : array();
 
     case 'milestone_progress':
       $limit = isset($settings['limit']) ? (int) $settings['limit'] : 10;
