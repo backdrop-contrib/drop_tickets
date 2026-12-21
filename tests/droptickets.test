@@ -3387,6 +3387,8 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
 
   public function setUp() {
     parent::setUp('droptickets');
+    // The page token belongs to one test's login; never carry it over.
+    $this->documentsToken = '';
     $this->adminUser = $this->backdropCreateUser(array(
       'access droptickets',
       'administer droptickets',
