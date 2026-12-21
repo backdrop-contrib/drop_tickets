@@ -3924,6 +3924,24 @@ function droptickets_type_badge($type, $label) {
 }
 
 /**
+ * Returns a flag icon to put before a milestone's ID in lists and cards.
+ *
+ * @param object $ticket
+ *   The ticket.
+ *
+ * @return string
+ *   HTML, or an empty string for other ticket types.
+ */
+function droptickets_milestone_marker($ticket) {
+  if ($ticket->type !== 'milestone' || !function_exists('icon')) {
+    return '';
+  }
+  return '<span class="droptickets-milestone-marker" title="' . t('Milestone') . '">'
+    . icon('flag-checkered-fill', array('attributes' => array('width' => 16, 'height' => 16)))
+    . '</span> ';
+}
+
+/**
  * Renders a milestone's progress as a small chip: flag icon and "9/12".
  *
  * Used in ticket lists and on kanban cards in place of the subtask count.

@@ -617,6 +617,51 @@
   border-top-color: #5e35b1;
 }
 
+/* Milestones in lists and on the board: indigo row, stripe, bold title */
+.droptickets-milestone-marker {
+  display: inline-block;
+  vertical-align: -3px;
+  color: #5e35b1;
+}
+
+table tr.droptickets-row--milestone > td {
+  background: #ede7f6;
+  border-top: 1px solid #c5b8e8;
+  border-bottom: 1px solid #c5b8e8;
+}
+
+table tr.droptickets-row--milestone > td:first-child {
+  box-shadow: inset 5px 0 0 #5e35b1;
+}
+
+table tr.droptickets-row--milestone .droptickets-col-title > a {
+  font-weight: 700;
+}
+
+.droptickets-kanban-card--milestone {
+  background: #ede7f6;
+  border-top: 3px solid #5e35b1;
+}
+
+/* "Part of ..." line under the title of a child ticket */
+.droptickets-parent-line {
+  margin: -0.4rem 0 0.75rem;
+  font-size: 0.95em;
+}
+
+.droptickets-parent-line svg {
+  vertical-align: -2px;
+}
+
+.droptickets-parent-line--milestone,
+.droptickets-parent-line--milestone svg {
+  color: #5e35b1;
+}
+
+.droptickets-parent-line--milestone a {
+  font-weight: 600;
+}
+
 /* Icon in front of the page title (milestones) */
 .droptickets-title-icon {
   display: inline-block;

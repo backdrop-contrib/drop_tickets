@@ -1001,7 +1001,7 @@ function droptickets_list_page() {
 
     $row_data = array(
       array('data' => $flag_cell, 'class' => array('droptickets-col-flag')),
-      array('data' => '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>', 'class' => array('droptickets-col-id')),
+      array('data' => droptickets_milestone_marker($ticket) . '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>', 'class' => array('droptickets-col-id')),
       array('data' => $proj_name, 'class' => array('droptickets-col-project')),
       array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
       array('data' => $priority_dot, 'class' => array('droptickets-col-priority')),
@@ -1029,9 +1029,13 @@ function droptickets_list_page() {
     $row_data[] = array('data' => $comment_cell, 'class' => array('droptickets-col-comments'));
     $row_data[] = array('data' => l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/edit', $ticket_link_options));
 
+    $row_classes = array($priority_class);
+    if ($ticket->type === 'milestone') {
+      $row_classes[] = 'droptickets-row--milestone';
+    }
     $rows[] = array(
       'data'  => $row_data,
-      'class' => array($priority_class),
+      'class' => $row_classes,
     );
   }
 
@@ -1528,7 +1532,7 @@ function droptickets_kanban_page() {
             . '</div>';
         }
 
-        $board .= '<div class="droptickets-kanban-card ' . $priority_class . '" draggable="true" data-tid="' . (int) $ticket->tid . '">';
+        $board .= '<div class="droptickets-kanban-card ' . $priority_class . ($ticket->type === 'milestone' ? ' droptickets-kanban-card--milestone' : '') . '" draggable="true" data-tid="' . (int) $ticket->tid . '">';
         $age_badge_html = '';
         $days_active = droptickets_ticket_active_days($ticket);
         if ($days_active !== NULL) {
@@ -1539,7 +1543,7 @@ function droptickets_kanban_page() {
             . ' ' . (int) $days_active . 'd'
             . '</span>';
         }
-        $board .= '<div class="droptickets-kanban-card-id"><span class="droptickets-ticket-id">' . check_plain($label) . '</span>' . $flag_html . $age_badge_html . _droptickets_overdue_flag($ticket) . '</div>';
+        $board .= '<div class="droptickets-kanban-card-id">' . droptickets_milestone_marker($ticket) . '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>' . $flag_html . $age_badge_html . _droptickets_overdue_flag($ticket) . '</div>';
         if ($kanban_modals) {
           $board .= '<div class="droptickets-kanban-card-title"><a href="' . url('drop/tickets/' . $ticket->tid) . '" class="droptickets-modal-open" data-tid="' . (int) $ticket->tid . '">' . check_plain($ticket->title) . '</a></div>';
         }
@@ -3106,6 +3110,19 @@ function droptickets_ticket_view(DropTicket $ticket) {
         . '<a href="' . $exit_url . '" class="droptickets-project-mode-exit">' . t('Exit') . '</a>'
         . '</div>',
       '#weight' => -10,
+    );
+  }
+
+  // A line under the title that says what this ticket belongs to. A milestone
+  // parent gets the flag and the indigo look; any other parent the bend arrow.
+  if ($parent_item) {
+    $parent_is_milestone = ($parent->type === 'milestone');
+    $output['parent_line'] = array(
+      '#markup' => '<p class="droptickets-parent-line' . ($parent_is_milestone ? ' droptickets-parent-line--milestone' : '') . '">'
+        . icon($parent_is_milestone ? 'flag-checkered-fill' : 'arrow-bend-up-left', array('attributes' => array('width' => 14, 'height' => 14)))
+        . ' ' . t('Part of') . ' ' . $parent_item
+        . '</p>',
+      '#weight' => -5,
     );
   }
 
