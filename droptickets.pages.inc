@@ -1956,7 +1956,7 @@ function droptickets_inline_update_documents(DropTicket $ticket) {
       // A bare address (docs.google.com/...) gets https://.
       $url = 'https://' . $url;
     }
-    if ($url === '' || strlen($url) > LINK_URL_MAX_LENGTH || !preg_match('#^https?://#i', $url) || link_validate_url($url) !== LINK_EXTERNAL) {
+    if ($url === '' || !preg_match('#^https?://#i', $url) || !droptickets_valid_document_url($url)) {
       print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Enter a web address that starts with http:// or https://.')));
       exit();
     }

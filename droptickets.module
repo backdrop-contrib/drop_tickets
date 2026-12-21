@@ -4604,6 +4604,87 @@ function droptickets_rich_comments_enabled() {
 }
 
 /**
+ * Tells whether a person's input is a web address that Documents can link to.
+ *
+ * Only http and https addresses count; a bare address (docs.google.com/...)
+ * is read as https. Core's Link module is tried first. Core wrongly refuses
+ * addresses whose domain has a one-letter part (x.com, t.co), because its
+ * pattern wants at least two characters in every part, so those get a second,
+ * stricter look at the host name instead.
+ *
+ * @param string $url
+ *   The address as typed.
+ *
+ * @return bool
+ *   TRUE if the address can be saved as a document link.
+ */
+function droptickets_valid_document_url($url) {
+  $url = trim($url);
+  if ($url === '' || strlen($url) > LINK_URL_MAX_LENGTH) {
+    return FALSE;
+  }
+  if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $url)) {
+    if (!preg_match('#^https?://#i', $url)) {
+      return FALSE;
+    }
+  }
+  else {
+    $url = 'https://' . $url;
+  }
+  if (link_validate_url($url) === LINK_EXTERNAL) {
+    return TRUE;
+  }
+
+  // The second look: a real host name, and nothing in the address that
+  // doesn't belong in one.
+  if (preg_match('/[\s<>"\x00-\x1f\x7f]/', $url)) {
+    return FALSE;
+  }
+  $parts = parse_url($url);
+  if (empty($parts['host'])) {
+    return FALSE;
+  }
+  return (bool) preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i', $parts['host']);
+}
+
+/**
+ * Implements hook_field_widget_form_alter().
+ *
+ * The Documents field checks its web addresses with
+ * droptickets_valid_document_url() instead of core's Link check, which
+ * refuses one-letter domains such as x.com.
+ */
+function droptickets_field_widget_form_alter(&$element, &$form_state, $context) {
+  if (empty($context['field']['field_name']) || $context['field']['field_name'] !== 'field_drop_documents') {
+    return;
+  }
+  if (!isset($element['#link_field_options'])) {
+    return;
+  }
+  $element['#link_field_options']['validate_url'] = FALSE;
+  // Setting #element_validate replaces the element type's own list, so start
+  // from it to keep core's checks for titles and attributes.
+  if (!isset($element['#element_validate'])) {
+    $info = element_info('link_field');
+    $element['#element_validate'] = isset($info['#element_validate']) ? $info['#element_validate'] : array();
+  }
+  $element['#element_validate'][] = '_droptickets_document_url_validate';
+}
+
+/**
+ * Element validate callback: the address in a Documents link must be a web page.
+ */
+function _droptickets_document_url_validate(&$element, &$form_state, $complete_form) {
+  $url = isset($element['#value']['url']) ? trim($element['#value']['url']) : '';
+  if ($url !== '' && !droptickets_valid_document_url($url)) {
+    form_error($element['url'], t('The value %value provided for %field is not a valid web address. Use an address that starts with http:// or https://.', array(
+      '%value' => $url,
+      '%field' => $element['#title'],
+    )));
+  }
+}
+
+/**
  * Implements hook_field_formatter_info().
  *
  * "Document links" shows Link fields as a short list: an icon for the kind of

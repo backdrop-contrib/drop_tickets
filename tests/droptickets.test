@@ -3489,6 +3489,43 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
 
 
   /**
+   * Addresses on one-letter domains (x.com, t.co) are accepted. Core's Link
+   * check refuses them (issue 5 on the Lab repo).
+   */
+  public function testOneLetterDomainAddresses() {
+    foreach (array('https://x.com/user/status/1/video/1', 'https://t.co/abc', 'http://www.x.com/a?b=1#c', 'x.com/a') as $good) {
+      $this->assertTrue(droptickets_valid_document_url($good), format_string('"@url" is accepted.', array('@url' => $good)));
+    }
+    foreach (array('javascript:alert(1)', 'https://javascript:alert(1)', 'ftp://x.com/a', 'mailto:a@x.com', 'https://x/a', 'https://x.c/a', 'https://-x.com/a', 'https://x.com/a b', 'https://x.com/<a>', 'node/5', '') as $bad) {
+      $this->assertFalse(droptickets_valid_document_url($bad), format_string('"@url" is refused.', array('@url' => $bad)));
+    }
+
+    // On the ticket form.
+    $this->backdropLogin($this->adminUser);
+    $edit = array(
+      'title'       => 'Ticket with an x.com link',
+      'type'        => 'task',
+      'body[value]' => 'Body.',
+      'pid'         => '',
+      'field_drop_documents[und][0][url]'   => 'https://x.com/nickshirleyy/status/2134082046305923135/video/1',
+      'field_drop_documents[und][0][title]' => 'A post',
+    );
+    $this->backdropPost('drop/tickets/add', $edit, t('Add ticket'));
+    $this->assertNoText('is not a valid', 'The form accepts an x.com address.');
+    $tid = db_query('SELECT tid FROM {drop_ticket} WHERE title = :t', array(':t' => 'Ticket with an x.com link'))->fetchField();
+    $this->assertTrue($tid, 'The ticket with an x.com link was saved.');
+    $this->backdropGet('drop/tickets/' . $tid);
+    $this->assertRaw('href="https://x.com/nickshirleyy/status/2134082046305923135/video/1"', 'The x.com link shows on the ticket page.');
+
+    // On the ticket page's Add document box.
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $resp = $this->documentsPost($ticket, array('op' => 'add', 'url' => 'https://t.co/abc'));
+    $this->assertTrue(!empty($resp['ok']), 'The Add document box accepts a t.co address.');
+    $this->assertEqual($this->storedDocumentUrls($ticket), array('https://t.co/abc'), 'The t.co link is stored.');
+  }
+
+  /**
    * Helper: raw POST to the documents endpoint, returns the decoded JSON.
    */
   protected function documentsPost(DropTicket $ticket, array $post, $token = NULL) {
