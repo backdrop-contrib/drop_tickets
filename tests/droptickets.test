@@ -4111,3 +4111,44 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $this->assertEqual(droptickets_email_mode($this->member->uid), 'digest', 'The choice is saved.');
   }
 }
+
+/**
+ * Tests that a project's default "All active" list includes discussions
+ * that aren't concluded (Lab issue 6).
+ */
+class DropTicketsProjectActiveListTest extends DropTicketsTestBase {
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+      'administer projects',
+    ));
+  }
+
+  /**
+   * Open and active discussions show up beside open work; finished ones don't.
+   */
+  public function testAllActiveIncludesOpenDiscussions() {
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Open work item', 'status' => 'open'));
+    $this->createTestTicket($project, array('title' => 'Closed work item', 'status' => 'closed'));
+    $this->createTestTicket($project, array('title' => 'Fresh discussion', 'type' => 'discussion', 'status' => 'disc_open'));
+    $this->createTestTicket($project, array('title' => 'Ongoing discussion', 'type' => 'discussion', 'status' => 'disc_active'));
+    $this->createTestTicket($project, array('title' => 'Concluded discussion', 'type' => 'discussion', 'status' => 'disc_concluded'));
+
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/projects/' . $project->pid);
+    $this->assertText('Open work item', 'All active shows open work.');
+    $this->assertText('Fresh discussion', 'All active shows a new discussion.');
+    $this->assertText('Ongoing discussion', 'All active shows an active discussion.');
+    $this->assertNoText('Closed work item', 'All active leaves out closed work.');
+    $this->assertNoText('Concluded discussion', 'All active leaves out a concluded discussion.');
+
+    $this->backdropGet('drop/projects/' . $project->pid, array('query' => array('status' => 'all_tickets')));
+    $this->assertText('Closed work item', 'All tickets still shows everything.');
+    $this->assertText('Concluded discussion', 'All tickets shows the concluded discussion.');
+  }
+
+}

@@ -153,3 +153,9 @@ name = DropTickets Email Notifications
 description = Notifications are emailed when the site setting is on: every notification, a daily digest or none, never read ones or reactions.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsProjectActiveListTest]
+name = DropTickets project All active list
+description = The project page's default list includes discussions that are not concluded.
+group = DropTickets
+file = droptickets.test

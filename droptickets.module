@@ -3988,6 +3988,19 @@ function droptickets_discussion_status_options() {
 }
 
 /**
+ * Returns the status keys of discussions that are still going.
+ *
+ * Discussion tickets have their own statuses, which are never in
+ * droptickets_active_statuses(). Everything except Concluded counts as
+ * active, so an "All active" list can show new discussions too.
+ *
+ * @return string[]
+ */
+function droptickets_active_discussion_statuses() {
+  return array_values(array_diff(array_keys(droptickets_discussion_status_options()), array('disc_concluded')));
+}
+
+/**
  * Returns all status options across all ticket types (regular + discussion).
  *
  * Use this when resolving a status key to a human-readable label, where the
