@@ -1548,7 +1548,7 @@ function droptickets_kanban_page() {
         }
         $board .= $parent_html;
         $board .= '<div class="droptickets-kanban-card-meta">';
-        $board .= '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>';
+        $board .= droptickets_type_badge($ticket->type, $type_label);
         if ($ticket->type === 'milestone') {
           $board .= droptickets_milestone_chip(isset($kanban_milestone_progress[$ticket->tid]) ? $kanban_milestone_progress[$ticket->tid] : NULL);
         }
@@ -2418,7 +2418,14 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $project = $loaded ? reset($loaded) : NULL;
   $label   = droptickets_ticket_label($ticket, $project);
 
-  backdrop_set_title($label . ': ' . check_plain($ticket->title), PASS_THROUGH);
+  $title_icon = '';
+  if ($ticket->type === 'milestone' && function_exists('icon')) {
+    $title_icon = '<span class="droptickets-title-icon droptickets-title-icon--milestone" title="' . t('Milestone') . '">'
+      . icon('flag-checkered-fill', array('attributes' => array('width' => 32, 'height' => 32)))
+      . '</span> ';
+    $title_icon = '<span class="droptickets-title-eyebrow">' . t('Milestone') . '</span>' . $title_icon;
+  }
+  backdrop_set_title($title_icon . $label . ': ' . check_plain($ticket->title), PASS_THROUGH);
 
   backdrop_set_breadcrumb(array(
     l(t('Home'), '<front>'),
@@ -2612,7 +2619,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
     t('Project')                                   => $proj_name,
     t('Status')                                    => $status_field,
     ($is_discussion ? t('Facilitator') : t('Assignee')) => _droptickets_assignee_field($ticket),
-    t('Type')                                      => '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>',
+    t('Type')                                      => droptickets_type_badge($ticket->type, $type_label),
     ($is_discussion ? t('Decision by') : t('Due')) => $due,
     t('Priority')                                  => _droptickets_priority_field($ticket),
   );
@@ -3105,7 +3112,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   $output['layout'] = array(
     '#markup' => '<div class="droptickets-view-layout">' . $main . $sidebar . '</div>',
     '#weight' => 0,
-    '#prefix' => '<div class="droptickets-view-page">',
+    '#prefix' => '<div class="droptickets-view-page droptickets-view-page--' . check_plain($ticket->type) . '">',
     '#suffix' => '</div>',
   );
 
@@ -3902,7 +3909,7 @@ function droptickets_flagged_page() {
         array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
         array('data' => $priority_dot, 'class' => array('droptickets-col-priority')),
         array('data' => $flags_cell, 'class' => array('droptickets-col-flag')),
-        array('data' => '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>'),
+        array('data' => droptickets_type_badge($ticket->type, $type_label)),
         array('data' => droptickets_status_cell_markup($ticket, $status_label)),
         array('data' => $board_cell, 'class' => array('droptickets-col-boards')),
         array('data' => $assignee),
@@ -4204,7 +4211,7 @@ function droptickets_stale_report_page() {
         array('data' => '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>'),
         array('data' => $proj_name),
         array('data' => $title_cell_html, 'class' => array('droptickets-col-title')),
-        array('data' => '<span class="droptickets-type droptickets-type--' . check_plain($ticket->type) . '">' . check_plain($type_label) . '</span>'),
+        array('data' => droptickets_type_badge($ticket->type, $type_label)),
         array('data' => droptickets_status_cell_markup($ticket, $status_label)),
         array('data' => $assignee),
         array('data' => $days_label),

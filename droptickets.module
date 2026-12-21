@@ -3904,6 +3904,26 @@ function droptickets_today_start() {
 }
 
 /**
+ * Renders a ticket type badge; milestones get a flag icon.
+ *
+ * @param string $type
+ *   Ticket type machine name.
+ * @param string $label
+ *   Human-readable type label.
+ *
+ * @return string
+ *   HTML.
+ */
+function droptickets_type_badge($type, $label) {
+  $icon = '';
+  if ($type === 'milestone' && function_exists('icon')) {
+    $icon = icon('flag-checkered', array('attributes' => array('width' => 12, 'height' => 12))) . ' ';
+  }
+  return '<span class="droptickets-type droptickets-type--' . check_plain($type) . '">'
+    . $icon . check_plain($label) . '</span>';
+}
+
+/**
  * Renders a milestone's progress as a small chip: flag icon and "9/12".
  *
  * Used in ticket lists and on kanban cards in place of the subtask count.
