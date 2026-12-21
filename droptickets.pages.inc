@@ -2987,7 +2987,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $date    = format_date($item['created'], 'custom', 'M j, Y g:i A');
 
     if ($item['type'] === 'event') {
-      $event_type = isset($item['data']->event_type) ? $item['data']->event_type : NULL;
+      $event_type = isset($item['data']->event_type) ? $item['data']->event_type : '';
       if (isset($divider_labels[$event_type])) {
         $main .= '<div class="droptickets-event droptickets-event--divider droptickets-event--' . $event_type . '">';
         $main .= '<div class="droptickets-event-rule"><strong>' . $divider_labels[$event_type] . '</strong></div>';
