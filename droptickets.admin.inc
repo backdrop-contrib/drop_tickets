@@ -1382,6 +1382,12 @@ function droptickets_settings_form($form, &$form_state) {
     ),
     '#default_value' => $config->get('notification_lifetime'),
   );
+  $form['notifications']['email_notifications'] = array(
+    '#type'          => 'checkbox',
+    '#title'         => t('Email notifications'),
+    '#description'   => t('Also email people their notifications: tickets assigned to them, @mentions, and activity on tickets they watch. Each person chooses every notification, a daily digest or none on their account page. Needs working site email. Reactions stay in the bell only.'),
+    '#default_value' => (int) $config->get('email_notifications'),
+  );
   $form['notifications']['slack_webhook_url'] = array(
     '#type'          => 'textfield',
     '#title'         => t('Slack webhook URL'),

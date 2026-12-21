@@ -147,3 +147,9 @@ name = DropTickets Meeting agenda
 description = Tickets tagged Meeting are grouped by project and can be filtered to one project.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsEmailTest]
+name = DropTickets Email Notifications
+description = Notifications are emailed when the site setting is on: every notification, a daily digest or none, never read ones or reactions.
+group = DropTickets
+file = droptickets.test

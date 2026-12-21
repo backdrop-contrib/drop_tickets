@@ -3910,3 +3910,165 @@ class DropTicketsMeetingAgendaTest extends DropTicketsTestBase {
 
 }
 
+
+/**
+ * Email for ticket notifications (droptickets.email.inc).
+ */
+class DropTicketsEmailTest extends DropTicketsTestBase {
+
+  /** @var object A colleague who gets notifications. */
+  protected $member;
+
+  /** @var object The person whose actions cause them. */
+  protected $actor;
+
+  /** @var DropProject */
+  protected $project;
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    module_load_include('inc', 'droptickets', 'droptickets.email');
+    $this->member = $this->backdropCreateUser(array('access droptickets'));
+    $this->actor = $this->backdropCreateUser(array('access droptickets'));
+    $this->project = $this->createTestProject('Website');
+  }
+
+  /**
+   * Makes a notification for the member and ends the "request".
+   */
+  protected function notify($ticket, $type, $tcid = NULL) {
+    droptickets_notify_create($this->member->uid, $ticket->tid, $tcid, $type, $this->actor->uid);
+    droptickets_email_send_pending();
+  }
+
+  /**
+   * Returns the mails sent to the member so far.
+   */
+  protected function memberMails() {
+    return $this->backdropGetMails(array('to' => $this->member->mail));
+  }
+
+  /**
+   * Email is off on a new site: notifications stay in the bell.
+   */
+  public function testOffByDefault() {
+    $this->assertIdentical(config_get('droptickets.settings', 'email_notifications'), FALSE, 'Email notifications are off after install.');
+    $ticket = $this->createTestTicket($this->project, array('title' => 'Quiet ticket'));
+    $this->notify($ticket, 'assigned');
+    $this->assertEqual(count($this->memberMails()), 0, 'No email while the site setting is off.');
+  }
+
+  /**
+   * Every-notification mode: one email per notification, never twice.
+   */
+  public function testEachNotificationIsEmailed() {
+    config_set('droptickets.settings', 'email_notifications', TRUE);
+    $ticket = $this->createTestTicket($this->project, array('title' => 'Broken form'));
+    $comment = $this->createTestComment($ticket, $this->actor->uid, 'The form on the contact page fails.');
+    $this->notify($ticket, 'commented', $comment->tcid);
+
+    $mails = $this->memberMails();
+    $this->assertEqual(count($mails), 1, 'One email for one notification.');
+    $mail = reset($mails);
+    $this->assertTrue(strpos($mail['subject'], 'Broken form') !== FALSE, 'The subject has the ticket title.');
+    $this->assertTrue(strpos($mail['body'], 'added a comment') !== FALSE, 'The body says what happened.');
+    $this->assertTrue(strpos($mail['body'], 'The form on the contact page fails.') !== FALSE, 'The body quotes the comment.');
+    $this->assertTrue(strpos($mail['body'], url('drop/tickets/' . $ticket->tid, array('absolute' => TRUE))) !== FALSE, 'The body links to the ticket.');
+    $this->assertTrue(strpos($mail['body'], url('user/' . $this->member->uid . '/edit', array('absolute' => TRUE))) !== FALSE, 'The body links to the account page to change emails.');
+
+    // Cron doesn't send it again.
+    droptickets_email_cron();
+    $this->assertEqual(count($this->memberMails()), 1, 'Cron does not email it again.');
+  }
+
+  /**
+   * Read notifications, reactions and people who chose "off" get no email.
+   */
+  public function testWhatIsNotEmailed() {
+    config_set('droptickets.settings', 'email_notifications', TRUE);
+    $ticket = $this->createTestTicket($this->project);
+
+    // Read before the email went out.
+    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'assigned', $this->actor->uid);
+    db_update('drop_notification')->fields(array('is_read' => 1))->condition('uid', $this->member->uid)->execute();
+    droptickets_email_send_pending();
+    $this->assertEqual(count($this->memberMails()), 0, 'A notification read in the bell is not emailed.');
+
+    $other = $this->createTestTicket($this->project, array('title' => 'Other'));
+    $this->notify($other, 'reacted');
+    $this->assertEqual(count($this->memberMails()), 0, 'Reactions are not emailed.');
+
+    droptickets_email_set_mode($this->member->uid, DROPTICKETS_EMAIL_OFF);
+    $third = $this->createTestTicket($this->project, array('title' => 'Third'));
+    $this->notify($third, 'mentioned');
+    $this->assertEqual(count($this->memberMails()), 0, 'People who chose "no email" get none.');
+  }
+
+  /**
+   * Digest mode: nothing at once, one email a day from cron.
+   */
+  public function testDailyDigest() {
+    config_set('droptickets.settings', 'email_notifications', TRUE);
+    droptickets_email_set_mode($this->member->uid, DROPTICKETS_EMAIL_DIGEST);
+    $first = $this->createTestTicket($this->project, array('title' => 'First ticket'));
+    $second = $this->createTestTicket($this->project, array('title' => 'Second ticket'));
+    $this->notify($first, 'assigned');
+    $this->notify($second, 'mentioned');
+    $this->assertEqual(count($this->memberMails()), 0, 'Digest people get nothing at once.');
+
+    droptickets_email_cron();
+    $mails = $this->memberMails();
+    $this->assertEqual(count($mails), 1, 'Cron sends one digest.');
+    $mail = reset($mails);
+    $this->assertTrue(strpos($mail['subject'], '2 ticket notifications') !== FALSE, 'The digest subject counts the notifications.');
+    $this->assertTrue(strpos($mail['body'], 'First ticket') !== FALSE && strpos($mail['body'], 'Second ticket') !== FALSE, 'The digest lists both tickets.');
+
+    // A new notification the same day waits for tomorrow.
+    $third = $this->createTestTicket($this->project, array('title' => 'Third ticket'));
+    $this->notify($third, 'assigned');
+    droptickets_email_cron();
+    $this->assertEqual(count($this->memberMails()), 1, 'No second digest on the same day.');
+  }
+
+  /**
+   * Cron sends every-notification emails that didn't go out at once.
+   */
+  public function testCronSendsLeftovers() {
+    config_set('droptickets.settings', 'email_notifications', TRUE);
+    $ticket = $this->createTestTicket($this->project, array('title' => 'Left over'));
+    // As if the email failed ten minutes ago.
+    db_insert('drop_notification')->fields(array(
+      'uid' => $this->member->uid,
+      'tid' => $ticket->tid,
+      'actor_uid' => $this->actor->uid,
+      'type' => 'assigned',
+      'is_read' => 0,
+      'created' => REQUEST_TIME - 600,
+      'emailed' => 0,
+    ))->execute();
+    droptickets_email_cron();
+    $this->assertEqual(count($this->memberMails()), 1, 'Cron emails a notification that was missed.');
+  }
+
+  /**
+   * The setting and the account choice in the UI.
+   */
+  public function testSettingAndAccountForm() {
+    $this->backdropLogin($this->member);
+    $this->backdropGet('user/' . $this->member->uid . '/edit');
+    $this->assertNoText(t('Email me about ticket notifications'), 'No email choice while the site setting is off.');
+
+    $admin = $this->backdropCreateUser(array('administer droptickets', 'access droptickets'));
+    $this->backdropLogin($admin);
+    $this->backdropPost('drop/tickets/settings', array('email_notifications' => TRUE), t('Save configuration'));
+    $this->assertTrue(config_get('droptickets.settings', 'email_notifications'), 'The settings form turns email on.');
+
+    $this->backdropLogin($this->member);
+    $this->backdropGet('user/' . $this->member->uid . '/edit');
+    $this->assertText(t('Email me about ticket notifications'), 'The account page offers the email choice.');
+    $this->assertFieldChecked('edit-droptickets-email-mode-each', 'Every notification is the default.');
+    $this->backdropPost(NULL, array('droptickets_email_mode' => 'digest'), t('Save'));
+    backdrop_static_reset('droptickets_email_mode');
+    $this->assertEqual(droptickets_email_mode($this->member->uid), 'digest', 'The choice is saved.');
+  }
+}

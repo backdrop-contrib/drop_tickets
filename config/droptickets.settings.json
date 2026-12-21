@@ -1,6 +1,7 @@
 {
   "_config_name": "droptickets.settings",
   "notification_lifetime": 90,
+  "email_notifications": false,
   "stale_days": 20,
   "jira_base_url": "",
   "import_enabled": false,

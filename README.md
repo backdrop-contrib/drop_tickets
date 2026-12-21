@@ -40,6 +40,7 @@ kanban board, watcher notifications, and Slack integration.
 - **Bell icon** with unread count badge
 - **Notification page** listing tickets with unread activity
 - **Auto-purge** via cron with configurable lifetime
+- **Email** (off by default; Drop Tickets settings, Notifications) — notifications are also emailed: assignments, @mentions and activity on watched tickets. Each person chooses on their account page: every notification (the default), one digest a day, or none. Notifications already read in the bell and reactions are not emailed. Every-notification emails go out at the end of the request (after the page is sent); cron sends leftovers and the daily digests, so the site needs cron running at least daily. Code: `droptickets.email.inc`.
 
 ### Slack integration
 

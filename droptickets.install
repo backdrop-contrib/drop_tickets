@@ -299,6 +299,7 @@ function droptickets_schema() {
       'created' => array(
         'type' => 'int', 'not null' => TRUE, 'default' => 0,
       ),
+      'emailed' => _droptickets_notification_emailed_field(),
     ),
     'primary key' => array('nid'),
     'indexes' => array(
@@ -306,6 +307,8 @@ function droptickets_schema() {
       'tid'      => array('tid'),
     ),
   );
+
+  $schema['drop_ticket_email_pref'] = _droptickets_email_pref_schema();
 
   $schema['drop_ticket_import'] = array(
     'description' => 'Tracks batches of tickets imported from external sources (e.g. CSV import).',
@@ -2169,4 +2172,61 @@ function droptickets_update_1047() {
     module_enable(array('link'));
   }
   _droptickets_ensure_documents_field();
+}
+
+/**
+ * Adds email notifications: per-person email choice and an "emailed" mark.
+ *
+ * The site setting starts off; existing sites keep their notifications in the
+ * bell until a Site Architect turns email on in the Drop Tickets settings.
+ */
+function droptickets_update_1048() {
+  if (!db_field_exists('drop_notification', 'emailed')) {
+    db_add_field('drop_notification', 'emailed', _droptickets_notification_emailed_field());
+  }
+  if (!db_table_exists('drop_ticket_email_pref')) {
+    db_create_table('drop_ticket_email_pref', _droptickets_email_pref_schema());
+  }
+  $config = config('droptickets.settings');
+  if ($config->get('email_notifications') === NULL) {
+    $config->set('email_notifications', FALSE);
+    $config->save();
+  }
+}
+
+/**
+ * Schema for drop_notification.emailed (hook_schema() and update 1048).
+ */
+function _droptickets_notification_emailed_field() {
+  return array(
+    'type' => 'int',
+    'not null' => TRUE,
+    'default' => 0,
+    'description' => 'When the notification was emailed (Unix time), or 0.',
+  );
+}
+
+/**
+ * Schema for drop_ticket_email_pref (hook_schema() and update 1048).
+ */
+function _droptickets_email_pref_schema() {
+  return array(
+    'description' => 'How each person wants ticket notifications emailed.',
+    'fields' => array(
+      'uid' => array(
+        'type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0,
+        'description' => 'Account ID.',
+      ),
+      'mode' => array(
+        'type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => 'each',
+        'description' => 'each, digest or off.',
+      ),
+      'digest_sent' => array(
+        'type' => 'int', 'not null' => TRUE, 'default' => 0,
+        'description' => 'When the last digest was sent (Unix time), or 0.',
+      ),
+    ),
+    'primary key' => array('uid'),
+    'indexes' => array('mode' => array('mode')),
+  );
 }

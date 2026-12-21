@@ -1447,6 +1447,67 @@ function droptickets_assignee_label($ticket, $accounts = array()) {
 }
 
 // ---------------------------------------------------------------------------
+// Email notifications (droptickets.email.inc)
+// ---------------------------------------------------------------------------
+
+/**
+ * Implements hook_mail().
+ */
+function droptickets_mail($key, &$message, $params) {
+  module_load_include('inc', 'droptickets', 'droptickets.email');
+  droptickets_email_build($key, $message, $params);
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for user_profile_form.
+ *
+ * Lets each person choose how ticket notifications are emailed to them, when
+ * the site has email notifications on.
+ */
+function droptickets_form_user_profile_form_alter(&$form, &$form_state) {
+  module_load_include('inc', 'droptickets', 'droptickets.email');
+  $account = $form['#user'];
+  if (!droptickets_email_enabled() || empty($account->uid) || !user_access('access droptickets', $account)) {
+    return;
+  }
+  $form['droptickets_email'] = array(
+    '#type' => 'fieldset',
+    '#title' => t('Ticket emails'),
+    '#collapsible' => TRUE,
+    '#collapsed' => TRUE,
+    '#group' => 'additional_settings',
+    '#weight' => 8,
+  );
+  $form['droptickets_email']['droptickets_email_mode'] = array(
+    '#type' => 'radios',
+    '#title' => t('Email me about ticket notifications'),
+    '#options' => droptickets_email_mode_options(),
+    '#default_value' => droptickets_email_mode($account->uid),
+    '#description' => t('For tickets you are assigned to, mentioned in or watching. Notifications you have already seen in the bell are not emailed.'),
+  );
+  $form['#submit'][] = 'droptickets_user_profile_form_email_submit';
+}
+
+/**
+ * Submit handler: saves the person's ticket email choice.
+ */
+function droptickets_user_profile_form_email_submit($form, &$form_state) {
+  if (isset($form_state['values']['droptickets_email_mode'])) {
+    module_load_include('inc', 'droptickets', 'droptickets.email');
+    droptickets_email_set_mode($form['#user']->uid, $form_state['values']['droptickets_email_mode']);
+  }
+}
+
+/**
+ * Implements hook_user_delete().
+ */
+function droptickets_user_delete($account) {
+  db_delete('drop_ticket_email_pref')
+    ->condition('uid', $account->uid)
+    ->execute();
+}
+
+// ---------------------------------------------------------------------------
 // Cron
 // ---------------------------------------------------------------------------
 
@@ -1456,6 +1517,10 @@ function droptickets_assignee_label($ticket, $accounts = array()) {
  * Purges old notifications based on the configured lifetime.
  */
 function droptickets_cron() {
+  // Email leftover notifications and the daily digests.
+  module_load_include('inc', 'droptickets', 'droptickets.email');
+  droptickets_email_cron();
+
   // Purge old notifications.
   $days = (int) config_get('droptickets.settings', 'notification_lifetime');
   if ($days > 0) {
@@ -1582,7 +1647,7 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
     return 'recent';
   }
 
-  db_insert('drop_notification')
+  $notification_id = db_insert('drop_notification')
     ->fields(array(
       'uid'       => $uid,
       'tid'       => $tid,
@@ -1593,6 +1658,10 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
       'created'   => REQUEST_TIME,
     ))
     ->execute();
+
+  // Email it too, when the site and the person want that.
+  module_load_include('inc', 'droptickets', 'droptickets.email');
+  droptickets_email_notification_created($notification_id, $uid, $type);
   return 'created';
 }
 
