@@ -1,5 +1,5 @@
 name = DropTickets
-description = Lightweight ticket tracking for small teams.
+description = Lightweight ticket tracking for small organisations.
 package = Drop Suite Lab
 version = 1.x-1.0.0
 backdrop = 1.x

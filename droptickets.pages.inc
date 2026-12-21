@@ -292,7 +292,7 @@ function _droptickets_assignee_field(DropTicket $ticket) {
     . ' data-token="' . backdrop_get_token('droptickets_inline_assignee') . '"'
     . ' data-current="' . check_plain($current_val) . '">';
   $select .= '<option value=""' . ($current_val === '' ? ' selected' : '') . '>— ' . t('Unassigned') . ' —</option>';
-  $select .= '<option value="team"' . ($current_val === 'team' ? ' selected' : '') . '>' . t('The Team') . '</option>';
+  $select .= '<option value="team"' . ($current_val === 'team' ? ' selected' : '') . '>' . t('Anyone') . '</option>';
   $select .= '<option value="on_hold"' . ($current_val === 'on_hold' ? ' selected' : '') . '>' . t('On Hold') . '</option>';
   foreach ($team as $uid => $name) {
     $select .= '<option value="' . (int) $uid . '"' . ($current_val === (string) $uid ? ' selected' : '') . '>' . check_plain($name) . '</option>';
@@ -1012,7 +1012,7 @@ function droptickets_list_page() {
     $comment_cell = _droptickets_comment_cell_markup($ticket->tid, $comment_info);
 
     // A person's name filters the list to their tickets ("me" for your own,
-    // so the My tickets tab lights up). The Team and On Hold stay plain.
+    // so the My tickets tab lights up). Anyone and On Hold stay plain.
     $ticket_mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
     if ($ticket_mode === 'user' && !empty($ticket->assignee_uid) && (int) $ticket->assignee_uid !== $assignee_filter) {
       $name_q = $current_query;
@@ -1082,7 +1082,7 @@ function droptickets_member_page($account) {
 
   $output['actions'] = array(
     '#markup' => '<p>'
-      . l(t('← Back to team'), 'drop/team')
+      . l(t('← Back to the Directory'), 'drop/directory')
       . ' &nbsp; '
       . l(t('View Kanban'), 'drop/tickets/kanban', array('query' => array('assignee' => $account->uid)))
       . ' &nbsp; '
@@ -1504,7 +1504,7 @@ function droptickets_kanban_page() {
           $assignee_name = check_plain($accounts[$ticket->assignee_uid]->name);
         }
         elseif ($ticket->assignee_mode === 'team') {
-          $assignee_name = t('Team');
+          $assignee_name = t('Anyone');
         }
         elseif ($ticket->assignee_mode === 'on_hold') {
           $assignee_name = t('On Hold');
@@ -2385,7 +2385,7 @@ function droptickets_kanban_quick_add() {
     }
   }
   elseif ($ticket->assignee_mode === 'team') {
-    $assignee_name = t('Team');
+    $assignee_name = t('Anyone');
   }
   elseif ($ticket->assignee_mode === 'on_hold') {
     $assignee_name = t('On Hold');
@@ -2625,7 +2625,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   if (module_exists('dropstrategic') && !empty($ticket->goal_id)) {
     $goal = drop_goal_strategic_load($ticket->goal_id);
     if ($goal) {
-      $type_label_goal = $goal->type === 'team' ? t('Team') : t('Personal');
+      $type_label_goal = $goal->type === 'team' ? t('Organisation') : t('Personal');
       $meta_items[t('Goal')] = l('[' . $type_label_goal . '] ' . $goal->title, 'drop/strategic/' . $goal->gid);
     }
   }
@@ -3930,7 +3930,7 @@ function droptickets_flags_clear_form($form, &$form_state) {
     $form,
     t('Clear all flagged tickets?'),
     'drop/tickets/flagged',
-    t('This will remove all flags. Your team will no longer see any priority tickets until you flag new ones.'),
+    t('This will remove all flags. No one will see any priority tickets until you flag new ones.'),
     t('Clear all flags'),
     t('Cancel')
   );

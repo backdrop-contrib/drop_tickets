@@ -1,7 +1,7 @@
 <?php
 /**
  * @file
- * DropTickets — lightweight ticket tracking for small teams.
+ * DropTickets — lightweight ticket tracking for small organisations.
  */
 
 /**
@@ -202,7 +202,7 @@ function droptickets_permission() {
     ),
     'done droptickets' => array(
       'title'       => t('Mark DropTickets as Done'),
-      'description' => t('Set a ticket status to Done, indicating work is complete. Can be granted to all team members.'),
+      'description' => t('Set a ticket status to Done, indicating work is complete. Can be granted to all colleagues.'),
     ),
     'close droptickets' => array(
       'title'       => t('Close DropTickets'),
@@ -914,7 +914,7 @@ function droptickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
-  // Per-member ticket page (linked from team directory).
+  // Per-person ticket page (linked from the Directory).
   $items['drop/tickets/member/%user'] = array(
     'title'            => 'Member tickets',
     'page callback'    => 'droptickets_member_page',
@@ -1431,7 +1431,7 @@ function _droptickets_chip_text_color($hex) {
 function droptickets_assignee_label($ticket, $accounts = array()) {
   $mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
   if ($mode === 'team') {
-    return '<span class="droptickets-assignee-mode droptickets-assignee-mode--team">' . t('The Team') . '</span>';
+    return '<span class="droptickets-assignee-mode droptickets-assignee-mode--team">' . t('Anyone') . '</span>';
   }
   if ($mode === 'on_hold') {
     return '<span class="droptickets-assignee-mode droptickets-assignee-mode--on-hold">' . t('On Hold') . '</span>';
@@ -2829,7 +2829,7 @@ function droptickets_slack_notify_new_ticket($ticket) {
   // Resolve assignee label.
   $mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
   if ($mode === 'team') {
-    $assignee_name = t('The Team');
+    $assignee_name = t('Anyone');
   }
   elseif ($mode === 'on_hold') {
     $assignee_name = t('On Hold');
@@ -2884,7 +2884,7 @@ function droptickets_slack_notify_assignment($ticket, $original) {
   // Resolve the new assignee label.
   $mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
   if ($mode === 'team') {
-    $assignee_name = t('The Team');
+    $assignee_name = t('Anyone');
   }
   elseif ($mode === 'on_hold') {
     $assignee_name = t('On Hold');

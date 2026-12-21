@@ -87,7 +87,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#format'        => $rich_body ? 'drop_comment_rich' : ($is_edit ? $ticket->body_format : NULL),
     '#rows'          => 10,
     '#weight'        => -19,
-    '#description'   => module_exists('mentions') ? t('Type @username to mention a team member.') : '',
+    '#description'   => module_exists('mentions') ? t('Type @username to mention a colleague.') : '',
     '#after_build'   => array('_droptickets_ticket_body_tag_textarea'),
   );
   if ($rich_body) {
@@ -195,9 +195,9 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
 
   // Owner field hidden from UI — see ticket #436 on simplo.
 
-  // Assignee options: special modes first, then individual team members.
+  // Assignee options: special modes first (Anyone, On Hold), then people.
   $assignee_options = array(
-    'team'    => t('— The Team —'),
+    'team'    => t('— Anyone —'),
     'on_hold' => t('— On Hold —'),
   ) + $team_options;
 
@@ -293,7 +293,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       ->orderBy('g.title')
       ->execute()->fetchAll();
     foreach ($goals as $g) {
-      $type_label = $g->type === 'team' ? t('Team') : t('Personal');
+      $type_label = $g->type === 'team' ? t('Organisation') : t('Personal');
       $goal_options[$g->gid] = '[' . $type_label . '] ' . $g->title;
     }
     $form['layout']['sidebar']['goal_id'] = array(
@@ -341,7 +341,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       '#title'         => t('Silence Slack notification'),
       '#default_value' => (int) $silence_default,
       '#weight'        => 24,
-      '#description'   => t('Uncheck to post to the team Slack channel for this ticket.'),
+      '#description'   => t('Uncheck to post to the shared Slack channel for this ticket.'),
     );
   }
 
@@ -1030,7 +1030,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
       '#format'          => 'drop_comment_rich',
       '#allowed_formats' => array('drop_comment_rich'),
       '#required'        => TRUE,
-      '#description'     => module_exists('mentions') ? t('Type @username to mention a team member.') : '',
+      '#description'     => module_exists('mentions') ? t('Type @username to mention a colleague.') : '',
       '#after_build'     => array('_droptickets_comment_hide_format_options'),
     );
   }
@@ -1044,7 +1044,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
       '#rows'          => 6,
       '#required'      => TRUE,
       '#attributes'    => array('class' => array('droptickets-comment-body')),
-      '#description'   => t('Type @username to mention a team member.'),
+      '#description'   => t('Type @username to mention a colleague.'),
     );
     $form['body_format'] = array('#type' => 'hidden', '#value' => 'drop_comment');
   }
@@ -1326,13 +1326,13 @@ function droptickets_settings_form($form, &$form_state) {
   );
   $assignee_default_options = array(
     ''        => t('— Unassigned —'),
-    'team'    => t('— The Team —'),
+    'team'    => t('— Anyone —'),
     'on_hold' => t('— On Hold —'),
   ) + droptickets_assignee_options();
   $form['defaults']['default_assignee'] = array(
     '#type'          => 'select',
     '#title'         => t('Default assignee'),
-    '#description'   => t('"The Team" routes to anyone with the appropriate permission; "On Hold" parks a ticket until someone picks it up.'),
+    '#description'   => t('"Anyone" leaves the ticket to whoever picks it up (anyone with the right permission); "On Hold" parks a ticket until someone picks it up.'),
     '#options'       => $assignee_default_options,
     '#default_value' => (string) $config->get('default_assignee'),
   );
@@ -1397,7 +1397,7 @@ function droptickets_settings_form($form, &$form_state) {
   $form['notifications']['slack_silence_default_on_create'] = array(
     '#type'          => 'checkbox',
     '#title'         => t('Silence Slack notification by default on new tickets'),
-    '#description'   => t('When checked, the "Silence Slack notification" box on the ticket add form starts pre-checked. Authors can still uncheck it to broadcast a specific ticket. Most teams want this on — the queue is for tracking work, not narrating it.'),
+    '#description'   => t('When checked, the "Silence Slack notification" box on the ticket add form starts pre-checked. Authors can still uncheck it to broadcast a specific ticket. Most sites want this on — the queue is for tracking work, not narrating it.'),
     '#default_value' => (int) $silence_default,
   );
   $form['notifications']['reactions_enabled'] = array(
@@ -1557,7 +1557,7 @@ function droptickets_settings_form($form, &$form_state) {
     $form['import']['jira_base_url'] = array(
       '#type'          => 'textfield',
       '#title'         => t('JIRA base URL'),
-      '#description'   => t('Your team\'s JIRA site — e.g. <code>https://yourteam.atlassian.net</code>. When imported CSV rows include an <em>Issue key</em> column, this URL is prepended to build a link back to the original JIRA issue (stored in the ticket\'s External link field).'),
+      '#description'   => t('Your organisation\'s JIRA site — e.g. <code>https://yourteam.atlassian.net</code>. When imported CSV rows include an <em>Issue key</em> column, this URL is prepended to build a link back to the original JIRA issue (stored in the ticket\'s External link field).'),
       '#default_value' => $config->get('jira_base_url'),
       '#maxlength'     => 255,
     );

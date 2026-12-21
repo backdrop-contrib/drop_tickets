@@ -534,7 +534,7 @@
       function _buildAssigneeSelect(currentVal, className) {
         var html = '<select class="' + className + '">';
         html += '<option value=""' + (currentVal === '' ? ' selected' : '') + '>' + Backdrop.t('— Unassigned —') + '</option>';
-        html += '<option value="team"' + (currentVal === 'team' ? ' selected' : '') + '>' + Backdrop.t('The Team') + '</option>';
+        html += '<option value="team"' + (currentVal === 'team' ? ' selected' : '') + '>' + Backdrop.t('Anyone') + '</option>';
         html += '<option value="on_hold"' + (currentVal === 'on_hold' ? ' selected' : '') + '>' + Backdrop.t('On Hold') + '</option>';
         for (var i = 0; i < assignees.length; i++) {
           var sel = (currentVal === assignees[i].value) ? ' selected' : '';
@@ -569,7 +569,7 @@
       }
 
       function _assigneeLabel(val) {
-        if (val === 'team') return Backdrop.t('The Team');
+        if (val === 'team') return Backdrop.t('Anyone');
         if (val === 'on_hold') return Backdrop.t('On Hold');
         if (val === '' || val === '0') return Backdrop.t('Unassigned');
         for (var i = 0; i < assignees.length; i++) {

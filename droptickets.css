@@ -1336,7 +1336,7 @@ details.droptickets-related[open] > summary::after {
 }
 
 /* ---------------------------------------------------------------------------
-   Assignee mode badges (The Team / On Hold)
+   Assignee mode badges (Anyone / On Hold)
    --------------------------------------------------------------------------- */
 
 .droptickets-assignee-mode {

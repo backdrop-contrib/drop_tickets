@@ -878,7 +878,7 @@ function droptickets_install() {
   if (!$role) {
     $role = new stdClass();
     $role->name   = 'team_member';
-    $role->label  = 'Team Member';
+    $role->label  = 'Colleague';
     $role->weight = 3;
     user_role_save($role);
     $role = user_role_load_by_name('team_member');

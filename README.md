@@ -1,6 +1,6 @@
 # DropTickets
 
-Lightweight ticket tracking for small teams. Per-project ticket numbering,
+Lightweight ticket tracking for small organisations. Per-project ticket numbering,
 kanban board, watcher notifications, and Slack integration.
 
 ## Features
@@ -13,8 +13,8 @@ kanban board, watcher notifications, and Slack integration.
 - **Statuses**: icebox, open, to_do, in_progress, in_review, blocked, done, closed
 - **5-level priority** with colored dot indicators
 - **Owner** (long-term responsibility) + **Assignee** with three modes:
-  - `user` — specific team member
-  - `team` — "The Team" (green badge)
+  - `user` — a specific person
+  - `team` — "Anyone" (green badge; the stored value stays `team`)
   - `on_hold` — "On Hold" (orange badge)
 - **Due dates** with overdue/due-soon highlighting
 - **File attachments** (private files, multi-value, with descriptions)
@@ -31,8 +31,8 @@ kanban board, watcher notifications, and Slack integration.
   project filter
 - **Per-member page** (`drop/tickets/member/{uid}`) — owned and assigned tickets
 - **Stale tickets report** — configurable staleness threshold
-- **Flagged tickets** — PM-set priority flags visible to the whole team
-- **Discussion tickets** — separate tab for team discussions
+- **Flagged tickets** — PM-set priority flags visible to everyone
+- **Discussion tickets** — separate tab for discussions
 
 ### Notifications
 
@@ -69,7 +69,7 @@ Context-preserving navigation — when viewing tickets from a report page,
 
 ## Roles
 
-- `team_member` — basic ticket access; appears in assignee dropdowns
+- `team_member` (labelled Colleague) — basic ticket access; appears in assignee dropdowns
 - `project_manager` — administrative ticket access (flag, close, delete)
 
 ## Configuration

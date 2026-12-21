@@ -27,7 +27,7 @@ function _droptickets_help_items() {
   $items['droptickets.flagged'] = array(
     'type' => 'page',
     'title' => t('Flagged tickets'),
-    'text' => t('Tickets a project manager has flagged as a priority for the whole team. Flags can also mark new tickets that need sorting into a project. Only people allowed to flag tickets can add or clear flags.')
+    'text' => t('Tickets a project manager has flagged as a priority for everyone. Flags can also mark new tickets that need sorting into a project. Only people allowed to flag tickets can add or clear flags.')
     . _droptickets_help_settings_link(t('Automatic flags for new tickets are set under "Defaults for new tickets" in the Drop Tickets settings.')),
     'paths' => array('drop/tickets/flagged'),
     'guide' => 'tickets-reports',
@@ -65,7 +65,7 @@ function _droptickets_help_items() {
   $items['droptickets.settings'] = array(
     'type' => 'page',
     'title' => t('Drop Tickets settings'),
-    'text' => t('Open a section to change it. Features that only some teams need, such as Review mode, Project Mode, emoji reactions and Kanban card pop-ups, can be switched off here to keep the ticket pages simple.'),
+    'text' => t('Open a section to change it. Features that only some sites need, such as Review mode, Project Mode, emoji reactions and Kanban card pop-ups, can be switched off here to keep the ticket pages simple.'),
     'paths' => array('drop/tickets/settings'),
     'permission' => 'administer droptickets',
     'guide' => 'tickets',
@@ -88,7 +88,7 @@ function _droptickets_help_items() {
   );
   $items['droptickets.project_mode'] = array(
     'type' => 'item',
-    'text' => t('Project Mode helps one person work through a filtered list: it remembers the filters and shows a "Back to" link on each ticket. Most teams can leave it off.'),
+    'text' => t('Project Mode helps one person work through a filtered list: it remembers the filters and shows a "Back to" link on each ticket. Most sites can leave it off.'),
     'form' => array(
       'form_id' => 'droptickets_settings_form',
       'element' => 'project_mode_enabled',
