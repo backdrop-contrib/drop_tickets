@@ -3717,6 +3717,25 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
   }
 
   /**
+   * Milestones stand out in the project page ticket list too.
+   *
+   * The project page's list is built by Drop Suite (drop_suite.admin.inc),
+   * not by the ticket list code, so it needs the marker and row class itself.
+   */
+  public function testProjectPageMarksMilestones() {
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Launch day', 'type' => 'milestone'));
+    $this->createTestTicket($project, array('title' => 'Plain task'));
+    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access projects')));
+    $this->backdropGet('drop/projects/' . $project->pid);
+
+    $milestone_rows = $this->xpath('//table[contains(@class, "droptickets-list")]//tr[contains(@class, "droptickets-row--milestone")]');
+    $this->assertEqual(count($milestone_rows), 1, 'One row is marked as a milestone.');
+    $this->assertTrue($milestone_rows && strpos($milestone_rows[0]->asXML(), 'Launch day') !== FALSE, 'It is the milestone.');
+    $this->assertEqual(count($this->xpath('//tr[contains(@class, "droptickets-row--milestone")]//span[contains(@class, "droptickets-milestone-marker")]')), 1, 'The milestone has the flag marker.');
+  }
+
+  /**
    * Done and Closed are finished; open work leaves out Icebox and Done.
    */
   public function testStatusSets() {
