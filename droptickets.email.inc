@@ -193,7 +193,9 @@ function droptickets_email_item($n, $account) {
   $name = $actor ? user_format_name($actor) : t('Someone');
   $messages = array(
     'assigned' => t('!actor assigned this ticket to you', array('!actor' => $name)),
-    'mentioned' => t('!actor mentioned you in a comment', array('!actor' => $name)),
+    'mentioned' => $n->tcid
+      ? t('!actor mentioned you in a comment', array('!actor' => $name))
+      : t('!actor mentioned you in this ticket', array('!actor' => $name)),
     'commented' => t('!actor added a comment', array('!actor' => $name)),
     'updated' => t('!actor updated this ticket', array('!actor' => $name)),
     'created' => t('!actor created this ticket', array('!actor' => $name)),
@@ -217,7 +219,33 @@ function droptickets_email_item($n, $account) {
     'url' => url('drop/tickets/' . $ticket->tid, array('absolute' => TRUE)),
     'message' => isset($messages[$n->type]) ? $messages[$n->type] : $n->type,
     'excerpt' => droptickets_email_excerpt($html),
+    'reason' => droptickets_email_reason($n->type),
   );
+}
+
+/**
+ * Says why a person got a notification, for the email.
+ *
+ * Specific on purpose: it tells people which setting or habit to change, and
+ * makes duplicate or unexpected emails easy to trace.
+ *
+ * @param string $type
+ *   The notification type.
+ *
+ * @return string
+ *   A short sentence fragment such as "you were mentioned".
+ */
+function droptickets_email_reason($type) {
+  switch ($type) {
+    case 'mentioned':
+      return t('you were mentioned');
+
+    case 'assigned':
+      return t('the ticket was assigned to you');
+
+    default:
+      return t('you are watching this ticket');
+  }
 }
 
 /**
@@ -374,6 +402,7 @@ function droptickets_email_build($key, array &$message, array $params) {
     }
     $body .= "\n\n" . t('View the ticket: !url', array('!url' => $item['url']), $options);
     $message['body'][] = $body;
+    $why = t('You got this email because @reason.', array('@reason' => $item['reason']), $options);
   }
   elseif ($key === 'digest') {
     $count = count($params['items']);
@@ -385,12 +414,14 @@ function droptickets_email_build($key, array &$message, array $params) {
         $entry .= "\n" . truncate_utf8($item['excerpt'], 200, TRUE, TRUE);
       }
       $entry .= "\n" . $item['url'];
+      $entry .= "\n" . t('(Because @reason.)', array('@reason' => $item['reason']), $options);
       $message['body'][] = $entry;
     }
+    $why = t('You got this digest because you chose a daily summary of ticket notifications.', array(), $options);
   }
   else {
     return;
   }
 
-  $message['body'][] = "--\n" . t('You get these emails for tickets you are assigned to, mentioned in or watching. Notifications you have already seen on the site are not emailed. To change this, go to !url', array('!url' => url('user/' . $account->uid . '/edit', array('absolute' => TRUE))), $options);
+  $message['body'][] = "--\n" . $why . ' ' . t('Notifications you have already seen on the site are not emailed. To change your email settings, go to !url', array('!url' => url('user/' . $account->uid . '/edit', array('absolute' => TRUE))), $options);
 }

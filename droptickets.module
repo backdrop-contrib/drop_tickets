@@ -1653,6 +1653,24 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
     return 'hidden';
   }
 
+  // One notification per person and ticket for each change: a watcher who is
+  // also mentioned (or assigned) in the same save gets one, carrying the most
+  // specific reason, not one for each reason (and so one email, not two).
+  $this_request = &backdrop_static(__FUNCTION__, array());
+  $key = (int) $tid . ':' . (int) $uid;
+  if (isset($this_request[$key])) {
+    $personal = array('mentioned', 'assigned');
+    $earlier = $this_request[$key];
+    if (in_array($type, $personal, TRUE) && !in_array($earlier['type'], $personal, TRUE)) {
+      db_update('drop_notification')
+        ->fields(array('type' => $type, 'tcid' => $tcid))
+        ->condition('nid', $earlier['nid'])
+        ->execute();
+      $this_request[$key]['type'] = $type;
+    }
+    return 'created';
+  }
+
   $window = 180; // 3 minutes in seconds.
   $recent = db_select('drop_notification', 'n')
     ->condition('n.uid', $uid)
@@ -1678,8 +1696,10 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
       'created'   => REQUEST_TIME,
     ))
     ->execute();
+  $this_request[$key] = array('nid' => (int) $notification_id, 'type' => $type);
 
-  // Email it too, when the site and the person want that.
+  // Email it too, when the site and the person want that. The email is built
+  // at the end of the request, so it shows the reason as it is by then.
   module_load_include('inc', 'droptickets', 'droptickets.email');
   droptickets_email_notification_created($notification_id, $uid, $type);
   return 'created';

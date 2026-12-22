@@ -2187,9 +2187,12 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
     $uid     = $this->adminUser->uid;
     $actor   = $this->backdropCreateUser(array('access droptickets'));
 
-    // Three events on the same ticket in rapid succession.
+    // Three events on the same ticket in rapid succession, each its own save
+    // (one save gives one notification at most: see DropTicketsEmailTest).
     droptickets_notify_create($uid, $ticket->tid, NULL, 'commented',  $actor->uid);
+    backdrop_static_reset('droptickets_notify_create');
     droptickets_notify_create($uid, $ticket->tid, NULL, 'mentioned',  $actor->uid);
+    backdrop_static_reset('droptickets_notify_create');
     droptickets_notify_create($uid, $ticket->tid, NULL, 'updated',    $actor->uid);
 
     $count = db_select('drop_notification', 'n')
@@ -4109,6 +4112,36 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $this->backdropPost(NULL, array('droptickets_email_mode' => 'digest'), t('Save'));
     backdrop_static_reset('droptickets_email_mode');
     $this->assertEqual(droptickets_email_mode($this->member->uid), 'digest', 'The choice is saved.');
+  }
+
+  /**
+   * A watcher who is also mentioned gets one email with the specific reason.
+   */
+  public function testOneEmailPerChange() {
+    config_set('droptickets.settings', 'email_notifications', TRUE);
+    $ticket = $this->createTestTicket($this->project, array('title' => 'Mention and watch'));
+
+    // Same request: watcher first ("created"), then the mention in the ticket.
+    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'created', $this->actor->uid);
+    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'mentioned', $this->actor->uid);
+    droptickets_email_send_pending();
+
+    $mails = $this->memberMails();
+    $this->assertEqual(count($mails), 1, 'One email, not one per reason.');
+    $count = db_query('SELECT COUNT(*) FROM {drop_notification} WHERE uid = :uid AND tid = :tid', array(':uid' => $this->member->uid, ':tid' => $ticket->tid))->fetchField();
+    $this->assertEqual($count, 1, 'One bell notification.');
+    $mail = reset($mails);
+    $this->assertTrue(strpos($mail['body'], 'mentioned you in this ticket') !== FALSE, 'A mention in the ticket itself does not say "in a comment".');
+    $this->assertTrue(strpos($mail['body'], 'You got this email because you were mentioned.') !== FALSE, 'The footer gives the specific reason.');
+
+    // A comment for a watcher says they are watching.
+    backdrop_static_reset('droptickets_notify_create');
+    db_update('drop_notification')->fields(array('is_read' => 1))->condition('uid', $this->member->uid)->execute();
+    $comment = $this->createTestComment($ticket, $this->actor->uid, 'Another note.');
+    $this->notify($ticket, 'commented', $comment->tcid);
+    $mails = $this->memberMails();
+    $mail = end($mails);
+    $this->assertTrue(strpos($mail['body'], 'You got this email because you are watching this ticket.') !== FALSE, 'A watcher is told they are watching.');
   }
 }
 
