@@ -286,15 +286,22 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   // Goal link — only shown when dropstrategic is enabled.
   if (module_exists('dropstrategic')) {
     $goal_options = array(0 => t('— No goal —'));
+    // Other people's personal goals are left out (dropstrategic's query tag).
     $goals = db_select('drop_strategic_goal', 'g')
       ->fields('g', array('gid', 'title', 'type'))
       ->condition('g.status', 'active')
+      ->addTag('drop_strategic_goal_access')
       ->orderBy('g.type')
       ->orderBy('g.title')
       ->execute()->fetchAll();
     foreach ($goals as $g) {
       $type_label = $g->type === 'team' ? t('Organisation') : t('Personal');
       $goal_options[$g->gid] = '[' . $type_label . '] ' . $g->title;
+    }
+    // Keep a link the person can't see, so saving the ticket doesn't drop it,
+    // without showing the goal's title.
+    if ($is_edit && !empty($ticket->goal_id) && !isset($goal_options[$ticket->goal_id])) {
+      $goal_options[$ticket->goal_id] = t("[Personal] Someone else's goal");
     }
     $form['layout']['sidebar']['goal_id'] = array(
       '#type'          => 'select',

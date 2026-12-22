@@ -2777,7 +2777,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   }
   if (module_exists('dropstrategic') && !empty($ticket->goal_id)) {
     $goal = drop_goal_strategic_load($ticket->goal_id);
-    if ($goal) {
+    if ($goal && dropstrategic_goal_access('view', $goal)) {
       $type_label_goal = $goal->type === 'team' ? t('Organisation') : t('Personal');
       $meta_items[t('Goal')] = l('[' . $type_label_goal . '] ' . $goal->title, 'drop/strategic/' . $goal->gid);
     }

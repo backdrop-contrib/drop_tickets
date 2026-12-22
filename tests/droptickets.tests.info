@@ -165,3 +165,9 @@ name = DropTickets project All active list
 description = The project page's default list includes discussions that are not concluded.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsPersonalGoalTest]
+name = DropTickets: personal goals
+description = The ticket page and form don't show someone else's personal goal, and saving keeps the link.
+group = DropTickets
+file = droptickets.test

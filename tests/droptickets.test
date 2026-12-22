@@ -4330,3 +4330,62 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->assertFalse($loaded->due_date, 'The due date of a ticket that cannot be updated is unchanged.');
   }
 }
+
+/**
+ * Tests that a ticket doesn't show someone else's personal goal (tid 829).
+ */
+class DropTicketsPersonalGoalTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets: personal goals',
+      'description' => "The ticket page and form don't show someone else's personal goal, and saving keeps the link.",
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets', 'dropstrategic');
+  }
+
+  /**
+   * Others see neither the goal line nor the goal's title in the form.
+   */
+  public function testPersonalGoalHidden() {
+    $owner = $this->backdropCreateUser(array('access droptickets', 'view strategic goals', 'create strategic goals', 'administer droptickets'));
+    $other = $this->backdropCreateUser(array('access droptickets', 'view strategic goals', 'administer droptickets'));
+
+    $goal = entity_create('drop_goal_strategic', array(
+      'title'       => 'Owner secret goal',
+      'type'        => 'personal',
+      'owner_uid'   => $owner->uid,
+      'uid'         => $owner->uid,
+      'status'      => 'active',
+      'body'        => '',
+      'body_format' => 'plain_text',
+    ));
+    $goal->save();
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('goal_id' => $goal->gid));
+
+    // The owner sees the goal on the ticket page and in the form.
+    $this->backdropLogin($owner);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertText('Owner secret goal', 'The owner sees their personal goal on the ticket.');
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/edit');
+    $this->assertText('Owner secret goal', "The owner's goal is in the Goal list.");
+
+    // Someone else sees neither, but saving keeps the link.
+    $this->backdropLogin($other);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertResponse(200);
+    $this->assertNoText('Owner secret goal', "Others don't see someone's personal goal on the ticket.");
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/edit');
+    $this->assertNoText('Owner secret goal', "Someone's personal goal isn't in others' Goal list.");
+    $option = $this->xpath('//select[@name="goal_id"]/option[@value=:gid]', array(':gid' => $goal->gid));
+    $this->assertTrue($option && strpos((string) $option[0], 'Owner secret goal') === FALSE, 'The existing link stays as a choice, without its title.');
+    $this->backdropPost(NULL, array(), t('Update ticket'));
+    $saved = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
+    $this->assertEqual((int) reset($saved)->goal_id, (int) $goal->gid, "Saving the ticket keeps the goal link.");
+  }
+}
