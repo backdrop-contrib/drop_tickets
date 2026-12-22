@@ -58,6 +58,12 @@ description = Changing priority from the ticket view page saves correctly via AJ
 group = DropTickets
 file = droptickets.test
 
+[DropTicketsInlineTypeDueTest]
+name = DropTickets Inline Type and Due
+description = Changing type and due date from the ticket view page saves via AJAX, with validation and access checks.
+group = DropTickets
+file = droptickets.test
+
 [DropTicketsActivityLogTest]
 name = DropTickets Activity Log
 description = Verifies that activity events are recorded on ticket create and field changes.

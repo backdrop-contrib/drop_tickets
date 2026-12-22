@@ -3267,3 +3267,31 @@ table.droptickets-overview-milestones td {
 .droptickets-my-done {
   font-size: 0.85em;
 }
+
+/* Inline type select and due date input on the ticket view page */
+.droptickets-type-inline-select,
+.droptickets-due-input {
+  appearance: auto;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-size: 0.88em;
+  background: #fff;
+  max-width: 100%;
+}
+
+.droptickets-type-inline-select {
+  cursor: pointer;
+}
+
+.droptickets-type-inline-select:focus,
+.droptickets-due-input:focus {
+  outline: 2px solid #90caf9;
+  outline-offset: 1px;
+}
+
+.droptickets-type-inline-select.droptickets-saving,
+.droptickets-due-input.droptickets-saving {
+  opacity: 0.6;
+  cursor: wait;
+}

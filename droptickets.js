@@ -716,3 +716,85 @@
     }
   });
 })(jQuery);
+
+(function ($) {
+  /**
+   * Inline type select on the ticket view page.
+   *
+   * On change, POSTs the new type to the inline-type endpoint. The type changes
+   * the badge, the page tint and other type-dependent parts, so the page
+   * reloads on success; reverts on failure.
+   */
+  Backdrop.behaviors.dropticketsInlineType = {
+    attach: function (context, settings) {
+      $('.droptickets-type-inline-select', context).once('droptickets-inline-type').on('change', function () {
+        var $select = $(this);
+        var newVal  = $select.val();
+        var prevVal = $select.data('current');
+
+        $select.prop('disabled', true).addClass('droptickets-saving');
+
+        $.ajax({
+          url:      $select.data('endpoint'),
+          type:     'POST',
+          data:     { type: newVal, token: $select.data('token') },
+          dataType: 'json',
+          success: function (resp) {
+            if (resp.ok) {
+              window.location.reload();
+              return;
+            }
+            $select.val(prevVal);
+            if (resp.message) { alert(resp.message); }
+          },
+          error: function () {
+            $select.val(prevVal);
+          },
+          complete: function () {
+            $select.prop('disabled', false).removeClass('droptickets-saving');
+          }
+        });
+      });
+    }
+  };
+
+  /**
+   * Inline due date input on the ticket view page.
+   *
+   * On change, POSTs the date (or an empty value to clear it) to the
+   * inline-due endpoint; reverts on failure.
+   */
+  Backdrop.behaviors.dropticketsInlineDue = {
+    attach: function (context, settings) {
+      $('.droptickets-due-input', context).once('droptickets-inline-due').on('change', function () {
+        var $input  = $(this);
+        var newVal  = $input.val();
+        var prevVal = $input.data('current');
+
+        $input.prop('disabled', true).addClass('droptickets-saving');
+
+        $.ajax({
+          url:      $input.data('endpoint'),
+          type:     'POST',
+          data:     { due: newVal, token: $input.data('token') },
+          dataType: 'json',
+          success: function (resp) {
+            if (resp.ok) {
+              $input.data('current', resp.due);
+            }
+            else {
+              $input.val(prevVal);
+              if (resp.message) { alert(resp.message); }
+            }
+          },
+          error: function () {
+            $input.val(prevVal);
+          },
+          complete: function () {
+            $input.prop('disabled', false).removeClass('droptickets-saving');
+          }
+        });
+      });
+    }
+  };
+}(jQuery));

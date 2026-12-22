@@ -4152,3 +4152,160 @@ class DropTicketsProjectActiveListTest extends DropTicketsTestBase {
   }
 
 }
+
+/**
+ * Tests the inline type and due date AJAX endpoints.
+ */
+class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets Inline Type and Due',
+      'description' => 'Changing type and due date from the ticket view page saves via AJAX.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+  }
+
+  /**
+   * Sends a raw POST request and returns the response body.
+   */
+  protected function rawPost($path, array $post_data = array()) {
+    return $this->curlExec(array(
+      CURLOPT_URL        => url($path, array('absolute' => TRUE)),
+      CURLOPT_POST       => TRUE,
+      CURLOPT_POSTFIELDS => http_build_query($post_data),
+    ));
+  }
+
+  /**
+   * Loads a ticket page and returns the data-token of an inline editor.
+   *
+   * The test process has its own session, so the token has to come from the
+   * page the logged-in browser session was given.
+   */
+  protected function pageToken($ticket, $class) {
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $attributes = $this->xpath('//*[contains(@class, "' . $class . '")]/@data-token');
+    return $attributes ? (string) $attributes[0] : '';
+  }
+
+  /**
+   * Posts to an inline endpoint and returns the decoded JSON.
+   */
+  protected function inlinePost($ticket, $endpoint, $token, array $values) {
+    $values['token'] = $token;
+    return backdrop_json_decode($this->rawPost('drop/tickets/' . $ticket->tid . '/' . $endpoint, $values));
+  }
+
+  /**
+   * Reloads a ticket from the database.
+   */
+  protected function reloadTicket($ticket) {
+    $loaded = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
+    return reset($loaded);
+  }
+
+  /**
+   * An editor can change the type inline, and the page shows the select.
+   */
+  public function testTypeChangeIsSaved() {
+    $this->backdropLogin($this->adminUser);
+    $ticket = $this->createTestTicket($this->createTestProject(), array('type' => 'task'));
+
+    $token = $this->pageToken($ticket, 'droptickets-type-inline-select');
+    $this->assertTrue($token !== '', 'The ticket page has an inline type select.');
+    $this->assertTrue($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]/option[@value="bug"]'), 'The select offers the other types.');
+    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]/option[@value="discussion"]'), 'Discussion is not offered inline.');
+
+    $data = $this->inlinePost($ticket, 'inline-type', $token, array('type' => 'bug'));
+    $this->assertTrue($data['ok'], 'Changing the type succeeds.');
+    $this->assertEqual('bug', $this->reloadTicket($ticket)->type, 'The new type is saved.');
+  }
+
+  /**
+   * Invalid types, bad tokens and discussion changes are rejected.
+   */
+  public function testTypeChangeRejections() {
+    $this->backdropLogin($this->adminUser);
+    $project = $this->createTestProject();
+    $ticket = $this->createTestTicket($project, array('type' => 'task'));
+    $token = $this->pageToken($ticket, 'droptickets-type-inline-select');
+
+    $data = $this->inlinePost($ticket, 'inline-type', $token, array('type' => 'nonsense'));
+    $this->assertFalse($data['ok'], 'An unknown type is rejected.');
+
+    $data = $this->inlinePost($ticket, 'inline-type', $token, array('type' => 'discussion'));
+    $this->assertFalse($data['ok'], 'A regular ticket cannot become a discussion inline.');
+
+    $data = $this->inlinePost($ticket, 'inline-type', 'wrong', array('type' => 'bug'));
+    $this->assertFalse($data['ok'], 'A bad token is rejected.');
+    $this->assertEqual('task', $this->reloadTicket($ticket)->type, 'The type is unchanged after rejected updates.');
+
+    $discussion = $this->createTestTicket($project, array('type' => 'discussion', 'status' => 'disc_open'));
+    $data = $this->inlinePost($discussion, 'inline-type', $token, array('type' => 'task'));
+    $this->assertFalse($data['ok'], 'A discussion cannot be changed to another type inline.');
+    $this->backdropGet('drop/tickets/' . $discussion->tid);
+    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'A discussion keeps the static type badge.');
+  }
+
+  /**
+   * The due date can be set, cleared and validated inline.
+   */
+  public function testDueDateChange() {
+    $this->backdropLogin($this->adminUser);
+    $ticket = $this->createTestTicket($this->createTestProject());
+
+    $token = $this->pageToken($ticket, 'droptickets-due-input');
+    $this->assertTrue($token !== '', 'The ticket page has an inline due date input.');
+    $this->assertTrue($this->xpath('//input[@type="date" and contains(@class, "droptickets-due-input")]'), 'The due date input is a date field.');
+
+    $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => '2027-01-15'));
+    $this->assertTrue($data['ok'], 'Setting a due date succeeds.');
+    $this->assertEqual(strtotime('2027-01-15 00:00:00'), (int) $this->reloadTicket($ticket)->due_date, 'The due date is saved as midnight of that day.');
+
+    $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => '2027-02-30'));
+    $this->assertFalse($data['ok'], 'An impossible date is rejected.');
+    $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => 'next week'));
+    $this->assertFalse($data['ok'], 'A date that is not YYYY-MM-DD is rejected.');
+    $this->assertEqual(strtotime('2027-01-15 00:00:00'), (int) $this->reloadTicket($ticket)->due_date, 'The due date is unchanged after rejected updates.');
+
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $shown = $this->xpath('//input[contains(@class, "droptickets-due-input")]/@value');
+    $this->assertEqual('2027-01-15', (string) $shown[0], 'The input shows the saved date.');
+
+    $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => ''));
+    $this->assertTrue($data['ok'], 'Clearing the due date succeeds.');
+    $this->assertFalse($this->reloadTicket($ticket)->due_date, 'The due date is cleared.');
+  }
+
+  /**
+   * A ticket nobody can update (merged) shows no editors and refuses posts.
+   */
+  public function testNoUpdateAccess() {
+    $project = $this->createTestProject();
+    $target = $this->createTestTicket($project, array('type' => 'task'));
+    $merged = $this->createTestTicket($project, array('type' => 'task', 'merged_into_tid' => $target->tid));
+
+    $this->backdropLogin($this->adminUser);
+    $token = $this->pageToken($target, 'droptickets-type-inline-select');
+    $due_token = $this->pageToken($target, 'droptickets-due-input');
+
+    $this->backdropGet('drop/tickets/' . $merged->tid);
+    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'No type select on a ticket that cannot be updated.');
+    $this->assertFalse($this->xpath('//input[contains(@class, "droptickets-due-input")]'), 'No due date input on a ticket that cannot be updated.');
+
+    $this->rawPost('drop/tickets/' . $merged->tid . '/inline-type', array('type' => 'bug', 'token' => $token));
+    $this->rawPost('drop/tickets/' . $merged->tid . '/inline-due', array('due' => '2027-01-15', 'token' => $due_token));
+    $loaded = $this->reloadTicket($merged);
+    $this->assertEqual('task', $loaded->type, 'The type of a ticket that cannot be updated is unchanged.');
+    $this->assertFalse($loaded->due_date, 'The due date of a ticket that cannot be updated is unchanged.');
+  }
+}

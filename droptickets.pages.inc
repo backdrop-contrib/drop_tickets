@@ -2040,6 +2040,148 @@ function droptickets_inline_set_priority(DropTicket $ticket) {
 }
 
 /**
+ * AJAX callback: inline ticket type update from the ticket view page.
+ *
+ * Expects POST fields: type, token. A ticket cannot be turned into a
+ * discussion, or a discussion into another type, here: discussions have their
+ * own statuses and project rules, so that change stays on the edit form.
+ * Returns JSON: {ok: true, type: '...'} or {ok: false, message: '...'}.
+ */
+function droptickets_inline_set_type(DropTicket $ticket) {
+  backdrop_add_http_header('Content-Type', 'application/json');
+
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'POST required.'));
+    exit();
+  }
+
+  $type  = isset($_POST['type']) ? (string) $_POST['type'] : '';
+  $token = isset($_POST['token']) ? $_POST['token'] : '';
+
+  if (!backdrop_valid_token($token, 'droptickets_inline_type')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid token.'));
+    exit();
+  }
+
+  if (!array_key_exists($type, droptickets_type_options())) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid type.'));
+    exit();
+  }
+
+  if (($type === 'discussion') !== ($ticket->type === 'discussion')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Use the edit form to change to or from a discussion.')));
+    exit();
+  }
+
+  if ($type !== $ticket->type) {
+    $ticket->type = $type;
+    $ticket->save();
+  }
+
+  print backdrop_json_encode(array('ok' => TRUE, 'type' => $type));
+  exit();
+}
+
+/**
+ * AJAX callback: inline due date update from the ticket view page.
+ *
+ * Expects POST fields: due (YYYY-MM-DD, or empty to clear), token.
+ * Returns JSON: {ok: true, due: 'YYYY-MM-DD' or ''} or
+ * {ok: false, message: '...'}.
+ */
+function droptickets_inline_set_due(DropTicket $ticket) {
+  backdrop_add_http_header('Content-Type', 'application/json');
+
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'POST required.'));
+    exit();
+  }
+
+  $due   = isset($_POST['due']) ? trim((string) $_POST['due']) : '';
+  $token = isset($_POST['token']) ? $_POST['token'] : '';
+
+  if (!backdrop_valid_token($token, 'droptickets_inline_due')) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => 'Invalid token.'));
+    exit();
+  }
+
+  if ($due !== '') {
+    $valid = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $due, $parts)
+      && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+    if (!$valid) {
+      print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Due date must be in YYYY-MM-DD format.')));
+      exit();
+    }
+  }
+
+  // Same conversion as the edit form: midnight at the start of the day.
+  $ticket->due_date = $due !== '' ? strtotime($due . ' 00:00:00') : NULL;
+  $ticket->save();
+
+  print backdrop_json_encode(array('ok' => TRUE, 'due' => $due));
+  exit();
+}
+
+/**
+ * Returns the inline type select for editors, or the type badge for viewers.
+ *
+ * Discussions keep the badge, and other tickets cannot pick Discussion here
+ * (see droptickets_inline_set_type()).
+ *
+ * @param DropTicket $ticket
+ *   The ticket.
+ * @param string $type_label
+ *   The label of the ticket's current type.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_type_field(DropTicket $ticket, $type_label) {
+  if ($ticket->type === 'discussion' || !droptickets_ticket_access('update', $ticket)) {
+    return droptickets_type_badge($ticket->type, $type_label);
+  }
+
+  $select = '<select class="droptickets-type-inline-select droptickets-type--' . check_plain($ticket->type) . '"'
+    . ' data-endpoint="' . url('drop/tickets/' . $ticket->tid . '/inline-type') . '"'
+    . ' data-token="' . backdrop_get_token('droptickets_inline_type') . '"'
+    . ' data-current="' . check_plain($ticket->type) . '"'
+    . ' aria-label="' . check_plain(t('Type')) . '">';
+  foreach (droptickets_type_options() as $key => $label) {
+    if ($key === 'discussion') {
+      continue;
+    }
+    $select .= '<option value="' . check_plain($key) . '"' . ($key === $ticket->type ? ' selected' : '') . '>' . check_plain($label) . '</option>';
+  }
+  $select .= '</select>';
+
+  return $select;
+}
+
+/**
+ * Returns the inline due date input for editors, or the date text for viewers.
+ *
+ * @param DropTicket $ticket
+ *   The ticket.
+ * @param string $due_label
+ *   The formatted due date, or a dash when there is none.
+ *
+ * @return string
+ *   HTML.
+ */
+function _droptickets_due_field(DropTicket $ticket, $due_label) {
+  if (!droptickets_ticket_access('update', $ticket)) {
+    return check_plain($due_label);
+  }
+
+  $value = $ticket->due_date ? format_date($ticket->due_date, 'custom', 'Y-m-d') : '';
+  return '<input type="date" class="droptickets-due-input" value="' . check_plain($value) . '"'
+    . ' data-endpoint="' . url('drop/tickets/' . $ticket->tid . '/inline-due') . '"'
+    . ' data-token="' . backdrop_get_token('droptickets_inline_due') . '"'
+    . ' data-current="' . check_plain($value) . '"'
+    . ' aria-label="' . check_plain(t('Due date')) . '" />';
+}
+
+/**
  * AJAX callback: update a ticket's status from the Kanban drag-and-drop.
  *
  * Expects POST fields: status, token.
@@ -2623,8 +2765,8 @@ function droptickets_ticket_view(DropTicket $ticket) {
     t('Project')                                   => $proj_name,
     t('Status')                                    => $status_field,
     ($is_discussion ? t('Facilitator') : t('Assignee')) => _droptickets_assignee_field($ticket),
-    t('Type')                                      => droptickets_type_badge($ticket->type, $type_label),
-    ($is_discussion ? t('Decision by') : t('Due')) => $due,
+    t('Type')                                      => _droptickets_type_field($ticket, $type_label),
+    ($is_discussion ? t('Decision by') : t('Due')) => _droptickets_due_field($ticket, $due),
     t('Priority')                                  => _droptickets_priority_field($ticket),
   );
   if (droptickets_ticket_access('update', $ticket)) {
