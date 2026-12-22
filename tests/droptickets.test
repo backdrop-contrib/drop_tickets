@@ -4287,6 +4287,27 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
   }
 
   /**
+   * A discussion's decision date is edited in place and labelled Decision by.
+   */
+  public function testDiscussionDecisionByDate() {
+    $this->backdropLogin($this->adminUser);
+    $discussion = $this->createTestTicket($this->createTestProject(), array('type' => 'discussion', 'status' => 'disc_open'));
+
+    $token = $this->pageToken($discussion, 'droptickets-due-input');
+    $this->assertTrue($token !== '', 'A discussion has an inline decision date input.');
+    $this->assertText('Decision by');
+    $this->assertFalse($this->xpath('//th[normalize-space(text())="Due"]|//dt[normalize-space(text())="Due"]'), 'A discussion is not labelled Due.');
+
+    $data = $this->inlinePost($discussion, 'inline-due', $token, array('due' => '2027-03-01'));
+    $this->assertTrue($data['ok'], 'Setting the decision date succeeds.');
+    $this->assertEqual(strtotime('2027-03-01 00:00:00'), (int) $this->reloadTicket($discussion)->due_date, 'The decision date is saved.');
+
+    $data = $this->inlinePost($discussion, 'inline-due', $token, array('due' => ''));
+    $this->assertTrue($data['ok'], 'Clearing the decision date succeeds.');
+    $this->assertFalse($this->reloadTicket($discussion)->due_date, 'The decision date is cleared.');
+  }
+
+  /**
    * A ticket nobody can update (merged) shows no editors and refuses posts.
    */
   public function testNoUpdateAccess() {
