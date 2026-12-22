@@ -431,6 +431,26 @@ function droptickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
+  // Milestones and discussions are tickets with their own form.
+  $items['drop/tickets/add/milestone'] = array(
+    'title'            => 'Add milestone',
+    'page callback'    => 'backdrop_get_form',
+    'page arguments'   => array('droptickets_ticket_form', NULL, 'milestone'),
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'file'             => 'droptickets.admin.inc',
+    'type'             => MENU_CALLBACK,
+  );
+  $items['drop/tickets/add/discussion'] = array(
+    'title'            => 'Add discussion',
+    'page callback'    => 'backdrop_get_form',
+    'page arguments'   => array('droptickets_ticket_form', NULL, 'discussion'),
+    'access callback'  => 'user_access',
+    'access arguments' => array('access droptickets'),
+    'file'             => 'droptickets.admin.inc',
+    'type'             => MENU_CALLBACK,
+  );
+
   // View ticket.
   $items['drop/tickets/%drop_ticket'] = array(
     'title'            => 'View ticket',
@@ -1057,23 +1077,44 @@ function droptickets_drop_reports() {
  * Implements hook_menu_local_tasks_alter().
  *
  * Adds an "Add ticket" action to the ticket pages; Drop Suite shows it as a
- * button on the right of the section nav. Hides the "All tickets" default
+ * button on the right of the section nav, with Milestone and Discussion in a
+ * menu behind it. The Discussions and milestones lists and the Overview offer
+ * their own kind first. Hides the "All tickets" default
  * task from the Local Tasks block: it belongs in the Drop Section Navigation
  * instead.
  */
 function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
   $path = current_path();
   if (($path === 'drop/tickets' || strpos($path, 'drop/tickets/') === 0)
-    && $path !== 'drop/tickets/add'
+    && !preg_match('#^drop/tickets/add(/|$)#', $path)
     && !preg_match('#^drop/tickets/settings(/|$)#', $path)
     && user_access('access droptickets')) {
+    $add = array(
+      'ticket' => array('title' => t('Add ticket'), 'href' => 'drop/tickets/add'),
+      'milestone' => array('title' => t('Add milestone'), 'href' => 'drop/tickets/add/milestone'),
+      'discussion' => array('title' => t('Add discussion'), 'href' => 'drop/tickets/add/discussion'),
+    );
+    $nouns = array(
+      'ticket' => t('Ticket'),
+      'milestone' => t('Milestone'),
+      'discussion' => t('Discussion'),
+    );
+    $list = $path === 'drop/tickets' && isset($_GET['status']) ? $_GET['status'] : '';
+    $first = 'ticket';
+    if ($list === 'discussions') {
+      $first = 'discussion';
+    }
+    elseif ($list === 'milestones' || $path === 'drop/tickets/overview') {
+      $first = 'milestone';
+    }
+    $link = $add[$first] + array('localized_options' => array(), 'more' => array());
+    unset($add[$first]);
+    foreach ($add as $kind => $other) {
+      $link['more'][] = array('title' => $nouns[$kind]) + $other;
+    }
     $data['actions']['output'][] = array(
       '#theme' => 'menu_local_action',
-      '#link' => array(
-        'title' => t('Add ticket'),
-        'href' => 'drop/tickets/add',
-        'localized_options' => array(),
-      ),
+      '#link' => $link,
     );
   }
 
@@ -3845,6 +3886,19 @@ function droptickets_type_options() {
 }
 
 /**
+ * Returns the types a person can choose for an ordinary ticket.
+ *
+ * Milestones and discussions have their own Add links and forms, and a ticket
+ * is not changed into one or back: discussions have their own statuses.
+ *
+ * @return array
+ *   Labels keyed by type.
+ */
+function droptickets_work_type_options() {
+  return array_diff_key(droptickets_type_options(), array('discussion' => 1, 'milestone' => 1));
+}
+
+/**
  * Returns the status keys that count as finished work.
  *
  * Done and every status after it in the configured order (Closed with the
@@ -4640,11 +4694,15 @@ function droptickets_preprocess_layout(&$variables) {
 /**
  * Implements hook_drop_modal_paths().
  *
- * The Add ticket form opens in a modal from the Add menu and the "Add
- * ticket" button.
+ * The Add forms open in a modal from the Add menu and the "Add ticket"
+ * button.
  */
 function droptickets_drop_modal_paths() {
-  return array('drop/tickets/add');
+  return array(
+    'drop/tickets/add',
+    'drop/tickets/add/milestone',
+    'drop/tickets/add/discussion',
+  );
 }
 
 /**
@@ -4657,6 +4715,18 @@ function droptickets_drop_quick_add_links() {
       'path'   => 'drop/tickets/add',
       'icon'   => 'ticket',
       'weight' => 10,
+    ),
+    array(
+      'title'  => t('Milestone'),
+      'path'   => 'drop/tickets/add/milestone',
+      'icon'   => 'flag-checkered',
+      'weight' => 11,
+    ),
+    array(
+      'title'  => t('Discussion'),
+      'path'   => 'drop/tickets/add/discussion',
+      'icon'   => 'chats',
+      'weight' => 12,
     ),
     array(
       'title'      => t('Board'),

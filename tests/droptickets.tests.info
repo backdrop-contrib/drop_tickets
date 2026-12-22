@@ -46,6 +46,12 @@ description = Discussion tickets: no project required, default status, status la
 group = DropTickets
 file = droptickets.test
 
+[DropTicketsKindFormsTest]
+name = DropTickets milestone and discussion forms
+description = Milestones and discussions have their own Add links and forms, and keep values their form does not show.
+group = DropTickets
+file = droptickets.test
+
 [DropTicketsNotificationsTest]
 name = DropTickets Notifications
 description = Notification count reflects distinct tickets; last-used project persists.

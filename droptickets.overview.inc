@@ -189,7 +189,7 @@ function droptickets_overview_milestones($limit = 0) {
   );
   if (!$milestones) {
     return array(
-      '#markup' => '<p class="droptickets-empty">' . t('No open milestones. A milestone is a ticket of the type Milestone, with the work as its child tickets and a due date for the goal.') . '</p>',
+      '#markup' => '<p class="droptickets-empty">' . t('No open milestones. A milestone is a goal to reach, with the work as its child tickets and, if you like, a target date.') . '</p>',
       '#attached' => $attached,
     );
   }
@@ -206,7 +206,7 @@ function droptickets_overview_milestones($limit = 0) {
     $total    = isset($progress[$milestone->tid]) ? $progress[$milestone->tid]['total'] : 0;
     $finished = isset($progress[$milestone->tid]) ? $progress[$milestone->tid]['finished'] : 0;
 
-    $due = $milestone->due_date ? format_date($milestone->due_date, 'custom', 'M j, Y') : '—';
+    $due = $milestone->due_date ? format_date($milestone->due_date, 'custom', 'M j, Y') : t('No target date');
     if ($overdue) {
       $due = '<span class="droptickets-milestone-due--overdue" title="' . check_plain(t('Overdue')) . '">'
         . icon('warning-circle', array('attributes' => array('width' => 12, 'height' => 12, 'aria-hidden' => 'true')))
@@ -231,7 +231,7 @@ function droptickets_overview_milestones($limit = 0) {
     '#attached' => $attached,
     'table' => array(
       '#theme' => 'table',
-      '#header' => array(t('Milestone'), t('Progress'), t('Due')),
+      '#header' => array(t('Milestone'), t('Progress'), t('Target date')),
       '#rows' => $rows,
       '#attributes' => array('class' => array('droptickets-overview-milestones')),
     ),

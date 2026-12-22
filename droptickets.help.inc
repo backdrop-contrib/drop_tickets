@@ -72,7 +72,7 @@ function _droptickets_help_items() {
   );
   $items['droptickets.type'] = array(
     'type' => 'item',
-    'text' => t('What kind of work this is. Choose <em>Discussion</em> for a conversation that should end in a decision rather than a task: it gets a facilitator and a "decision by" date, and is listed on the Discussions tab.'),
+    'text' => t('What kind of work this is. For a goal with several tickets, add a <em>Milestone</em> instead. For a conversation that should end in a decision, add a <em>Discussion</em>. Both are in the Add menu.'),
     'form' => array(
       'form_id' => 'droptickets_ticket_form',
       'element' => 'type',

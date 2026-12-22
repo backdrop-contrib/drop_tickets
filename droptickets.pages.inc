@@ -110,7 +110,7 @@ function _droptickets_milestone_panel(DropTicket $ticket) {
       : '<span class="droptickets-milestone-due">' . t('Due @date', array('@date' => $date)) . '</span>';
   }
   else {
-    $due = '<span class="droptickets-milestone-due droptickets-milestone-due--none">' . t('No due date') . '</span>';
+    $due = '<span class="droptickets-milestone-due droptickets-milestone-due--none">' . t('No target date') . '</span>';
   }
 
   $html = '<div class="droptickets-card droptickets-milestone-panel">';
@@ -1220,7 +1220,7 @@ function droptickets_kanban_page() {
 
     $js_settings['modalAssignees']      = $assignee_list;
     $js_settings['modalProjects']       = $project_list;
-    $js_settings['modalTypes']          = droptickets_type_options();
+    $js_settings['modalTypes']          = droptickets_work_type_options();
     $js_settings['modalPriorities']     = drop_suite_priority_labels();
     $js_settings['modalQuickAddUrl']    = url('drop/tickets/kanban/quick-add');
     $js_settings['tokenAssignee']       = backdrop_get_token('droptickets_inline_assignee');
@@ -2049,8 +2049,8 @@ function droptickets_inline_set_priority(DropTicket $ticket) {
  * AJAX callback: inline ticket type update from the ticket view page.
  *
  * Expects POST fields: type, token. A ticket cannot be turned into a
- * discussion, or a discussion into another type, here: discussions have their
- * own statuses and project rules, so that change stays on the edit form.
+ * milestone or discussion, or one of those into another type: they have their
+ * own forms, and discussions their own statuses.
  * Returns JSON: {ok: true, type: '...'} or {ok: false, message: '...'}.
  */
 function droptickets_inline_set_type(DropTicket $ticket) {
@@ -2074,8 +2074,9 @@ function droptickets_inline_set_type(DropTicket $ticket) {
     exit();
   }
 
-  if (($type === 'discussion') !== ($ticket->type === 'discussion')) {
-    print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Use the edit form to change to or from a discussion.')));
+  $work_types = droptickets_work_type_options();
+  if ($type !== $ticket->type && (!isset($work_types[$type]) || !isset($work_types[$ticket->type]))) {
+    print backdrop_json_encode(array('ok' => FALSE, 'message' => t('Milestones and discussions cannot be changed to or from another type.')));
     exit();
   }
 
@@ -2131,7 +2132,7 @@ function droptickets_inline_set_due(DropTicket $ticket) {
 /**
  * Returns the inline type select for editors, or the type badge for viewers.
  *
- * Discussions keep the badge, and other tickets cannot pick Discussion here
+ * Milestones and discussions keep the badge, and tickets cannot become one
  * (see droptickets_inline_set_type()).
  *
  * @param DropTicket $ticket
@@ -2143,7 +2144,8 @@ function droptickets_inline_set_due(DropTicket $ticket) {
  *   HTML.
  */
 function _droptickets_type_field(DropTicket $ticket, $type_label) {
-  if ($ticket->type === 'discussion' || !droptickets_ticket_access('update', $ticket)) {
+  $options = droptickets_work_type_options();
+  if (!isset($options[$ticket->type]) || !droptickets_ticket_access('update', $ticket)) {
     return droptickets_type_badge($ticket->type, $type_label);
   }
 
@@ -2152,10 +2154,7 @@ function _droptickets_type_field(DropTicket $ticket, $type_label) {
     . ' data-token="' . backdrop_get_token('droptickets_inline_type') . '"'
     . ' data-current="' . check_plain($ticket->type) . '"'
     . ' aria-label="' . check_plain(t('Type')) . '">';
-  foreach (droptickets_type_options() as $key => $label) {
-    if ($key === 'discussion') {
-      continue;
-    }
+  foreach ($options as $key => $label) {
     $select .= '<option value="' . check_plain($key) . '"' . ($key === $ticket->type ? ' selected' : '') . '>' . check_plain($label) . '</option>';
   }
   $select .= '</select>';
@@ -2460,7 +2459,7 @@ function droptickets_kanban_quick_add() {
   $priority = isset($_POST['priority']) ? (int) $_POST['priority'] : 1;
 
   // Validate type.
-  $valid_types = array_keys(droptickets_type_options());
+  $valid_types = array_keys(droptickets_work_type_options());
   if (!in_array($type, $valid_types)) {
     $type = 'task';
   }
@@ -2768,13 +2767,24 @@ function droptickets_ticket_view(DropTicket $ticket) {
     }
   }
 
+  // The same words as on the milestone and discussion forms.
+  $assignee_label = t('Assignee');
+  $due_label = t('Due');
+  if ($is_discussion) {
+    $assignee_label = t('Facilitator');
+    $due_label = t('Decision by');
+  }
+  elseif ($ticket->type === 'milestone') {
+    $assignee_label = t('Owner');
+    $due_label = t('Target date');
+  }
   $meta_items = array(
-    t('Project')                                   => $proj_name,
-    t('Status')                                    => $status_field,
-    ($is_discussion ? t('Facilitator') : t('Assignee')) => _droptickets_assignee_field($ticket),
-    t('Type')                                      => _droptickets_type_field($ticket, $type_label),
-    ($is_discussion ? t('Decision by') : t('Due')) => _droptickets_due_field($ticket, $due),
-    t('Priority')                                  => _droptickets_priority_field($ticket),
+    t('Project')    => $proj_name,
+    t('Status')     => $status_field,
+    $assignee_label => _droptickets_assignee_field($ticket),
+    t('Type')       => _droptickets_type_field($ticket, $type_label),
+    $due_label      => _droptickets_due_field($ticket, $due),
+    t('Priority')   => _droptickets_priority_field($ticket),
   );
   if (droptickets_ticket_access('update', $ticket)) {
     $meta_items[t('Tags')] = _droptickets_tags_field($ticket);

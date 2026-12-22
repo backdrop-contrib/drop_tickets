@@ -9,9 +9,67 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Form: add or edit a ticket.
+ * Returns the wording of the ticket form for one kind of ticket.
+ *
+ * @param string $type
+ *   The ticket type. Every type but milestone and discussion is a "ticket".
+ *
+ * @return array
+ *   Labels, keyed by where they are used.
  */
-function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
+function _droptickets_form_labels($type) {
+  switch ($type) {
+    case 'milestone':
+      return array(
+        'title' => t('Milestone name'),
+        'body' => t('What does done look like?'),
+        'assignee' => t('Owner'),
+        'assignee_help' => t('Who makes sure this milestone is reached.'),
+        'due' => t('Target date'),
+        'add' => t('Add milestone'),
+        'update' => t('Update milestone'),
+        'watchers' => t('These people will be added as watchers and notified when the milestone is created.'),
+        'silence' => t('Uncheck to post to the shared Slack channel for this milestone.'),
+        'goal' => t('Link this milestone to a strategic goal.'),
+      );
+
+    case 'discussion':
+      return array(
+        'title' => t('Topic'),
+        'body' => t('What do we need to decide?'),
+        'assignee' => t('Facilitator'),
+        'assignee_help' => t('Who is facilitating this discussion.'),
+        'due' => t('Decision by'),
+        'add' => t('Add discussion'),
+        'update' => t('Update discussion'),
+        'watchers' => t('These people will be added as watchers and notified when the discussion is created.'),
+        'silence' => t('Uncheck to post to the shared Slack channel for this discussion.'),
+        'goal' => t('Link this discussion to a strategic goal.'),
+      );
+  }
+  return array(
+    'title' => t('Title'),
+    'body' => t('Description'),
+    'assignee' => t('Assignee'),
+    'assignee_help' => t('Who needs to act on this right now.'),
+    'due' => t('Due date'),
+    'add' => t('Add ticket'),
+    'update' => t('Update ticket'),
+    'watchers' => t('These people will be added as watchers and notified when the ticket is created.'),
+    'silence' => t('Uncheck to post to the shared Slack channel for this ticket.'),
+    'goal' => t('Link this ticket to a strategic goal.'),
+  );
+}
+
+/**
+ * Form: add or edit a ticket, milestone or discussion.
+ *
+ * @param DropTicket|null $ticket
+ *   The ticket to edit, or NULL to add one.
+ * @param string|null $kind
+ *   When adding: 'milestone' or 'discussion' for that form, else NULL.
+ */
+function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NULL) {
   global $user;
 
   $is_edit = !empty($ticket);
@@ -21,6 +79,16 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     $ticket = entity_create('drop_ticket', array());
   }
   $form['#ticket'] = $ticket;
+
+  // Milestones and discussions have a fixed type and their own wording. The
+  // fields that don't apply to them are hidden with #access, not left out, so
+  // saving keeps any value an existing one has.
+  $form_type = $is_edit ? $ticket->type : $kind;
+  $is_milestone = $form_type === 'milestone';
+  $is_discussion = $form_type === 'discussion';
+  $is_work = !$is_milestone && !$is_discussion;
+  $labels = _droptickets_form_labels($form_type);
+
   // Keep the return location through form rebuilds, including file uploads.
   if ($is_edit && !array_key_exists('ticket_report', $form_state)) {
     $form_state['ticket_report'] = droptickets_ticket_report_return();
@@ -65,7 +133,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
 
   $form['layout']['main']['title'] = array(
     '#type'          => 'textfield',
-    '#title'         => t('Title'),
+    '#title'         => $labels['title'],
     '#default_value' => $is_edit ? $ticket->title : '',
     '#required'      => TRUE,
     '#maxlength'     => 255,
@@ -82,7 +150,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
 
   $form['layout']['main']['body'] = array(
     '#type'          => 'text_format',
-    '#title'         => t('Description'),
+    '#title'         => $labels['body'],
     '#default_value' => $is_edit ? $ticket->body : '',
     '#format'        => $rich_body ? 'drop_comment_rich' : ($is_edit ? $ticket->body_format : NULL),
     '#rows'          => 10,
@@ -108,16 +176,28 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     $form['#attached']['js'][]  = backdrop_get_path('module', 'droptickets') . '/droptickets.mentions.js';
   }
 
-  $default_type = config_get('droptickets.settings', 'default_type') ?: 'task';
-  $form['layout']['sidebar']['type'] = array(
-    '#type'          => 'select',
-    '#title'         => t('Type'),
-    '#options'       => droptickets_type_options(),
-    '#default_value' => $is_edit ? $ticket->type : $default_type,
-    '#required'      => TRUE,
-    '#weight'        => -18,
-    '#attributes'    => array('class' => array('droptickets-type-select')),
-  );
+  if ($is_work) {
+    $type_options = droptickets_work_type_options();
+    $default_type = config_get('droptickets.settings', 'default_type');
+    if (!isset($type_options[$default_type])) {
+      $default_type = 'task';
+    }
+    $form['layout']['sidebar']['type'] = array(
+      '#type'          => 'select',
+      '#title'         => t('Type'),
+      '#options'       => $type_options,
+      '#default_value' => $is_edit ? $ticket->type : $default_type,
+      '#required'      => TRUE,
+      '#weight'        => -18,
+      '#attributes'    => array('class' => array('droptickets-type-select')),
+    );
+  }
+  else {
+    $form['layout']['sidebar']['type'] = array(
+      '#type'  => 'value',
+      '#value' => $form_type,
+    );
+  }
 
   // Active projects, as one flat alphabetical list: the standard Drop Suite
   // project list (see the style guide, "Project lists").
@@ -131,7 +211,8 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     $default_pid = (int) $_GET['pid'];
   }
   else {
-    $default_pid = $last_pid;
+    // Many discussions are not about one project, so none is filled in.
+    $default_pid = $is_discussion ? NULL : $last_pid;
   }
 
   $form['layout']['sidebar']['pid'] = array(
@@ -155,13 +236,12 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#options'       => array_reverse(drop_suite_priority_labels(), TRUE),
     '#default_value' => $is_edit ? $ticket->priority : 2,
     '#weight'        => -16,
+    '#access'        => $is_work,
   );
-
-  $is_discussion = $is_edit && ($ticket->type === 'discussion');
 
   if ($is_discussion) {
     $status_options = droptickets_discussion_status_options();
-    $status_default = $ticket->status;
+    $status_default = $is_edit ? $ticket->status : 'disc_open';
   }
   else {
     $status_options = droptickets_status_options();
@@ -189,6 +269,8 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#options'       => $status_options,
     '#default_value' => $status_default,
     '#weight'        => -15,
+    // A new milestone or discussion has just started.
+    '#access'        => $is_work || $is_edit,
   );
 
   $team_options = droptickets_assignee_options();
@@ -225,18 +307,25 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
 
   $form['layout']['sidebar']['assignee_uid'] = array(
     '#type'          => 'select',
-    '#title'         => $is_discussion ? t('Facilitator') : t('Assignee'),
-    '#description'   => $is_discussion ? t('Who is facilitating this discussion.') : t('Who needs to act on this right now.'),
+    '#title'         => $labels['assignee'],
+    '#description'   => $labels['assignee_help'],
     '#options'       => $assignee_options,
     '#empty_option'  => t('— Unassigned —'),
     '#default_value' => $default_assignee,
     '#weight'        => -14,
   );
 
+  if ($is_edit) {
+    $due_timestamp = $ticket->due_date;
+  }
+  else {
+    // A week to decide, unless the person changes or clears it.
+    $due_timestamp = $is_discussion ? strtotime('+7 days 00:00:00') : NULL;
+  }
   $form['layout']['sidebar']['due_date'] = array(
     '#type'          => 'textfield',
-    '#title'         => $is_discussion ? t('Decision by') : t('Due date'),
-    '#default_value' => ($is_edit && $ticket->due_date) ? format_date($ticket->due_date, 'custom', 'Y-m-d') : '',
+    '#title'         => $labels['due'],
+    '#default_value' => $due_timestamp ? format_date($due_timestamp, 'custom', 'Y-m-d') : '',
     '#size'          => 12,
     '#maxlength'     => 10,
     '#description'   => t('YYYY-MM-DD format, optional.'),
@@ -281,6 +370,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#autocomplete_path' => $is_edit ? 'drop/tickets/' . $ticket->tid . '/parent-autocomplete' : 'drop/tickets/autocomplete',
     '#maxlength'         => 300,
     '#weight'            => -12,
+    '#access'            => !$is_milestone,
   );
 
   // Goal link — only shown when dropstrategic is enabled.
@@ -308,7 +398,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       '#title'         => t('Goal'),
       '#options'       => $goal_options,
       '#default_value' => ($is_edit && !empty($ticket->goal_id)) ? $ticket->goal_id : 0,
-      '#description'   => t('Link this ticket to a strategic goal.'),
+      '#description'   => $labels['goal'],
       '#weight'        => -11,
     );
   }
@@ -320,6 +410,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#maxlength'     => 512,
     '#description'   => t('Optional URL, e.g. a link to the original issue in another tracker.'),
     '#weight'        => -10,
+    '#access'        => $is_work,
   );
 
   $form['#attached']['js'][] = 'core/misc/ui/jquery.ui.datepicker.min.js';
@@ -348,7 +439,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
       '#title'         => t('Silence Slack notification'),
       '#default_value' => (int) $silence_default,
       '#weight'        => 24,
-      '#description'   => t('Uncheck to post to the shared Slack channel for this ticket.'),
+      '#description'   => $labels['silence'],
     );
   }
 
@@ -360,7 +451,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     $form['layout']['main']['watchers'] = array(
       '#type'        => 'fieldset',
       '#title'       => t('Notify'),
-      '#description' => t('These people will be added as watchers and notified when the ticket is created.'),
+      '#description' => $labels['watchers'],
       '#collapsible' => FALSE,
       '#weight'      => 25,
     );
@@ -373,6 +464,11 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
 
   // Attach any Field API fields defined for this entity.
   field_attach_form('drop_ticket', $ticket, $form, $form_state);
+
+  // Discussions are kept off the boards.
+  if ($is_discussion && isset($form['field_drop_board'])) {
+    $form['field_drop_board']['#access'] = FALSE;
+  }
 
   // Move non-AJAX Field API fields into the main column directly.
   // Note: field_ticket_files uses an AJAX upload widget whose callback
@@ -414,7 +510,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
   $form['actions'] = array('#type' => 'actions', '#weight' => 99);
   $form['actions']['submit'] = array(
     '#type'  => 'submit',
-    '#value' => $is_edit ? t('Update ticket') : t('Add ticket'),
+    '#value' => $is_edit ? $labels['update'] : $labels['add'],
   );
   // Back to where the person started (?destination=), else the ticket (with
   // its list) or the ticket list.
@@ -456,7 +552,7 @@ function _droptickets_ticket_body_tag_textarea($element, &$form_state) {
 function droptickets_ticket_form_validate($form, &$form_state) {
   $due = trim($form_state['values']['due_date']);
   if ($due && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
-    form_set_error('due_date', t('Due date must be in YYYY-MM-DD format.'));
+    form_set_error('due_date', t('!name must be in YYYY-MM-DD format.', array('!name' => $form['layout']['sidebar']['due_date']['#title'])));
   }
 
   // Validate and resolve the parent ticket autocomplete value.
@@ -520,7 +616,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   $ticket->pid = (int) $values['pid'];
 
   // Remember last-used project per user (across devices).
-  if ($ticket->pid && $ticket->type !== 'discussion') {
+  if ($ticket->pid && $values['type'] !== 'discussion') {
     global $user;
     state_set('droptickets_last_pid_' . $user->uid, $ticket->pid);
   }
@@ -561,14 +657,6 @@ function droptickets_ticket_form_submit($form, &$form_state) {
 
   $is_new = empty($values['tid']);
 
-  // New discussion tickets: set disc_open status and a 7-day default decision date.
-  if ($is_new && $ticket->type === 'discussion') {
-    $ticket->status = 'disc_open';
-    if (empty($ticket->due_date)) {
-      $ticket->due_date = strtotime('+7 days 00:00:00');
-    }
-  }
-
   field_attach_submit('drop_ticket', $ticket, $form, $form_state);
 
   // Store the silence flag so hook_entity_insert() can read it.
@@ -606,7 +694,15 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   $report = $form_state['ticket_report'] ?? NULL;
   $ticket_path = 'drop/tickets/' . $ticket->tid;
   $ticket_link = l(droptickets_ticket_label($ticket), $ticket_path, droptickets_ticket_report_link_options($report));
-  backdrop_set_message(t('Ticket !link saved.', array('!link' => $ticket_link)));
+  if ($ticket->type === 'milestone') {
+    backdrop_set_message(t('Milestone !link saved.', array('!link' => $ticket_link)));
+  }
+  elseif ($ticket->type === 'discussion') {
+    backdrop_set_message(t('Discussion !link saved.', array('!link' => $ticket_link)));
+  }
+  else {
+    backdrop_set_message(t('Ticket !link saved.', array('!link' => $ticket_link)));
+  }
   $form_state['redirect'] = $report ? array($report['path'], array('query' => $report['query'])) : $ticket_path;
 }
 
@@ -1320,8 +1416,8 @@ function droptickets_settings_form($form, &$form_state) {
   $form['defaults']['default_type'] = array(
     '#type'          => 'select',
     '#title'         => t('Default ticket type'),
-    '#options'       => droptickets_type_options(),
-    '#default_value' => $config->get('default_type') ?: 'task',
+    '#options'       => droptickets_work_type_options(),
+    '#default_value' => isset(droptickets_work_type_options()[$config->get('default_type')]) ? $config->get('default_type') : 'task',
   );
   $form['defaults']['default_status'] = array(
     '#type'          => 'select',

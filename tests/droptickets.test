@@ -423,7 +423,8 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
     $this->backdropLogin($this->teamMember);
     $this->backdropGet('drop/tickets');
     $links = $this->xpath('//a[contains(@href, "drop/tickets/add") and contains(@class, "use-ajax") and @data-dialog="true"]');
-    $this->assertEqual(count($links), 2, 'The Add ticket button and the Add menu entry open in a modal.');
+    // Ticket, milestone and discussion, each in both places.
+    $this->assertEqual(count($links), 6, 'The Add ticket button, its menu and the Add menu entries open in a modal.');
 
     // The page itself still works on its own.
     $this->backdropGet('drop/tickets/add');
@@ -1956,10 +1957,9 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
 
     $edit = array(
       'title'       => 'New discussion ticket',
-      'type'        => 'discussion',
       'body[value]' => 'Discussion body.',
     );
-    $this->backdropPost('drop/tickets/add', $edit, t('Add ticket'));
+    $this->backdropPost('drop/tickets/add/discussion', $edit, t('Add discussion'));
 
     $row = db_select('drop_ticket', 't')
       ->fields('t', array('tid', 'status'))
@@ -2110,6 +2110,147 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
       ->countQuery()->execute()->fetchField();
     $this->assertEqual(1, (int) $count, 'Ticket without project was saved successfully.');
   }
+}
+
+/**
+ * Tests the separate forms for milestones and discussions.
+ */
+class DropTicketsKindFormsTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets milestone and discussion forms',
+      'description' => 'Milestones and discussions have their own Add links and forms, and keep values their form does not show.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+    ));
+    $this->backdropLogin($this->adminUser);
+  }
+
+  /**
+   * Loads a ticket by title, fresh from the database.
+   */
+  protected function loadByTitle($title) {
+    $tid = db_query('SELECT tid FROM {drop_ticket} WHERE title = :title', array(':title' => $title))->fetchField();
+    $loaded = $tid ? entity_load('drop_ticket', array($tid), array(), TRUE) : array();
+    return reset($loaded);
+  }
+
+  /**
+   * An ordinary ticket cannot be given the milestone or discussion type.
+   */
+  public function testTicketTypes() {
+    $this->backdropGet('drop/tickets/add');
+    $this->assertTrue($this->xpath('//select[@name="type"]/option[@value="bug"]'), 'Bug is offered.');
+    $this->assertFalse($this->xpath('//select[@name="type"]/option[@value="milestone" or @value="discussion"]'), 'Milestone and Discussion are not.');
+  }
+
+  /**
+   * Only the name is needed to save a milestone.
+   */
+  public function testAddMilestone() {
+    $this->backdropGet('drop/tickets/add/milestone');
+    foreach (array('Milestone name', 'What does done look like?', 'Owner', 'Target date') as $label) {
+      $this->assertText($label);
+    }
+    foreach (array('type', 'status', 'priority', 'parent_tid', 'external_link') as $name) {
+      $this->assertNoFieldByName($name, NULL, $name . ' is not on the milestone form.');
+    }
+    $this->backdropPost(NULL, array('title' => 'Launch the course'), t('Add milestone'));
+    $this->assertText('Milestone');
+    $milestone = $this->loadByTitle('Launch the course');
+    $this->assertTrue($milestone && $milestone->type === 'milestone', 'A milestone was saved.');
+    $this->assertEqual($milestone->status, 'open', 'It has the default status.');
+    $this->assertTrue(empty($milestone->due_date), 'It has no date.');
+
+    $this->backdropGet('drop/tickets/' . $milestone->tid);
+    $this->assertText('No target date');
+    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'Its type cannot be changed on its page.');
+    $this->backdropGet('drop/tickets/overview');
+    $this->assertText('No target date', 'The Overview says so too.');
+  }
+
+  /**
+   * A discussion gets a decision date to change or clear, and no project.
+   */
+  public function testAddDiscussion() {
+    state_set('droptickets_last_pid_' . $this->adminUser->uid, $this->createTestProject()->pid);
+    $this->backdropGet('drop/tickets/add/discussion');
+    foreach (array('Topic', 'What do we need to decide?', 'Facilitator', 'Decision by') as $label) {
+      $this->assertText($label);
+    }
+    foreach (array('type', 'status', 'priority', 'external_link') as $name) {
+      $this->assertNoFieldByName($name, NULL, $name . ' is not on the discussion form.');
+    }
+    $this->assertFalse($this->xpath('//*[starts-with(@name, "field_drop_board")]'), 'Boards are not on the discussion form.');
+    $this->backdropPost(NULL, array('title' => 'Which venue?'), t('Add discussion'));
+    $discussion = $this->loadByTitle('Which venue?');
+    $this->assertEqual($discussion->type, 'discussion');
+    $this->assertEqual($discussion->status, 'disc_open');
+    $this->assertEqual((int) $discussion->pid, 0, 'The last used project is not filled in.');
+    $this->assertTrue($discussion->due_date > REQUEST_TIME, 'It has a decision date.');
+
+    $this->backdropPost('drop/tickets/add/discussion', array('title' => 'No hurry', 'due_date' => ''), t('Add discussion'));
+    $this->assertTrue(empty($this->loadByTitle('No hurry')->due_date), 'A cleared date stays empty.');
+  }
+
+  /**
+   * Editing keeps the values of fields the form does not show.
+   */
+  public function testEditKeepsHiddenValues() {
+    $project = $this->createTestProject();
+    $parent = $this->createTestTicket($project, array('title' => 'The parent'));
+    $term = entity_create('taxonomy_term', array('name' => 'Test board', 'vocabulary' => 'drop_boards'));
+    taxonomy_term_save($term);
+    $hidden = array(
+      'priority' => 3,
+      'external_link' => 'https://example.com/1',
+      'parent_tid' => $parent->tid,
+      'field_drop_board' => array(LANGUAGE_NONE => array(array('tid' => $term->tid))),
+    );
+    foreach (array('milestone' => 'todo', 'discussion' => 'disc_active') as $type => $status) {
+      $ticket = $this->createTestTicket($project, $hidden + array(
+        'title' => 'Old ' . $type,
+        'type' => $type,
+        'status' => $status,
+      ));
+      $this->backdropPost('drop/tickets/' . $ticket->tid . '/edit', array('title' => 'New ' . $type), t('Update @type', array('@type' => $type)));
+      $saved = $this->loadByTitle('New ' . $type);
+      $this->assertTrue($saved, 'The ' . $type . ' was saved.');
+      $this->assertEqual($saved->type, $type);
+      $this->assertEqual($saved->status, $status, 'Status kept.');
+      $this->assertEqual((int) $saved->priority, 3, 'Priority kept.');
+      $this->assertEqual($saved->external_link, 'https://example.com/1', 'External link kept.');
+      $this->assertEqual((int) $saved->parent_tid, (int) $parent->tid, 'Parent kept.');
+      $boards = isset($saved->field_drop_board[LANGUAGE_NONE]) ? array_column($saved->field_drop_board[LANGUAGE_NONE], 'tid') : array();
+      $this->assertEqual($boards, array($term->tid), 'Board kept.');
+    }
+  }
+
+  /**
+   * The lists of discussions and milestones offer their own kind first.
+   */
+  public function testAddButtons() {
+    $expected = array(
+      '' => 'Add ticket',
+      'discussions' => 'Add discussion',
+      'milestones' => 'Add milestone',
+    );
+    foreach ($expected as $status => $label) {
+      $this->backdropGet('drop/tickets', array('query' => $status ? array('status' => $status) : array()));
+      $buttons = $this->xpath('//nav[contains(@class, "drop-snav")]//a[contains(@class, "drop-snav__action-btn")]');
+      $this->assertTrue($buttons && trim((string) $buttons[0]) === $label, $label . ' is the button.');
+      $this->assertEqual(count($this->xpath('//details[contains(@class, "drop-split__menu")]//a')), 2, 'Its menu has the other two.');
+    }
+  }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -3358,7 +3499,7 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
     $this->assertNoText('Tickets for talking something through', 'Other lists do not show the Discussions panel.');
 
     $this->backdropGet('drop/tickets/add');
-    $this->assertText('Choose Discussion for a conversation', 'The Type field has a "?" icon.');
+    $this->assertText('For a conversation that should end in a decision', 'The Type field has a "?" icon.');
     $this->backdropGet('drop/tickets/settings');
     $this->assertText('Project Mode helps one person work through a filtered list', 'Show Project Mode has a "?" icon.');
   }
