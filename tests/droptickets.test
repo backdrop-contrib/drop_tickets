@@ -2530,7 +2530,10 @@ class DropTicketsSortTest extends DropTicketsTestBase {
   }
 
   /**
-   * Saving and deleting from the ticket page return to the sorted, filtered list.
+   * Saving from the ticket page returns to it; deleting returns to the list.
+   *
+   * Tim, 2026-12-21 (tid 970): an edit started on the ticket page returns to
+   * the ticket page, which still remembers the sorted, filtered list.
    */
   public function testEditAndDeleteReturnToSortedList() {
     $this->backdropLogin($this->adminUser);
@@ -2546,7 +2549,12 @@ class DropTicketsSortTest extends DropTicketsTestBase {
     $this->clickLink('Ticket opened from list');
     $this->clickLink(t('Edit ticket'));
     $this->backdropPost(NULL, array('title' => 'Updated from list'), t('Update ticket'));
-    $this->assertUrl('drop/tickets', $options, 'Saving an edit returns to the same sorted, filtered list.');
+    $url = urldecode($this->getUrl());
+    $this->assertTrue(preg_match('@drop/tickets/\d+\?@', $url) === 1 && strpos($url, 'ticket_report[query][sort]=priority') !== FALSE, 'Saving an edit returns to the ticket page, which still knows the list.');
+
+    $this->clickLink(t('Delete'));
+    $this->backdropPost(NULL, array(), t('Delete'));
+    $this->assertUrl('drop/tickets', $options, 'Deleting returns to the same sorted, filtered list.');
   }
 
   /**
@@ -4420,5 +4428,96 @@ class DropTicketsPersonalGoalTest extends DropTicketsTestBase {
     $this->backdropPost(NULL, array(), t('Update ticket'));
     $saved = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
     $this->assertEqual((int) reset($saved)->goal_id, (int) $goal->gid, "Saving the ticket keeps the goal link.");
+  }
+}
+
+/**
+ * Tests returning people to where they were after ticket actions (tid 970).
+ */
+class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
+
+  public static function getInfo() {
+    return array(
+      'name'        => 'DropTickets: return after an action',
+      'description' => 'Ticket edit, child add, comments, Cancel and the kanban board return people to where they started.',
+      'group'       => 'DropTickets',
+    );
+  }
+
+  public function setUp() {
+    parent::setUp('droptickets');
+    $this->adminUser = $this->backdropCreateUser(array(
+      'access droptickets',
+      'administer droptickets',
+      'delete droptickets',
+    ));
+  }
+
+  /**
+   * Returns the href of the first link matching an XPath, decoded.
+   */
+  protected function linkHref($xpath, array $args = array()) {
+    $links = $this->xpath($xpath, $args);
+    return $links ? urldecode(html_entity_decode((string) $links[0]['href'])) : '';
+  }
+
+  /**
+   * Editing from the ticket page returns there, keeping the list it came from.
+   */
+  public function testEditFromTicketPage() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->adminUser);
+    $report = array('ticket_report' => array('path' => 'drop/tickets', 'query' => array('status' => 'all')));
+
+    $this->backdropGet('drop/tickets/' . $ticket->tid, array('query' => $report));
+    $href = $this->linkHref('//a[contains(@class, "droptickets-sidebar-edit")]');
+    $this->assertTrue(strpos($href, 'destination=drop/tickets/' . $ticket->tid) !== FALSE, 'The sidebar Edit link brings people back to the ticket page.');
+
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->clickLink(t('Edit ticket'));
+    $this->backdropPost(NULL, array('title' => 'Renamed from the ticket page'), t('Update ticket'));
+    $this->assertTrue(preg_match('@drop/tickets/' . $ticket->tid . '(\?|$)@', $this->getUrl()) === 1, 'Saving lands on the ticket page.');
+
+    // Cancel follows a destination, and parses its query.
+    $this->backdropGet('drop/tickets/' . $ticket->tid . '/edit', array('query' => array('destination' => 'drop/tickets?status=all')));
+    $cancel = $this->linkHref('//a[text()="Cancel"]');
+    $this->assertTrue(strpos($cancel, 'drop/tickets?status=all') !== FALSE, 'Cancel goes back to the list with its filter.');
+  }
+
+  /**
+   * "+ Add child ticket" returns to the parent.
+   */
+  public function testAddChildReturnsToParent() {
+    $parent = $this->createTestTicket($this->createTestProject(), array('title' => 'Parent ticket'));
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $parent->tid);
+    $href = $this->linkHref('//a[contains(@href, "parent_tid")]');
+    $this->assertTrue(strpos($href, 'destination=drop/tickets/' . $parent->tid) !== FALSE, 'The child link carries the parent as destination.');
+
+    $this->clickLink(t('+ Add child ticket'));
+    $this->backdropPost(NULL, array(
+      'title'       => 'Child from parent',
+      'type'        => 'task',
+      'body[value]' => 'Body.',
+    ), t('Add ticket'));
+    $this->assertTrue(preg_match('@drop/tickets/' . $parent->tid . '(\?|$)@', $this->getUrl()) === 1, 'Adding a child returns to the parent.');
+    $this->assertLink('Child from parent', 0, 'The message links the new child.');
+  }
+
+  /**
+   * A comment keeps the ticket page's list; the kanban board is remembered.
+   */
+  public function testCommentAndKanbanKeepTheList() {
+    $ticket = $this->createTestTicket($this->createTestProject());
+    $this->backdropLogin($this->adminUser);
+
+    $report = array('ticket_report' => array('path' => 'drop/tickets/kanban', 'query' => array('assignee' => '5')));
+    $this->backdropPost('drop/tickets/' . $ticket->tid . '/comment', array('body' => 'Kept list.'), t('Post comment'), array('query' => $report));
+    $url = urldecode($this->getUrl());
+    $this->assertTrue(strpos($url, 'drop/tickets/' . $ticket->tid) !== FALSE && strpos($url, 'ticket_report[path]=drop/tickets/kanban') !== FALSE, 'After a comment the ticket page still knows its list.');
+
+    $this->backdropPost('drop/tickets/' . $ticket->tid . '/delete', array(), t('Delete'), array('query' => $report));
+    $url = urldecode($this->getUrl());
+    $this->assertTrue(strpos($url, 'drop/tickets/kanban') !== FALSE && strpos($url, 'assignee=5') !== FALSE, 'Deleting a ticket opened from the board returns to the board with its filter.');
   }
 }

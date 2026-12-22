@@ -1186,6 +1186,12 @@ function droptickets_kanban_page() {
 
   $module_path = backdrop_get_path('module', 'droptickets');
   $kanban_modals = (bool) config_get('droptickets.settings', 'kanban_modals');
+  // Tickets opened from the board remember it, so a later Edit or Delete
+  // returns here with the same filters (tid 970).
+  $kanban_link_options = droptickets_ticket_report_link_options(array(
+    'path'  => 'drop/tickets/kanban',
+    'query' => backdrop_get_query_parameters(),
+  ));
 
   $js_settings = array(
     'kanbanStatusUrl' => url('drop/tickets/'),
@@ -1545,10 +1551,10 @@ function droptickets_kanban_page() {
         }
         $board .= '<div class="droptickets-kanban-card-id">' . droptickets_milestone_marker($ticket) . '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>' . $flag_html . $age_badge_html . _droptickets_overdue_flag($ticket) . '</div>';
         if ($kanban_modals) {
-          $board .= '<div class="droptickets-kanban-card-title"><a href="' . url('drop/tickets/' . $ticket->tid) . '" class="droptickets-modal-open" data-tid="' . (int) $ticket->tid . '">' . check_plain($ticket->title) . '</a></div>';
+          $board .= '<div class="droptickets-kanban-card-title"><a href="' . check_plain(url('drop/tickets/' . $ticket->tid, $kanban_link_options)) . '" class="droptickets-modal-open" data-tid="' . (int) $ticket->tid . '">' . check_plain($ticket->title) . '</a></div>';
         }
         else {
-          $board .= '<div class="droptickets-kanban-card-title">' . l($ticket->title, 'drop/tickets/' . $ticket->tid) . '</div>';
+          $board .= '<div class="droptickets-kanban-card-title">' . l($ticket->title, 'drop/tickets/' . $ticket->tid, $kanban_link_options) . '</div>';
         }
         $board .= $parent_html;
         $board .= '<div class="droptickets-kanban-card-meta">';
@@ -2647,7 +2653,8 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $action_options = droptickets_ticket_report_link_options(droptickets_ticket_report_return());
     $sidebar .= '<div class="droptickets-sidebar-actions">';
     if ($can_edit) {
-      $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', $action_options + array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
+      // Saving returns to this ticket page (with its list), not to the list.
+      $sidebar .= l(t('Edit ticket'), 'drop/tickets/' . $ticket->tid . '/edit', drop_suite_return_link_options($action_options) + array('attributes' => array('class' => array('droptickets-sidebar-edit'))));
       if (!empty($ticket->import_id)) {
         $sidebar .= l(t('Activate'), 'drop/tickets/' . $ticket->tid . '/activate', array('attributes' => array('class' => array('droptickets-sidebar-activate'))));
       }
@@ -2817,13 +2824,11 @@ function droptickets_ticket_view(DropTicket $ticket) {
   global $user;
   $watcher_uids    = array_map('intval', droptickets_watchers_get($ticket->tid));
   $is_watching     = in_array((int) $user->uid, $watcher_uids);
-  $ticket_path     = 'drop/tickets/' . $ticket->tid;
-  $watch_dest      = $ticket_path;
   $watch_label     = $is_watching ? t('Watching') : t('Watch');
   $watch_icon      = icon('eye' . ($is_watching ? '-slash' : ''), array('attributes' => array('width' => 13, 'height' => 13)));
   $watch_toggle    = l($watch_icon . ' ' . $watch_label, 'drop/tickets/' . $ticket->tid . '/watch', array(
     'html'       => TRUE,
-    'query'      => array('destination' => $watch_dest),
+    'query'      => backdrop_get_destination(),
     'attributes' => array('class' => array($is_watching ? 'droptickets-watch-btn is-watching' : 'droptickets-watch-btn')),
   ));
 
@@ -3031,7 +3036,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   foreach ($related as $rel) {
     if (!isset($related_tickets[$rel->related_tid])) { continue; }
     $related_count++;
-    $remove = l(t('Remove'), 'drop/tickets/' . $ticket->tid . '/unrelate/' . $rel->trid);
+    $remove = l(t('Remove'), 'drop/tickets/' . $ticket->tid . '/unrelate/' . $rel->trid, droptickets_ticket_report_link_options(droptickets_ticket_report_return()));
     $rows .= _droptickets_linked_ticket_row($related_tickets[$rel->related_tid], $link_projects, $rel->rel_label, $status_options, $done_statuses, $remove);
   }
 
@@ -3073,10 +3078,11 @@ function droptickets_ticket_view(DropTicket $ticket) {
 
   $add_links = array();
   if ($can_create) {
-    $add_links[] = l(t('+ Add child ticket'), 'drop/tickets/add', array('query' => array('parent_tid' => $ticket->tid)));
+    // Back to this parent after adding (the child shows under Linked tickets).
+    $add_links[] = l(t('+ Add child ticket'), 'drop/tickets/add', drop_suite_return_link_options(array('query' => array('parent_tid' => $ticket->tid))));
   }
   if ($can_update) {
-    $add_links[] = l(t('+ Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate');
+    $add_links[] = l(t('+ Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate', droptickets_ticket_report_link_options(droptickets_ticket_report_return()));
   }
   if ($add_links) {
     $main .= '<p class="droptickets-related-add">' . implode(' &nbsp;&middot;&nbsp; ', $add_links) . '</p>';
@@ -3195,9 +3201,9 @@ function droptickets_ticket_view(DropTicket $ticket) {
         . $email_badge;
       if (droptickets_comment_access('update', (object) $comment)) {
         $main .= '<span class="droptickets-comment-actions">'
-          . l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/comment/' . $comment->tcid . '/edit')
+          . l(t('Edit'), 'drop/tickets/' . $ticket->tid . '/comment/' . $comment->tcid . '/edit', droptickets_ticket_report_link_options(droptickets_ticket_report_return()))
           . ' · '
-          . l(t('Delete'), 'drop/tickets/' . $ticket->tid . '/comment/' . $comment->tcid . '/delete')
+          . l(t('Delete'), 'drop/tickets/' . $ticket->tid . '/comment/' . $comment->tcid . '/delete', droptickets_ticket_report_link_options(droptickets_ticket_report_return()))
           . '</span>';
       }
       $main .= '</div>';
@@ -4587,7 +4593,7 @@ function droptickets_review_page() {
   $clear_link = $reviewed_count
     ? l(t('Clear @count reviewed flag(s)', array('@count' => $reviewed_count)),
         'drop/tickets/review/clear',
-        array('query' => array('token' => backdrop_get_token('review-clear'))))
+        array('query' => array('token' => backdrop_get_token('review-clear')) + backdrop_get_destination()))
     : '';
   $output['controls'] = array(
     '#markup' => '<div class="droptickets-review-controls">'

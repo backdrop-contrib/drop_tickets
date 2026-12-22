@@ -416,8 +416,11 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL) {
     '#type'  => 'submit',
     '#value' => $is_edit ? t('Update ticket') : t('Add ticket'),
   );
-  $form['actions']['cancel'] = array(
-    '#markup' => ' ' . l(t('Cancel'), $is_edit ? 'drop/tickets/' . $ticket->tid : 'drop/tickets', $ticket_link_options),
+  // Back to where the person started (?destination=), else the ticket (with
+  // its list) or the ticket list.
+  $form['actions']['cancel'] = drop_suite_cancel_link(
+    $is_edit ? 'drop/tickets/' . $ticket->tid : 'drop/tickets',
+    isset($ticket_link_options['query']) ? $ticket_link_options['query'] : array()
   );
 
   return $form;
@@ -705,7 +708,7 @@ function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) 
   );
   $form['actions'] = array('#type' => 'actions');
   $form['actions']['submit'] = array('#type' => 'submit', '#value' => t('Review merge'));
-  $form['actions']['cancel'] = array('#type' => 'link', '#title' => t('Cancel'), '#href' => $cancel);
+  $form['actions']['cancel'] = drop_suite_cancel_link($cancel, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
   $form['#validate'][] = 'droptickets_ticket_merge_destination_validate';
   $form['#submit'][] = 'droptickets_ticket_merge_review_submit';
   return $form;
@@ -888,9 +891,7 @@ function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
     '#type'  => 'submit',
     '#value' => t('Add relation'),
   );
-  $form['actions']['cancel'] = array(
-    '#markup' => ' ' . l(t('Cancel'), 'drop/tickets/' . $ticket->tid),
-  );
+  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
 
   return $form;
 }
@@ -962,7 +963,7 @@ function droptickets_relate_form_submit($form, &$form_state) {
     ->execute();
 
   backdrop_set_message(t('Relation added.'));
-  $form_state['redirect'] = 'drop/tickets/' . $ticket->tid;
+  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
 }
 
 /**
@@ -1003,7 +1004,7 @@ function droptickets_unrelate_confirm_form_submit($form, &$form_state) {
     ->condition('trid', $form['#trid'])
     ->execute();
   backdrop_set_message(t('Relationship removed.'));
-  $form_state['redirect'] = 'drop/tickets/' . $ticket->tid;
+  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1093,9 +1094,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
     '#type'  => 'submit',
     '#value' => $is_edit ? t('Update comment') : t('Post comment'),
   );
-  $form['actions']['cancel'] = array(
-    '#markup' => ' ' . l(t('Cancel'), 'drop/tickets/' . $ticket->tid),
-  );
+  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
 
   return $form;
 }
@@ -1202,7 +1201,7 @@ function droptickets_comment_form_submit($form, &$form_state) {
   droptickets_notify_report($comment->body, $comment->tid, $comment->tcid, $user->uid, $watchers);
 
   backdrop_set_message(t('Comment saved.'));
-  $form_state['redirect'] = 'drop/tickets/' . $values['tid'];
+  $form_state['redirect'] = droptickets_ticket_page_redirect($values['tid']);
 }
 
 // ---------------------------------------------------------------------------
@@ -1232,7 +1231,7 @@ function droptickets_comment_delete_form_submit($form, &$form_state) {
   $tid     = $comment->tid;
   $comment->delete();
   backdrop_set_message(t('Comment deleted.'));
-  $form_state['redirect'] = 'drop/tickets/' . $tid;
+  $form_state['redirect'] = droptickets_ticket_page_redirect($tid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1290,7 +1289,7 @@ function droptickets_watchers_form_submit($form, &$form_state) {
       ->execute();
   }
 
-  $form_state['redirect'] = 'drop/tickets/' . $ticket->tid;
+  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
 }
 
 // ---------------------------------------------------------------------------

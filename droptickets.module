@@ -2073,6 +2073,7 @@ function droptickets_ticket_report_return() {
     'drop/tickets/reports/stale' => array('pid', 'assignee', 'status'),
     'drop/tickets/flagged' => array('type'),
     'drop/tickets/review' => array('pid', 'tag', 'status'),
+    'drop/tickets/kanban' => array('board', 'pid', 'assignee', 'toplevel'),
   );
   if (!is_array($report) || !isset($report['path']) || !is_string($report['path']) || !isset($filters_by_path[$report['path']])) {
     return NULL;
@@ -2088,6 +2089,23 @@ function droptickets_ticket_report_return() {
  */
 function droptickets_ticket_report_link_options($report) {
   return $report ? array('query' => array('ticket_report' => $report)) : array();
+}
+
+/**
+ * Returns a redirect to a ticket's page that keeps the list it was opened from.
+ *
+ * For forms on or reached from the ticket page (comments, relations,
+ * watchers): the ticket page's report context (?ticket_report=) survives, so a
+ * later Edit or Delete still returns to that list (tid 970).
+ *
+ * @param int $tid
+ *   The ticket ID.
+ *
+ * @return array
+ *   A $form_state['redirect'] value: the path and its url() options.
+ */
+function droptickets_ticket_page_redirect($tid) {
+  return array('drop/tickets/' . (int) $tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return()));
 }
 
 /**

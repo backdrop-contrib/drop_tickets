@@ -171,3 +171,9 @@ name = DropTickets: personal goals
 description = The ticket page and form don't show someone else's personal goal, and saving keeps the link.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsReturnAfterActionTest]
+name = DropTickets: return after an action
+description = Ticket edit, child add, comments, Cancel and the kanban board return people to where they started.
+group = DropTickets
+file = droptickets.test
