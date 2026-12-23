@@ -183,3 +183,9 @@ name = DropTickets: return after an action
 description = Ticket edit, child add, comments, Cancel and the kanban board return people to where they started.
 group = DropTickets
 file = droptickets.test
+
+[DropTicketsProfilesTest]
+name = DropTickets: profiles
+description = Names in tickets link to colleague profiles, and a profile lists only projects the viewer can see.
+group = DropTickets
+file = droptickets_profiles.test

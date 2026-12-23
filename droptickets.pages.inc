@@ -3168,6 +3168,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
   foreach ($timeline as $item) {
     $account = isset($all_accounts[$item['data']->uid]) ? $all_accounts[$item['data']->uid] : NULL;
     $author  = $account ? check_plain($account->name) : t('Unknown');
+    $author_link = $account && function_exists('drop_suite_profile_name_link') ? drop_suite_profile_name_link($account) : $author;
     $date    = format_date($item['created'], 'custom', 'M j, Y g:i A');
 
     if ($item['type'] === 'event') {
@@ -3186,7 +3187,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
         $main .= check_plain($item['data']->message);
       }
       else {
-        $main .= '<strong>' . $author . '</strong> ' . check_plain($item['data']->message);
+        $main .= '<strong>' . $author_link . '</strong> ' . check_plain($item['data']->message);
       }
       $main .= '</span>';
       $main .= '<span class="droptickets-event-date">' . $date . '</span>';
@@ -3220,7 +3221,7 @@ function droptickets_ticket_view(DropTicket $ticket) {
         $email_badge = '<span class="droptickets-comment-email-badge droptickets-comment-email-badge--in">' . t('Email received') . '</span>';
       }
       $main .= '<div class="droptickets-comment-meta">'
-        . '<strong class="droptickets-comment-author">' . $author . '</strong>'
+        . '<strong class="droptickets-comment-author">' . $author_link . '</strong>'
         . '<span class="droptickets-comment-date">' . $date . '</span>'
         . $new_badge
         . $email_badge;
