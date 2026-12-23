@@ -3923,6 +3923,38 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
   }
 
   /**
+   * The project page adds a ticket, milestone or discussion in a modal.
+   *
+   * The buttons are built by Drop Suite (drop_suite.admin.inc); the forms and
+   * their modal paths come from Drop Tickets.
+   */
+  public function testProjectPageAddButtons() {
+    $project = $this->createTestProject();
+    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access projects')));
+    $this->backdropGet('drop/projects/' . $project->pid);
+    foreach (array(
+      'drop/tickets/add?' => 'Add ticket',
+      'drop/tickets/add/milestone?' => 'Add milestone',
+      'drop/tickets/add/discussion?' => 'Add discussion',
+    ) as $href => $label) {
+      $links = $this->xpath('//summary//a[contains(@class, "drop-section-add") and contains(@class, "use-ajax") and contains(@href, :href) and contains(@href, :pid) and normalize-space(text())=:label]', array(
+        ':href' => $href,
+        ':pid' => 'pid=' . $project->pid,
+        ':label' => $label,
+      ));
+      $this->assertEqual(count($links), 1, $label . ' is a button in the Tickets header that opens a modal for this project.');
+    }
+
+    // Without JavaScript, a milestone added from the button lands in this
+    // project and returns to its page.
+    $this->clickLink('Add milestone');
+    $this->backdropPost(NULL, array('title' => 'Project milestone'), t('Add milestone'));
+    $this->assertTrue(preg_match('@drop/projects/' . $project->pid . '(\?|$)@', $this->getUrl()) === 1, 'Adding returns to the project page.');
+    $pid = db_query("SELECT pid FROM {drop_ticket} WHERE title = 'Project milestone' AND type = 'milestone'")->fetchField();
+    $this->assertEqual($pid, $project->pid, 'The milestone belongs to the project.');
+  }
+
+  /**
    * Done and Closed are finished; open work leaves out Icebox and Done.
    */
   public function testStatusSets() {
