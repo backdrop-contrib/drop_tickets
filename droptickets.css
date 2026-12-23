@@ -1221,15 +1221,12 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-top: 0.25rem;
 }
 
+/* The summary keeps the theme's colours: themes such as Opera put summaries
+   on a tinted bar, where a fixed light grey couldn't be read. */
 .droptickets-watchers-manage summary {
   font-size: 0.78em;
-  color: #aaa;
   cursor: pointer;
   user-select: none;
-}
-
-.droptickets-watchers-manage summary:hover {
-  color: #666;
 }
 
 .droptickets-watchers-manage .form-checkboxes {
