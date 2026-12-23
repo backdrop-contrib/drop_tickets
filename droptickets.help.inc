@@ -11,15 +11,17 @@
  *   Help items keyed by id.
  */
 function _droptickets_help_items() {
-  // Discussions is the ticket list with ?status=discussions, and panels match
-  // on the path only, so pick the panel for the list being shown.
-  $on_discussions = current_path() === 'drop/tickets' && isset($_GET['status']) && $_GET['status'] === 'discussions';
+  // Discussions is the ticket list with ?type=discussion (or the older
+  // ?status=discussions), and panels match on the path only, so pick the
+  // panel for the list being shown.
+  $on_discussions = current_path() === 'drop/tickets'
+    && ((isset($_GET['type']) && $_GET['type'] === 'discussion') || (isset($_GET['status']) && $_GET['status'] === 'discussions'));
   $list_paths = array('drop/tickets', 'drop/tickets/all');
 
   $items['droptickets.list'] = array(
     'type' => 'page',
     'title' => t('Tickets'),
-    'text' => t('Open tickets for all projects, with the most recently active first (the latest change or comment). Choose <em>Priority</em> in the sort list to see the most urgent first instead. Use the other filters to narrow the list by status, project or tag, or search by title or number. Finished tickets are hidden: choose <em>All tickets</em> in the status filter to see them.')
+    'text' => t('Open tickets for all projects, with the most recently active first (the latest change or comment). Choose <em>Priority</em> in the sort list to see the most urgent first instead. Use the other filters to narrow the list by status, type, project or tag, or search by title or number. Finished tickets are hidden: choose <em>Any status</em> in the status filter to see them. Discussions are listed separately, under the Discussions tab or <em>Discussion</em> in the type filter; <em>All types</em> shows everything together.')
     . _droptickets_help_settings_link(t('Choose which features show on these pages in the Drop Tickets settings.')),
     'paths' => $on_discussions ? array() : $list_paths,
     'guide' => 'tickets',
@@ -82,7 +84,7 @@ function _droptickets_help_items() {
   $items['droptickets.discussions'] = array(
     'type' => 'page',
     'title' => t('Discussions'),
-    'text' => t('Tickets for talking something through and reaching a decision, rather than for doing a piece of work. Each discussion has a facilitator, who keeps it moving, and a "decision by" date. When the decision is made, write it in a comment and set the status to Concluded. To start one, add a ticket and choose the type <em>Discussion</em>.'),
+    'text' => t('Tickets for talking something through and reaching a decision, rather than for doing a piece of work. Each discussion has a facilitator, who keeps it moving, and a "decision by" date. When the decision is made, write it in a comment and set the status to Concluded. To start one, choose <em>Discussion</em> in the Add menu or behind the arrow of the "Add ticket" button.'),
     'paths' => $on_discussions ? $list_paths : array(),
     'guide' => 'tickets-discussions',
   );

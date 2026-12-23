@@ -698,7 +698,17 @@ function droptickets_ticket_form_submit($form, &$form_state) {
     backdrop_set_message(t('Milestone !link saved.', array('!link' => $ticket_link)));
   }
   elseif ($ticket->type === 'discussion') {
-    backdrop_set_message(t('Discussion !link saved.', array('!link' => $ticket_link)));
+    // The default ticket list leaves discussions out, so say where to find a
+    // new one.
+    if ($is_new) {
+      backdrop_set_message(t('Discussion !link saved. Find it with the other discussions under !discussions.', array(
+        '!link' => $ticket_link,
+        '!discussions' => l(t('Discussions'), 'drop/tickets', array('query' => array('type' => 'discussion'))),
+      )));
+    }
+    else {
+      backdrop_set_message(t('Discussion !link saved.', array('!link' => $ticket_link)));
+    }
   }
   else {
     backdrop_set_message(t('Ticket !link saved.', array('!link' => $ticket_link)));

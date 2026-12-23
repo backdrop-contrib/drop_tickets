@@ -2110,6 +2110,52 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
       ->countQuery()->execute()->fetchField();
     $this->assertEqual(1, (int) $count, 'Ticket without project was saved successfully.');
   }
+
+  /**
+   * The ticket list's Type filter, and the note about discussions it leaves
+   * out (TeamTriplo/drop_suites_lab#7).
+   */
+  public function testListTypeFilter() {
+    $project = $this->createTestProject();
+    $this->createTestTicket($project, array('title' => 'Work item'));
+    $this->createTestTicket($project, array('title' => 'Open talk', 'type' => 'discussion', 'status' => 'disc_open'));
+    $this->createTestTicket($project, array('title' => 'Decided talk', 'type' => 'discussion', 'status' => 'disc_concluded'));
+    $this->backdropLogin($this->adminUser);
+
+    // All work: no discussions, but it says how many it leaves out.
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => 'all')));
+    $this->assertText('Work item', 'All work lists ordinary tickets.');
+    $this->assertNoText('Open talk', 'All work leaves discussions out.');
+    $this->assertText('1 open discussion is not shown here.', 'The list says it leaves a discussion out.');
+    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "droptickets-hidden-notice")]/a[text()="Show discussions" and contains(@href, "type=discussion")]'), 'The note links to the discussions.');
+    $this->assertTrue((bool) $this->xpath('//select[@name="type"]/option[@value="" and @selected]'), 'The Type filter starts on All work.');
+
+    // One type.
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => 'all', 'type' => 'discussion')));
+    $this->assertText('Open talk', 'The Discussion type lists open discussions.');
+    $this->assertNoText('Decided talk', 'Active leaves concluded discussions out.');
+    $this->assertNoText('Work item', 'The Discussion type leaves work out.');
+    $this->assertNoText('not shown here', 'No note when discussions are the list.');
+    $this->assertTrue((bool) $this->xpath('//select[@name="status"]//option[@value="disc_concluded"]'), 'The status filter offers discussion statuses for discussions.');
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => 'all', 'type' => 'discussion', 'status' => 'disc_concluded')));
+    $this->assertText('Decided talk', 'A discussion status can be chosen.');
+
+    // Every type, any status: really everything.
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => 'all', 'type' => 'any', 'status' => 'all_tickets')));
+    $this->assertText('Work item');
+    $this->assertText('Open talk');
+    $this->assertText('Decided talk', 'All types with Any status lists every ticket.');
+
+    // Older links still work.
+    $this->backdropGet('drop/tickets', array('query' => array('pid' => 'all', 'status' => 'discussions')));
+    $this->assertText('Open talk', 'The old Discussions link still lists discussions.');
+    $this->assertNoText('Work item');
+    $this->assertTrue((bool) $this->xpath('//select[@name="type"]//option[@value="discussion" and @selected]'), 'The old link selects the Discussion type.');
+
+    // The Discussions tab is the Type filter.
+    $links = droptickets_drop_section_links('tickets');
+    $this->assertEqual($links['discussions']['options']['query'], array('type' => 'discussion'), 'The Discussions tab links to the Discussion type.');
+  }
 }
 
 /**

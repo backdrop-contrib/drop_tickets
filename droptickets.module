@@ -1099,12 +1099,19 @@ function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
       'milestone' => t('Milestone'),
       'discussion' => t('Discussion'),
     );
-    $list = $path === 'drop/tickets' && isset($_GET['status']) ? $_GET['status'] : '';
+    // On a list of one kind (?type=, or the older ?status=), its Add comes
+    // first.
+    $list = '';
+    if ($path === 'drop/tickets') {
+      $list_status = isset($_GET['status']) ? $_GET['status'] : '';
+      $list = droptickets_list_type_param(isset($_GET['type']) ? $_GET['type'] : '');
+      _droptickets_list_legacy_status($list_status, $list);
+    }
     $first = 'ticket';
-    if ($list === 'discussions') {
+    if ($list === 'discussion') {
       $first = 'discussion';
     }
-    elseif ($list === 'milestones' || $path === 'drop/tickets/overview') {
+    elseif ($list === 'milestone' || $path === 'drop/tickets/overview') {
       $first = 'milestone';
     }
     $link = $add[$first] + array('localized_options' => array(), 'more' => array());
@@ -3925,6 +3932,49 @@ function droptickets_finished_statuses() {
 }
 
 /**
+ * Cleans the ticket list's type filter from the URL.
+ *
+ * @param mixed $value
+ *   The raw value.
+ *
+ * @return string
+ *   '' (all work: every type but discussions), 'any' (every type), or a key
+ *   of droptickets_type_options().
+ */
+function droptickets_list_type_param($value) {
+  if (!is_string($value)) {
+    return '';
+  }
+  if ($value === 'any' || isset(droptickets_type_options()[$value])) {
+    return $value;
+  }
+  return '';
+}
+
+/**
+ * Turns the list's older type-like statuses into a status and a type.
+ *
+ * Before the Type filter, "Discussions" and "Open milestones" were choices in
+ * the status filter (?status=discussions, ?status=milestones). Links and
+ * saved Project Mode filters may still use them.
+ *
+ * @param string $status
+ *   The status filter, changed in place.
+ * @param string $type
+ *   The type filter, changed in place.
+ */
+function _droptickets_list_legacy_status(&$status, &$type) {
+  if ($status === 'discussions') {
+    $status = 'all';
+    $type = 'discussion';
+  }
+  elseif ($status === 'milestones') {
+    $status = 'open_work';
+    $type = 'milestone';
+  }
+}
+
+/**
  * Returns the ticket list's status filter values that aren't statuses.
  *
  * Each picks a set of tickets in _droptickets_filter_ticket_list_query().
@@ -4646,7 +4696,7 @@ function droptickets_drop_section_links($section) {
   $links['discussions'] = array(
     'title'   => t('Discussions'),
     'href'    => 'drop/tickets',
-    'options' => array('query' => array('status' => 'discussions')),
+    'options' => array('query' => array('type' => 'discussion')),
     'weight'  => -5,
     'badge'   => $disc_count ? (int) $disc_count : NULL,
   );

@@ -356,47 +356,68 @@ function _droptickets_priority_field(DropTicket $ticket) {
 
 /**
  * Applies the main ticket list's status, ticket type, and subtask filters.
+ *
+ * @param SelectQueryInterface $query
+ *   A query on {drop_ticket} with the alias "t".
+ * @param string $status
+ *   A status key, or one of droptickets_list_status_extras(), or 'all'
+ *   (active) or 'imported'.
+ * @param bool $show_children
+ *   FALSE to leave out subtasks.
+ * @param string $type
+ *   '' for all work (every type but discussions), 'any' for every type, or a
+ *   type key. See droptickets_list_type_param().
  */
-function _droptickets_filter_ticket_list_query($query, $status, $show_children) {
+function _droptickets_filter_ticket_list_query($query, $status, $show_children, $type = '') {
   if ($status === 'imported') {
     $query->isNotNull('t.import_id');
     return;
   }
 
   $query->isNull('t.import_id');
-  if ($status === 'milestones') {
-    // Open milestones: the overview's "Open milestones" count links here.
-    $query->condition('t.type', 'milestone');
-    $query->condition('t.status', droptickets_open_statuses(), 'IN');
-    return;
-  }
-  if ($status === 'overdue') {
-    // Open work past its due date: the overview's "Overdue" count.
+  _droptickets_list_legacy_status($status, $type);
+
+  // Discussions aren't work: they have their own statuses, and would skew
+  // Open work and Overdue. "All work" leaves them out; the list says how many
+  // it hides.
+  if ($type === '') {
     $query->condition('t.type', 'discussion', '!=');
-    $query->condition('t.status', droptickets_open_statuses(), 'IN');
-    $query->condition('t.due_date', 0, '>');
-    $query->condition('t.due_date', droptickets_today_start(), '<');
-    return;
   }
-  $query->condition('t.type', 'discussion', $status === 'discussions' ? '=' : '!=');
+  elseif ($type !== 'any') {
+    $query->condition('t.type', $type);
+  }
   if (!$show_children) {
     $query->condition(db_or()->condition('t.parent_tid', 0)->isNull('t.parent_tid'));
   }
 
   if ($status === 'all') {
-    $query->condition('t.status', droptickets_active_statuses(), 'IN');
+    // Active: ordinary tickets that aren't on ice or closed, and discussions
+    // that haven't concluded.
+    $query->condition('t.status', array_merge(droptickets_active_statuses(), droptickets_active_discussion_statuses()), 'IN');
   }
   elseif ($status === 'open_work') {
-    // Open work (not Done yet), without the milestones that group it: the
-    // overview's "Open tickets" count.
-    $query->condition('t.type', 'milestone', '!=');
+    // Open (not Done yet). For all work, without the milestones that group
+    // it: the overview's "Open tickets" count.
+    if ($type === '') {
+      $query->condition('t.type', 'milestone', '!=');
+    }
+    $query->condition('t.status', array_merge(droptickets_open_statuses(), droptickets_active_discussion_statuses()), 'IN');
+  }
+  elseif ($status === 'overdue') {
+    // Open work past its due date: the overview's "Overdue" count. A
+    // discussion's date is when it should be decided, not a deadline.
+    $query->condition('t.type', 'discussion', '!=');
     $query->condition('t.status', droptickets_open_statuses(), 'IN');
+    $query->condition('t.due_date', 0, '>');
+    $query->condition('t.due_date', droptickets_today_start(), '<');
   }
   elseif ($status === 'finished_recent') {
-    // Tickets finished in the last 30 days: the overview's "Finished" count.
-    // The last edit stands in for the finishing date.
-    $query->condition('t.type', 'milestone', '!=');
-    $query->condition('t.status', droptickets_finished_statuses(), 'IN');
+    // Finished in the last 30 days: the overview's "Finished" count. The last
+    // edit stands in for the finishing date.
+    if ($type === '') {
+      $query->condition('t.type', 'milestone', '!=');
+    }
+    $query->condition('t.status', array_merge(droptickets_finished_statuses(), array('disc_concluded')), 'IN');
     $query->condition('t.changed', REQUEST_TIME - DROPTICKETS_FINISHED_RECENT_DAYS * 86400, '>=');
   }
   elseif (!in_array($status, droptickets_list_status_extras(), TRUE)) {
@@ -509,10 +530,15 @@ function droptickets_list_page() {
   // 'all_tickets' = truly everything including done
   // 'imported'    = imported tickets only
   // anything else = a specific status value
-  $valid_statuses = array_merge(array('all', 'imported'), droptickets_list_status_extras(), array_keys(droptickets_status_options()));
+  $valid_statuses = array_merge(array('all', 'imported'), droptickets_list_status_extras(), array_keys(droptickets_all_status_options()));
   $status = (isset($_GET['status']) && in_array($_GET['status'], $valid_statuses))
     ? $_GET['status']
     : 'all';
+
+  // Type filter: all work (the default; every type but discussions), every
+  // type, or one type.
+  $type = droptickets_list_type_param(isset($_GET['type']) ? $_GET['type'] : '');
+  _droptickets_list_legacy_status($status, $type);
 
   // Search query.
   $search = isset($_GET['search']) ? trim($_GET['search']) : '';
@@ -547,27 +573,30 @@ function droptickets_list_page() {
   if (isset($_GET['enter_mode'])) {
     droptickets_project_mode_set($user->uid, 'all', t('All Tickets'), 'drop/tickets', array(
       'status'   => $status !== 'all' ? $status : NULL,
+      'type'     => $type !== '' ? $type : NULL,
       'pid'      => $pid_param ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
       'assignee' => $assignee_param ?: NULL,
       'sort'     => $sort !== 'recent' ? $sort : NULL,
     ));
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'type' => $type !== '' ? $type : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
   if (isset($_GET['exit_mode'])) {
     droptickets_project_mode_clear($user->uid);
-    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
+    $rq = array_filter(array('status' => $status !== 'all' ? $status : NULL, 'type' => $type !== '' ? $type : NULL, 'pid' => $pid_param ?: NULL, 'tag' => $tag_filter ?: NULL, 'search' => $search ?: NULL, 'assignee' => $assignee_param ?: NULL, 'sort' => $sort !== 'recent' ? $sort : NULL));
     backdrop_goto('drop/tickets', array('query' => $rq));
     return;
   }
 
   // If in project mode on All Tickets and no URL params, restore frozen filters.
-  if ($all_mode_active && !isset($_GET['status']) && !isset($_GET['pid']) && !isset($_GET['tag']) && !isset($_GET['search']) && !isset($_GET['assignee']) && !isset($_GET['sort'])) {
+  if ($all_mode_active && !isset($_GET['status']) && !isset($_GET['type']) && !isset($_GET['pid']) && !isset($_GET['tag']) && !isset($_GET['search']) && !isset($_GET['assignee']) && !isset($_GET['sort'])) {
     $f              = $project_mode['filters'];
     $status         = !empty($f['status'])   ? $f['status']           : 'all';
+    $type           = droptickets_list_type_param(!empty($f['type']) ? $f['type'] : '');
+    _droptickets_list_legacy_status($status, $type);
     $pid_param      = !empty($f['pid'])      ? droptickets_project_param($f['pid']) : '';
     $tag_filter     = !empty($f['tag'])      ? (int) $f['tag']        : 0;
     $search         = !empty($f['search'])   ? (string) $f['search']  : '';
@@ -576,9 +605,10 @@ function droptickets_list_page() {
     $sort            = droptickets_list_sort_param(!empty($f['sort']) ? $f['sort'] : '');
   }
   // If in project mode on All Tickets and filters changed, update the saved state.
-  elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']) || isset($_GET['sort']))) {
+  elseif ($all_mode_active && (isset($_GET['status']) || isset($_GET['type']) || isset($_GET['pid']) || isset($_GET['tag']) || isset($_GET['search']) || isset($_GET['assignee']) || isset($_GET['sort']))) {
     droptickets_project_mode_set($user->uid, 'all', t('All Tickets'), 'drop/tickets', array(
       'status'   => $status !== 'all' ? $status : NULL,
+      'type'     => $type !== '' ? $type : NULL,
       'pid'      => $pid_param ?: NULL,
       'tag'      => $tag_filter ?: NULL,
       'search'   => $search ?: NULL,
@@ -592,6 +622,7 @@ function droptickets_list_page() {
   // The current filters, for links that change one thing and keep the rest.
   $current_query = array_filter(array(
     'status'        => $status !== 'all' ? $status : NULL,
+    'type'          => $type !== '' ? $type : NULL,
     'pid'           => $pid_param ?: NULL,
     'tag'           => $tag_filter ?: NULL,
     'search'        => $search !== '' ? $search : NULL,
@@ -605,22 +636,40 @@ function droptickets_list_page() {
   // Combined filter row: status dropdown + project dropdown + search + add link.
 
   // Status select — "Active" (everything except Icebox and Closed) first,
-  // then individual statuses grouped, then "All tickets" and "Imported".
+  // then individual statuses grouped, then "Any status" and "Imported".
+  // Discussions have their own statuses, so the list follows the type.
+  if ($type === 'discussion') {
+    $by_status = droptickets_discussion_status_options();
+  }
+  elseif ($type === 'any') {
+    $by_status = droptickets_all_status_options();
+  }
+  else {
+    $by_status = droptickets_status_options();
+  }
   $status_opts_html = '<option value="all"' . ($status === 'all' ? ' selected' : '') . '>' . t('Active') . '</option>';
   $status_opts_html .= '<optgroup label="' . t('By status') . '">';
-  foreach (droptickets_status_options() as $skey => $slabel) {
+  foreach ($by_status as $skey => $slabel) {
     $status_opts_html .= '<option value="' . check_plain($skey) . '"' . ($status === $skey ? ' selected' : '') . '>' . check_plain($slabel) . '</option>';
   }
   $status_opts_html .= '</optgroup>';
   $status_opts_html .= '<optgroup label="' . t('Other') . '">';
-  $status_opts_html .= '<option value="discussions"' . ($status === 'discussions' ? ' selected' : '') . '>' . t('Discussions') . '</option>';
-  $status_opts_html .= '<option value="milestones"' . ($status === 'milestones' ? ' selected' : '') . '>' . t('Open milestones') . '</option>';
-  $status_opts_html .= '<option value="open_work"' . ($status === 'open_work' ? ' selected' : '') . '>' . t('Open work') . '</option>';
+  $status_opts_html .= '<option value="open_work"' . ($status === 'open_work' ? ' selected' : '') . '>' . t('Not done yet') . '</option>';
   $status_opts_html .= '<option value="overdue"' . ($status === 'overdue' ? ' selected' : '') . '>' . t('Overdue') . '</option>';
   $status_opts_html .= '<option value="finished_recent"' . ($status === 'finished_recent' ? ' selected' : '') . '>' . t('Finished in the last @days days', array('@days' => DROPTICKETS_FINISHED_RECENT_DAYS)) . '</option>';
-  $status_opts_html .= '<option value="all_tickets"' . ($status === 'all_tickets' ? ' selected' : '') . '>' . t('All tickets') . '</option>';
+  $status_opts_html .= '<option value="all_tickets"' . ($status === 'all_tickets' ? ' selected' : '') . '>' . t('Any status') . '</option>';
   $status_opts_html .= '<option value="imported"' . ($status === 'imported' ? ' selected' : '') . '>' . t('Imported') . '</option>';
   $status_opts_html .= '</optgroup>';
+
+  // Type select — "All work" (every type but discussions) first, then "All
+  // types", then each type. The Discussions tab is a shortcut to one of them.
+  $type_opts_html = '<option value=""' . ($type === '' ? ' selected' : '') . '>' . t('All work') . '</option>'
+    . '<option value="any"' . ($type === 'any' ? ' selected' : '') . '>' . t('All types') . '</option>'
+    . '<optgroup label="' . t('By type') . '">';
+  foreach (droptickets_type_options() as $tkey => $tlabel) {
+    $type_opts_html .= '<option value="' . check_plain($tkey) . '"' . ($type === $tkey ? ' selected' : '') . '>' . check_plain($tlabel) . '</option>';
+  }
+  $type_opts_html .= '</optgroup>';
 
   // Project select — All projects, My projects (teams sites), then every
   // active project.
@@ -694,7 +743,8 @@ function droptickets_list_page() {
 
   $filter_form = '<form method="get" action="' . url('drop/tickets') . '" class="droptickets-filter-form">'
     . $sort_html
-    . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()">' . $status_opts_html . '</select>';
+    . '<select name="status" class="droptickets-filter-select" onchange="this.form.submit()" aria-label="' . t('Status') . '">' . $status_opts_html . '</select>'
+    . '<select name="type" class="droptickets-filter-select" onchange="this.form.submit()" aria-label="' . t('Type') . '">' . $type_opts_html . '</select>';
   if ($assignee_param) {
     // Keep the assignee when another filter changes.
     $filter_form .= '<input type="hidden" name="assignee" value="' . check_plain($assignee_param) . '">';
@@ -801,24 +851,52 @@ function droptickets_list_page() {
 
   // Subtasks are left out below, after the other filters, so the hidden ones
   // can be counted.
-  _droptickets_filter_ticket_list_query($query, $status, TRUE);
+  _droptickets_filter_ticket_list_query($query, $status, TRUE, $type);
 
-  droptickets_project_param_apply($query, $pid_param);
-  if ($assignee_filter) {
-    $query->condition('t.assignee_uid', $assignee_filter);
-  }
-  if ($tag_filter) {
-    $query->join('field_data_field_drop_tags', 'ftag', 'ftag.entity_id = t.tid AND ftag.entity_type = :et AND ftag.deleted = 0', array(':et' => 'drop_ticket'));
-    $query->condition('ftag.field_drop_tags_tid', $tag_filter);
-  }
+  // Project, assignee, tag and search, for this list and for the count of
+  // discussions it leaves out. Returns the search's full-text value, if any.
+  $apply_filters = function ($q) use ($pid_param, $assignee_filter, $tag_filter, $search) {
+    droptickets_project_param_apply($q, $pid_param);
+    if ($assignee_filter) {
+      $q->condition('t.assignee_uid', $assignee_filter);
+    }
+    if ($tag_filter) {
+      $q->join('field_data_field_drop_tags', 'ftag', 'ftag.entity_id = t.tid AND ftag.entity_type = :et AND ftag.deleted = 0', array(':et' => 'drop_ticket'));
+      $q->condition('ftag.field_drop_tags_tid', $tag_filter);
+    }
+    return $search !== '' ? droptickets_search_condition($q, $search) : NULL;
+  };
+  $ft = $apply_filters($query);
   if ($search !== '') {
     // Words in title, body or comments, or a label like TRIP-42. Best title
     // and body matches come first; ties keep the usual priority order.
-    $ft = droptickets_search_condition($query, $search);
     if ($ft !== NULL) {
       $query->addExpression('MATCH(t.title, t.body) AGAINST (:dt_rel IN BOOLEAN MODE)', 'search_relevance', array(':dt_rel' => $ft));
       $order = &$query->getOrderBy();
       $order = array('search_relevance' => 'DESC') + $order;
+    }
+  }
+
+  // All work leaves discussions out: say how many match the other filters,
+  // with a link to them, so a new discussion doesn't seem to disappear.
+  if ($type === '' && in_array($status, array('all', 'all_tickets'), TRUE)) {
+    $disc_query = db_select('drop_ticket', 't')
+      ->addTag('drop_ticket_access');
+    _droptickets_filter_ticket_list_query($disc_query, $status, TRUE, 'discussion');
+    $apply_filters($disc_query);
+    $disc_count = (int) $disc_query->countQuery()->execute()->fetchField();
+    if ($disc_count) {
+      $disc_list_query = array('type' => 'discussion') + $current_query;
+      $output['hidden_discussions'] = array(
+        '#markup' => '<p class="droptickets-hidden-notice">'
+          . icon('chats', array('attributes' => array('width' => 14, 'height' => 14, 'aria-hidden' => 'true')))
+          . ' ' . ($status === 'all'
+            ? format_plural($disc_count, '1 open discussion is not shown here.', '@count open discussions are not shown here.')
+            : format_plural($disc_count, '1 discussion is not shown here.', '@count discussions are not shown here.'))
+          . ' ' . l(t('Show discussions'), 'drop/tickets', array('query' => $disc_list_query))
+          . '</p>',
+        '#weight' => -16,
+      );
     }
   }
 
