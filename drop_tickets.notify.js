@@ -42,7 +42,7 @@
    * Fetches the current unread count from the server.
    */
   function poll() {
-    var url = Backdrop.settings.droptickets && Backdrop.settings.droptickets.notifyUrl;
+    var url = Backdrop.settings.drop_tickets && Backdrop.settings.drop_tickets.notifyUrl;
     if (!url) {
       return;
     }
@@ -53,7 +53,7 @@
     });
   }
 
-  Backdrop.behaviors.dropticketsNotifyPoll = {
+  Backdrop.behaviors.dropTicketsNotifyPoll = {
     attach: function (context) {
       // Only run once on full page load, not on AJAX-attached content.
       if (context !== document) {

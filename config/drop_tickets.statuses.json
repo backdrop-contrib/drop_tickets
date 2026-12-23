@@ -1,5 +1,5 @@
 {
-    "_config_name": "droptickets.statuses",
+    "_config_name": "drop_tickets.statuses",
     "statuses": {
         "icebox": {
             "label": "Icebox",

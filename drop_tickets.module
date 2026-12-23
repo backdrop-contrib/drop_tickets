@@ -1,13 +1,13 @@
 <?php
 /**
  * @file
- * DropTickets — lightweight ticket tracking for small organisations.
+ * Drop Tickets — lightweight ticket tracking for small organisations.
  */
 
 /**
  * How far back "finished recently" looks, in days (overview and list filter).
  */
-define('DROPTICKETS_FINISHED_RECENT_DAYS', 30);
+define('DROP_TICKETS_FINISHED_RECENT_DAYS', 30);
 
 // ---------------------------------------------------------------------------
 // Config
@@ -16,12 +16,12 @@ define('DROPTICKETS_FINISHED_RECENT_DAYS', 30);
 /**
  * Returns whether the CSV importer UI should be exposed.
  *
- * Gated on the droptickets.settings:import_enabled config flag, which
+ * Gated on the drop_tickets.settings:import_enabled config flag, which
  * defaults to FALSE. The flag is flipped via Drop Labs (drop_labs module)
- * or, on grandfathered sites, by droptickets_update_1017().
+ * or, on grandfathered sites, by drop_tickets_update_1017().
  */
-function _droptickets_import_enabled() {
-  return (bool) config_get('droptickets.settings', 'import_enabled');
+function _drop_tickets_import_enabled() {
+  return (bool) config_get('drop_tickets.settings', 'import_enabled');
 }
 
 /**
@@ -30,14 +30,14 @@ function _droptickets_import_enabled() {
  * Declares the CSV importer as an experimental feature for Drop Labs to toggle.
  * Has no effect unless drop_labs is installed — the hook is dormant data then.
  */
-function droptickets_drop_labs_info() {
+function drop_tickets_drop_labs_info() {
   return array(
     'csv_import' => array(
       'title'       => t('Ticket CSV import (JIRA format)'),
       'description' => t('Adds a /drop/tickets/import page that accepts a CSV export from JIRA and creates one ticket per row.'),
       'caveats'     => t('Only maps Summary to title and Description to body. Status, priority, type, assignee, dates, comments, labels, and attachments are not imported. All rows land as open tasks at priority 3. Useful for seeding a project, not for a full JIRA migration.'),
-      'module'      => 'droptickets',
-      'config_name' => 'droptickets.settings',
+      'module'      => 'drop_tickets',
+      'config_name' => 'drop_tickets.settings',
       'config_key'  => 'import_enabled',
       'default'     => FALSE,
     ),
@@ -47,14 +47,14 @@ function droptickets_drop_labs_info() {
 /**
  * Implements hook_config_info().
  */
-function droptickets_config_info() {
+function drop_tickets_config_info() {
   return array(
-    'droptickets.settings' => array(
-      'label' => t('DropTickets settings'),
+    'drop_tickets.settings' => array(
+      'label' => t('Drop Tickets settings'),
       'group' => t('Drop Suite'),
     ),
-    'droptickets.statuses' => array(
-      'label' => t('DropTickets statuses'),
+    'drop_tickets.statuses' => array(
+      'label' => t('Drop Tickets statuses'),
       'group' => t('Drop Suite'),
     ),
   );
@@ -67,11 +67,11 @@ function droptickets_config_info() {
 /**
  * Implements hook_theme().
  */
-function droptickets_theme() {
+function drop_tickets_theme() {
   return array(
-    'droptickets_statuses_form' => array(
+    'drop_tickets_statuses_form' => array(
       'render element' => 'form',
-      'file' => 'droptickets.admin.inc',
+      'file' => 'drop_tickets.admin.inc',
     ),
   );
 }
@@ -83,12 +83,12 @@ function droptickets_theme() {
 /**
  * Implements hook_autoload_info().
  */
-function droptickets_autoload_info() {
+function drop_tickets_autoload_info() {
   return array(
-    'DropTicket'                  => 'droptickets.entity.inc',
-    'DropTicketController'        => 'droptickets.entity.inc',
-    'DropTicketComment'           => 'droptickets.entity.inc',
-    'DropTicketCommentController' => 'droptickets.entity.inc',
+    'DropTicket'                  => 'drop_tickets.entity.inc',
+    'DropTicketController'        => 'drop_tickets.entity.inc',
+    'DropTicketComment'           => 'drop_tickets.entity.inc',
+    'DropTicketCommentController' => 'drop_tickets.entity.inc',
   );
 }
 
@@ -99,7 +99,7 @@ function droptickets_autoload_info() {
 /**
  * Implements hook_entity_info().
  */
-function droptickets_entity_info() {
+function drop_tickets_entity_info() {
   return array(
     'drop_ticket' => array(
       'label'            => t('Ticket'),
@@ -118,13 +118,13 @@ function droptickets_entity_info() {
           'label' => t('Ticket'),
           'admin' => array(
             'path'             => 'drop/tickets/manage',
-            'access arguments' => array('administer droptickets'),
+            'access arguments' => array('administer drop_tickets'),
           ),
         ),
       ),
       'uri callback'    => 'entity_class_uri',
-      'access callback' => 'droptickets_ticket_access',
-      'module'          => 'droptickets',
+      'access callback' => 'drop_tickets_ticket_access',
+      'module'          => 'drop_tickets',
     ),
     'drop_ticket_comment' => array(
       'label'            => t('Ticket comment'),
@@ -136,8 +136,8 @@ function droptickets_entity_info() {
       'fieldable'        => FALSE,
       'entity keys'      => array('id' => 'tcid'),
       'uri callback'     => 'entity_class_uri',
-      'access callback'  => 'droptickets_comment_access',
-      'module'           => 'droptickets',
+      'access callback'  => 'drop_tickets_comment_access',
+      'module'           => 'drop_tickets',
     ),
   );
 }
@@ -154,7 +154,7 @@ function droptickets_entity_info() {
  *
  * Grants download access to private-scheme files stored in field_ticket_files
  * when the requesting user can view at least one ticket that references the
- * file. Without this hook droptickets would never grant access to its own
+ * file. Without this hook drop_tickets would never grant access to its own
  * attachments — team members reported getting access denied errors on
  * perfectly legitimate files.
  *
@@ -179,37 +179,37 @@ function droptickets_entity_info() {
  *
  * Returns TRUE to grant, FALSE to deny, NULL for no opinion.
  */
-function droptickets_file_download_access($field, $entity_type, $entity) {
+function drop_tickets_file_download_access($field, $entity_type, $entity) {
   if ($entity_type !== 'drop_ticket' || $field['field_name'] !== 'field_ticket_files') {
     return NULL;
   }
-  return droptickets_ticket_access('view', $entity);
+  return drop_tickets_ticket_access('view', $entity);
 }
 
-function droptickets_permission() {
+function drop_tickets_permission() {
   return array(
-    'administer droptickets' => array(
-      'title'       => t('Administer DropTickets'),
+    'administer drop_tickets' => array(
+      'title'       => t('Administer Drop Tickets'),
       'description' => t('Full access to all tickets and projects.'),
     ),
-    'access droptickets' => array(
-      'title'       => t('Access DropTickets'),
+    'access drop_tickets' => array(
+      'title'       => t('Access Drop Tickets'),
       'description' => t('View and create tickets.'),
     ),
-    'flag droptickets' => array(
-      'title'       => t('Flag DropTickets'),
+    'flag drop_tickets' => array(
+      'title'       => t('Flag Drop Tickets'),
       'description' => t('Flag and unflag tickets as priority (Project Manager action).'),
     ),
-    'done droptickets' => array(
-      'title'       => t('Mark DropTickets as Done'),
+    'done drop_tickets' => array(
+      'title'       => t('Mark Drop Tickets as Done'),
       'description' => t('Set a ticket status to Done, indicating work is complete. Can be granted to all colleagues.'),
     ),
-    'close droptickets' => array(
-      'title'       => t('Close DropTickets'),
+    'close drop_tickets' => array(
+      'title'       => t('Close Drop Tickets'),
       'description' => t('Permanently close tickets (final PM step after Done). Intended for Project Managers only.'),
     ),
-    'delete droptickets' => array(
-      'title'       => t('Delete DropTickets'),
+    'delete drop_tickets' => array(
+      'title'       => t('Delete Drop Tickets'),
       'description' => t('Permanently delete tickets. Intended for Project Managers only.'),
     ),
   );
@@ -222,9 +222,9 @@ function droptickets_permission() {
 /**
  * Tells whether another module hides a ticket from a person.
  *
- * Asks hook_droptickets_ticket_hidden() (Drop Teams hides other teams'
+ * Asks hook_drop_tickets_ticket_hidden() (Drop Teams hides other teams'
  * tickets when it is on privacy). Hiding wins over every permission,
- * including "administer droptickets": only the module that hides decides who
+ * including "administer drop_tickets": only the module that hides decides who
  * is let through.
  *
  * @param object|null $ticket
@@ -235,7 +235,7 @@ function droptickets_permission() {
  * @return bool
  *   TRUE when a module hides the ticket from this person.
  */
-function droptickets_ticket_hidden($ticket, $account = NULL) {
+function drop_tickets_ticket_hidden($ticket, $account = NULL) {
   global $user;
   if (!$ticket || empty($ticket->tid)) {
     return FALSE;
@@ -243,8 +243,8 @@ function droptickets_ticket_hidden($ticket, $account = NULL) {
   if (!$account) {
     $account = $user;
   }
-  foreach (module_implements('droptickets_ticket_hidden') as $module) {
-    if (module_invoke($module, 'droptickets_ticket_hidden', $ticket, $account)) {
+  foreach (module_implements('drop_tickets_ticket_hidden') as $module) {
+    if (module_invoke($module, 'drop_tickets_ticket_hidden', $ticket, $account)) {
       return TRUE;
     }
   }
@@ -267,37 +267,37 @@ function droptickets_ticket_hidden($ticket, $account = NULL) {
  * @return bool
  *   TRUE when the person has the permission and the ticket is not hidden.
  */
-function droptickets_ticket_permission_access($permission, $ticket = NULL, $account = NULL) {
+function drop_tickets_ticket_permission_access($permission, $ticket = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
   }
-  return user_access($permission, $account) && !droptickets_ticket_hidden($ticket, $account);
+  return user_access($permission, $account) && !drop_tickets_ticket_hidden($ticket, $account);
 }
 
 /**
  * Access callback for drop_ticket entities.
  */
-function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
+function drop_tickets_ticket_access($op, $ticket = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
   }
   // A ticket hidden from this person is closed to every operation but
   // creating one (the project picker limits where).
-  if ($op !== 'create' && droptickets_ticket_hidden($ticket, $account)) {
+  if ($op !== 'create' && drop_tickets_ticket_hidden($ticket, $account)) {
     return FALSE;
   }
   if ($op === 'update' && !empty($ticket->merged_into_tid)) {
     return FALSE;
   }
-  if ($op === 'delete' && !empty($ticket->merged_into_tid) && user_access('access droptickets', $account) && droptickets_close_access($ticket, $account)) {
+  if ($op === 'delete' && !empty($ticket->merged_into_tid) && user_access('access drop_tickets', $account) && drop_tickets_close_access($ticket, $account)) {
     return TRUE;
   }
-  if (user_access('administer droptickets', $account)) {
+  if (user_access('administer drop_tickets', $account)) {
     return TRUE;
   }
-  if (!user_access('access droptickets', $account)) {
+  if (!user_access('access drop_tickets', $account)) {
     return FALSE;
   }
   if (in_array($op, array('view', 'create'))) {
@@ -305,7 +305,7 @@ function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
   }
   // delete requires explicit permission.
   if ($op === 'delete') {
-    return user_access('delete droptickets', $account);
+    return user_access('delete drop_tickets', $account);
   }
   // update: any authenticated team member with access.
   if ($op === 'update') {
@@ -317,42 +317,42 @@ function droptickets_ticket_access($op, $ticket = NULL, $account = NULL) {
 /**
  * Checks whether an administrator or project manager can merge a ticket.
  */
-function droptickets_ticket_merge_access(DropTicket $ticket) {
-  return droptickets_ticket_access('update', $ticket) && droptickets_close_access($ticket);
+function drop_tickets_ticket_merge_access(DropTicket $ticket) {
+  return drop_tickets_ticket_access('update', $ticket) && drop_tickets_close_access($ticket);
 }
 
 /**
  * Access callback for closing (marking done) a ticket.
  */
-function droptickets_done_access($ticket = NULL, $account = NULL) {
+function drop_tickets_done_access($ticket = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
   }
-  if (droptickets_ticket_hidden($ticket, $account)) {
+  if (drop_tickets_ticket_hidden($ticket, $account)) {
     return FALSE;
   }
   // Close permission implies done permission.
-  return user_access('administer droptickets', $account)
-    || user_access('done droptickets', $account)
-    || user_access('close droptickets', $account);
+  return user_access('administer drop_tickets', $account)
+    || user_access('done drop_tickets', $account)
+    || user_access('close drop_tickets', $account);
 }
 
-function droptickets_close_access($ticket = NULL, $account = NULL) {
+function drop_tickets_close_access($ticket = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
   }
-  if (droptickets_ticket_hidden($ticket, $account)) {
+  if (drop_tickets_ticket_hidden($ticket, $account)) {
     return FALSE;
   }
-  return user_access('administer droptickets', $account) || user_access('close droptickets', $account);
+  return user_access('administer drop_tickets', $account) || user_access('close drop_tickets', $account);
 }
 
 /**
  * Access callback for drop_ticket_comment entities.
  */
-function droptickets_comment_access($op, $comment = NULL, $account = NULL) {
+function drop_tickets_comment_access($op, $comment = NULL, $account = NULL) {
   global $user;
   if (!$account) {
     $account = $user;
@@ -360,14 +360,14 @@ function droptickets_comment_access($op, $comment = NULL, $account = NULL) {
   // Comments on a hidden ticket are hidden with it.
   if ($comment && !empty($comment->tid) && $op !== 'create') {
     $parent = entity_load('drop_ticket', array($comment->tid));
-    if ($parent && droptickets_ticket_hidden(reset($parent), $account)) {
+    if ($parent && drop_tickets_ticket_hidden(reset($parent), $account)) {
       return FALSE;
     }
   }
-  if (user_access('administer droptickets', $account)) {
+  if (user_access('administer drop_tickets', $account)) {
     return TRUE;
   }
-  if (!user_access('access droptickets', $account)) {
+  if (!user_access('access drop_tickets', $account)) {
     return FALSE;
   }
   if (in_array($op, array('view', 'create'))) {
@@ -403,15 +403,15 @@ function drop_ticket_comment_load($tcid) {
 /**
  * Implements hook_menu().
  */
-function droptickets_menu() {
+function drop_tickets_menu() {
   $items = array();
 
   $items['drop/tickets'] = array(
     'title'            => 'Tickets',
-    'page callback'    => 'droptickets_list_page',
+    'page callback'    => 'drop_tickets_list_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_NORMAL_ITEM,
   );
   $items['drop/tickets/all'] = array(
@@ -424,10 +424,10 @@ function droptickets_menu() {
   $items['drop/tickets/add'] = array(
     'title'            => 'Add ticket',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_form', NULL),
+    'page arguments'   => array('drop_tickets_ticket_form', NULL),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -435,42 +435,42 @@ function droptickets_menu() {
   $items['drop/tickets/add/milestone'] = array(
     'title'            => 'Add milestone',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_form', NULL, 'milestone'),
+    'page arguments'   => array('drop_tickets_ticket_form', NULL, 'milestone'),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
   $items['drop/tickets/add/discussion'] = array(
     'title'            => 'Add discussion',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_form', NULL, 'discussion'),
+    'page arguments'   => array('drop_tickets_ticket_form', NULL, 'discussion'),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // View ticket.
   $items['drop/tickets/%drop_ticket'] = array(
     'title'            => 'View ticket',
-    'page callback'    => 'droptickets_ticket_view',
+    'page callback'    => 'drop_tickets_ticket_view',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('view', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Edit ticket.
   $items['drop/tickets/%drop_ticket/edit'] = array(
-    'title callback'   => 'droptickets_edit_title',
+    'title callback'   => 'drop_tickets_edit_title',
     'title arguments'  => array(2),
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_form', 2),
-    'access callback'  => 'droptickets_ticket_access',
+    'page arguments'   => array('drop_tickets_ticket_form', 2),
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -478,44 +478,44 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/delete'] = array(
     'title'            => 'Delete ticket',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_delete_form', 2),
-    'access callback'  => 'droptickets_ticket_access',
+    'page arguments'   => array('drop_tickets_ticket_delete_form', 2),
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('delete', 2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
   $items['drop/tickets/%drop_ticket/merge'] = array(
     'title'            => 'Merge ticket',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_ticket_merge_form', 2),
-    'access callback'  => 'droptickets_ticket_merge_access',
+    'page arguments'   => array('drop_tickets_ticket_merge_form', 2),
+    'access callback'  => 'drop_tickets_ticket_merge_access',
     'access arguments' => array(2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Ticket autocomplete.
   $items['drop/tickets/autocomplete'] = array(
-    'page callback'    => 'droptickets_ticket_autocomplete',
+    'page callback'    => 'drop_tickets_ticket_autocomplete',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access arguments' => array('access drop_tickets'),
     'type'             => MENU_CALLBACK,
   );
   // The same, leaving out one ticket (relate and merge forms), or that ticket
   // and its subtasks (its Parent ticket field).
   $items['drop/tickets/%drop_ticket/autocomplete'] = array(
-    'page callback'    => 'droptickets_ticket_autocomplete_except',
+    'page callback'    => 'drop_tickets_ticket_autocomplete_except',
     'page arguments'   => array(2, 'self'),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
     'type'             => MENU_CALLBACK,
   );
   $items['drop/tickets/%drop_ticket/parent-autocomplete'] = array(
-    'page callback'    => 'droptickets_ticket_autocomplete_except',
+    'page callback'    => 'drop_tickets_ticket_autocomplete_except',
     'page arguments'   => array(2, 'parent'),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
     'type'             => MENU_CALLBACK,
   );
 
@@ -523,10 +523,10 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/relate'] = array(
     'title'            => 'Add relation',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_relate_form', 2),
-    'access callback'  => 'droptickets_ticket_access',
+    'page arguments'   => array('drop_tickets_relate_form', 2),
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -534,81 +534,81 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/unrelate/%'] = array(
     'title'            => 'Remove relation',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_unrelate_confirm_form', 2, 4),
-    'access callback'  => 'droptickets_ticket_access',
+    'page arguments'   => array('drop_tickets_unrelate_confirm_form', 2, 4),
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Flagged tickets page.
   $items['drop/tickets/flagged'] = array(
     'title'            => 'Flagged',
-    'page callback'    => 'droptickets_flagged_page',
+    'page callback'    => 'drop_tickets_flagged_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Review / triage page.
   $items['drop/tickets/review'] = array(
     'title'            => 'Review',
-    'page callback'    => 'droptickets_review_page',
-    'access callback'  => '_droptickets_review_access',
-    'file'             => 'droptickets.pages.inc',
+    'page callback'    => 'drop_tickets_review_page',
+    'access callback'  => '_drop_tickets_review_access',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   // AJAX toggle — marks/unmarks a ticket as reviewed for the current user.
   $items['drop/tickets/review/toggle/%'] = array(
-    'page callback'    => 'droptickets_review_toggle',
+    'page callback'    => 'drop_tickets_review_toggle',
     'page arguments'   => array(4),
-    'access callback'  => '_droptickets_review_access',
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => '_drop_tickets_review_access',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   // Clear all review flags for the current user.
   $items['drop/tickets/review/clear'] = array(
-    'page callback'    => 'droptickets_review_clear',
-    'access callback'  => '_droptickets_review_access',
-    'file'             => 'droptickets.pages.inc',
+    'page callback'    => 'drop_tickets_review_clear',
+    'access callback'  => '_drop_tickets_review_access',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Reports landing page — delegates to stale report.
   $items['drop/tickets/reports'] = array(
     'title'            => 'Reports',
-    'page callback'    => 'droptickets_reports_page',
+    'page callback'    => 'drop_tickets_reports_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   // Stale tickets report.
   $items['drop/tickets/reports/stale'] = array(
     'title'            => 'Stale',
-    'page callback'    => 'droptickets_stale_report_page',
+    'page callback'    => 'drop_tickets_stale_report_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   // Overview: summary counts and milestone progress.
   $items['drop/tickets/overview'] = array(
     'title'            => 'Overview',
-    'page callback'    => 'droptickets_overview_page',
+    'page callback'    => 'drop_tickets_overview_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.overview.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.overview.inc',
     'type'             => MENU_CALLBACK,
   );
   // Recent tickets report.
   $items['drop/tickets/reports/recent'] = array(
     'title'            => 'Recent',
-    'page callback'    => 'droptickets_recent_page',
+    'page callback'    => 'drop_tickets_recent_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   // Notification log — admin only. Keep old path as callback for any saved links.
@@ -617,16 +617,16 @@ function droptickets_menu() {
     'page callback'    => 'backdrop_goto',
     'page arguments'   => array('drop/tickets/notification-log'),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
+    'access arguments' => array('administer drop_tickets'),
     'type'             => MENU_CALLBACK,
   );
   // Notification log as an admin local task, alongside Settings.
   $items['drop/tickets/notification-log'] = array(
     'title'            => 'Notification log',
-    'page callback'    => 'droptickets_notification_log_page',
+    'page callback'    => 'drop_tickets_notification_log_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('administer drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_LOCAL_TASK,
     'weight'           => 85,
   );
@@ -642,11 +642,11 @@ function droptickets_menu() {
 
   // Toggle flag on a ticket.
   $items['drop/tickets/%drop_ticket/watch'] = array(
-    'page callback'    => 'droptickets_watch_toggle',
+    'page callback'    => 'drop_tickets_watch_toggle',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -654,60 +654,60 @@ function droptickets_menu() {
   // is a flag type tid; if omitted, falls back to the Priority term so old
   // links and bookmarks keep working.
   $items['drop/tickets/%drop_ticket/flag'] = array(
-    'page callback'    => 'droptickets_ticket_flag_toggle',
+    'page callback'    => 'drop_tickets_ticket_flag_toggle',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('flag droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('flag drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
   $items['drop/tickets/%drop_ticket/flag/%'] = array(
-    'page callback'    => 'droptickets_ticket_flag_toggle',
+    'page callback'    => 'drop_tickets_ticket_flag_toggle',
     'page arguments'   => array(2, 4),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('flag droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('flag drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Clear all flags.
   $items['drop/tickets/flags/clear'] = array(
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_flags_clear_form'),
+    'page arguments'   => array('drop_tickets_flags_clear_form'),
     'access callback'  => 'user_access',
-    'access arguments' => array('flag droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('flag drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
 
   // Activate an imported ticket (clears import_id).
   $items['drop/tickets/%drop_ticket/activate'] = array(
-    'page callback'    => 'droptickets_ticket_activate',
+    'page callback'    => 'drop_tickets_ticket_activate',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Close a ticket (move to closed status).
   $items['drop/tickets/%drop_ticket/close'] = array(
-    'page callback'    => 'droptickets_ticket_close',
+    'page callback'    => 'drop_tickets_ticket_close',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_close_access',
+    'access callback'  => 'drop_tickets_close_access',
     'access arguments' => array(2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Mark ticket done (for DropBridge).
   $items['drop/tickets/%drop_ticket/done'] = array(
-    'page callback'    => 'droptickets_ticket_mark_done',
+    'page callback'    => 'drop_tickets_ticket_mark_done',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_close_access',
+    'access callback'  => 'drop_tickets_close_access',
     'access arguments' => array(2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -715,10 +715,10 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/comment'] = array(
     'title'            => 'Add comment',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_comment_form', 2, NULL),
-    'access callback'  => 'droptickets_ticket_access',
+    'page arguments'   => array('drop_tickets_comment_form', 2, NULL),
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -726,10 +726,10 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/comment/%drop_ticket_comment/edit'] = array(
     'title'            => 'Edit comment',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_comment_form', 2, 4),
-    'access callback'  => 'droptickets_comment_access',
+    'page arguments'   => array('drop_tickets_comment_form', 2, 4),
+    'access callback'  => 'drop_tickets_comment_access',
     'access arguments' => array('update', 4),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -737,58 +737,58 @@ function droptickets_menu() {
   $items['drop/tickets/%drop_ticket/comment/%drop_ticket_comment/delete'] = array(
     'title'            => 'Delete comment',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_comment_delete_form', 4),
-    'access callback'  => 'droptickets_comment_access',
+    'page arguments'   => array('drop_tickets_comment_delete_form', 4),
+    'access callback'  => 'drop_tickets_comment_access',
     'access arguments' => array('delete', 4),
-    'file'             => 'droptickets.admin.inc',
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Notifications page.
   $items['drop/notifications'] = array(
     'title'            => 'Notifications',
-    'page callback'    => 'droptickets_notifications_page',
+    'page callback'    => 'drop_tickets_notifications_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   $items['drop/notifications/mark-all-read'] = array(
     'title'            => 'Mark all notifications read',
-    'page callback'    => 'droptickets_mark_all_read',
+    'page callback'    => 'drop_tickets_mark_all_read',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access arguments' => array('access drop_tickets'),
     'type'             => MENU_CALLBACK,
   );
 
   $items['drop/notifications/count'] = array(
     'title'            => 'Notification count',
-    'page callback'    => 'droptickets_notification_count_json',
+    'page callback'    => 'drop_tickets_notification_count_json',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
+    'access arguments' => array('access drop_tickets'),
     'type'             => MENU_CALLBACK,
   );
 
   // Delete an import batch. Gated on Labs-managed flag.
-  if (_droptickets_import_enabled()) {
+  if (_drop_tickets_import_enabled()) {
     $items['drop/tickets/import/%/delete'] = array(
       'title'            => 'Delete import',
       'page callback'    => 'backdrop_get_form',
-      'page arguments'   => array('droptickets_import_delete_form', 3),
+      'page arguments'   => array('drop_tickets_import_delete_form', 3),
       'access callback'  => 'user_access',
-      'access arguments' => array('administer droptickets'),
-      'file'             => 'droptickets.admin.inc',
+      'access arguments' => array('administer drop_tickets'),
+      'file'             => 'drop_tickets.admin.inc',
       'type'             => MENU_CALLBACK,
     );
   }
 
   // Inline image upload for comment textarea paste (AJAX).
   $items['drop/tickets/upload-image'] = array(
-    'page callback'    => 'droptickets_comment_image_upload',
+    'page callback'    => 'drop_tickets_comment_image_upload',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
@@ -796,196 +796,196 @@ function droptickets_menu() {
   // rich comment editor (up to Mentions 1.x-1.0.0-beta, its own route doesn't
   // stop after the JSON).
   $items['drop/tickets/mention-names/%'] = array(
-    'page callback'    => 'droptickets_mention_names',
+    'page callback'    => 'drop_tickets_mention_names',
     'page arguments'   => array(3),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // The same list for one ticket's comment box: only people who can see that
   // ticket, so nobody is offered who wouldn't be notified.
   $items['drop/tickets/%drop_ticket/mention-names/%'] = array(
-    'page callback'    => 'droptickets_mention_names',
+    'page callback'    => 'drop_tickets_mention_names',
     'page arguments'   => array(4, 2),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Emoji reaction toggle (AJAX).
   $items['drop/tickets/react/%/%'] = array(
-    'page callback'    => 'droptickets_react_ajax',
+    'page callback'    => 'drop_tickets_react_ajax',
     'page arguments'   => array(3, 4),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Kanban board.
   $items['drop/tickets/kanban'] = array(
     'title'            => 'Kanban',
-    'page callback'    => 'droptickets_kanban_page',
+    'page callback'    => 'drop_tickets_kanban_page',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline assignee update from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-assignee'] = array(
-    'page callback'    => 'droptickets_inline_set_assignee',
+    'page callback'    => 'drop_tickets_inline_set_assignee',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline priority update from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-priority'] = array(
-    'page callback'    => 'droptickets_inline_set_priority',
+    'page callback'    => 'drop_tickets_inline_set_priority',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: add or remove a document link from the ticket view page.
   $items['drop/tickets/%drop_ticket/documents'] = array(
-    'page callback'    => 'droptickets_inline_update_documents',
+    'page callback'    => 'drop_tickets_inline_update_documents',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline tag add/remove from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-tags'] = array(
-    'page callback'    => 'droptickets_inline_update_tags',
+    'page callback'    => 'drop_tickets_inline_update_tags',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline ticket type update from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-type'] = array(
-    'page callback'    => 'droptickets_inline_set_type',
+    'page callback'    => 'drop_tickets_inline_set_type',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline due date update from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-due'] = array(
-    'page callback'    => 'droptickets_inline_set_due',
+    'page callback'    => 'drop_tickets_inline_set_due',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: inline status update from the ticket view page.
   $items['drop/tickets/%drop_ticket/inline-status'] = array(
-    'page callback'    => 'droptickets_inline_set_status',
+    'page callback'    => 'drop_tickets_inline_set_status',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: update ticket status from Kanban drag-and-drop.
   $items['drop/tickets/%drop_ticket/set-status'] = array(
-    'page callback'    => 'droptickets_kanban_set_status',
+    'page callback'    => 'drop_tickets_kanban_set_status',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: fetch ticket details for Kanban modal.
   $items['drop/tickets/%drop_ticket/modal-data'] = array(
-    'page callback'    => 'droptickets_modal_data',
+    'page callback'    => 'drop_tickets_modal_data',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_permission_access',
-    'access arguments' => array('access droptickets', 2),
-    'file'             => 'droptickets.pages.inc',
+    'access callback'  => 'drop_tickets_ticket_permission_access',
+    'access arguments' => array('access drop_tickets', 2),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: save ticket boards from Kanban modal.
   $items['drop/tickets/%drop_ticket/inline-boards'] = array(
-    'page callback'    => 'droptickets_inline_set_boards',
+    'page callback'    => 'drop_tickets_inline_set_boards',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: save ticket body from Kanban modal.
   $items['drop/tickets/%drop_ticket/inline-body'] = array(
-    'page callback'    => 'droptickets_inline_set_body',
+    'page callback'    => 'drop_tickets_inline_set_body',
     'page arguments'   => array(2),
-    'access callback'  => 'droptickets_ticket_access',
+    'access callback'  => 'drop_tickets_ticket_access',
     'access arguments' => array('update', 2),
-    'file'             => 'droptickets.pages.inc',
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // AJAX endpoint: express ticket creation from Kanban.
   $items['drop/tickets/kanban/quick-add'] = array(
-    'page callback'    => 'droptickets_kanban_quick_add',
+    'page callback'    => 'drop_tickets_kanban_quick_add',
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // Per-person ticket page (linked from the Directory).
   $items['drop/tickets/member/%user'] = array(
     'title'            => 'Member tickets',
-    'page callback'    => 'droptickets_member_page',
+    'page callback'    => 'drop_tickets_member_page',
     'page arguments'   => array(3),
     'access callback'  => 'user_access',
-    'access arguments' => array('access droptickets'),
-    'file'             => 'droptickets.pages.inc',
+    'access arguments' => array('access drop_tickets'),
+    'file'             => 'drop_tickets.pages.inc',
     'type'             => MENU_CALLBACK,
   );
 
   // CSV import (JIRA format). Gated on Labs-managed flag.
-  if (_droptickets_import_enabled()) {
+  if (_drop_tickets_import_enabled()) {
     $items['drop/tickets/import'] = array(
       'title'            => 'Import from JIRA',
       'page callback'    => 'backdrop_get_form',
-      'page arguments'   => array('droptickets_import_form'),
+      'page arguments'   => array('drop_tickets_import_form'),
       'access callback'  => 'user_access',
-      'access arguments' => array('administer droptickets'),
-      'file'             => 'droptickets.admin.inc',
+      'access arguments' => array('administer drop_tickets'),
+      'file'             => 'drop_tickets.admin.inc',
       'type'             => MENU_CALLBACK,
     );
   }
 
   // Admin hub card — settings entry under admin/drop.
   $items['admin/drop/tickets'] = array(
-    'title'            => 'DropTickets settings',
-    'description'      => t('Configure stale-ticket thresholds, Slack notifications, and other DropTickets options.'),
+    'title'            => 'Drop Tickets settings',
+    'description'      => t('Configure stale-ticket thresholds, Slack notifications, and other Drop Tickets options.'),
     'page callback'    => 'backdrop_goto',
     'page arguments'   => array('drop/tickets/settings'),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
+    'access arguments' => array('administer drop_tickets'),
     'type'             => MENU_NORMAL_ITEM,
     'weight'           => 10,
   );
@@ -996,7 +996,7 @@ function droptickets_menu() {
     'page callback'    => 'backdrop_goto',
     'page arguments'   => array('drop/tickets/settings/statuses'),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
+    'access arguments' => array('administer drop_tickets'),
     'type'             => MENU_NORMAL_ITEM,
     'weight'           => 11,
   );
@@ -1005,10 +1005,10 @@ function droptickets_menu() {
   $items['drop/tickets/settings'] = array(
     'title'            => 'Settings',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_settings_form'),
+    'page arguments'   => array('drop_tickets_settings_form'),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('administer drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
     'type'             => MENU_LOCAL_TASK,
     'weight'           => 80,
   );
@@ -1017,19 +1017,19 @@ function droptickets_menu() {
   $items['drop/tickets/settings/statuses'] = array(
     'title'            => 'Manage Statuses',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_statuses_form'),
+    'page arguments'   => array('drop_tickets_statuses_form'),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('administer drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
   );
 
   $items['drop/tickets/settings/statuses/%/delete'] = array(
     'title'            => 'Delete status',
     'page callback'    => 'backdrop_get_form',
-    'page arguments'   => array('droptickets_status_delete_form', 4),
+    'page arguments'   => array('drop_tickets_status_delete_form', 4),
     'access callback'  => 'user_access',
-    'access arguments' => array('administer droptickets'),
-    'file'             => 'droptickets.admin.inc',
+    'access arguments' => array('administer drop_tickets'),
+    'file'             => 'drop_tickets.admin.inc',
   );
 
   return $items;
@@ -1041,7 +1041,7 @@ function droptickets_menu() {
  * Pushes Field UI tabs (Manage fields, Manage displays) after the operational
  * tabs by increasing their weight.
  */
-function droptickets_menu_alter(&$items) {
+function drop_tickets_menu_alter(&$items) {
   // Hide the intermediate 'manage' stub that Field UI auto-generates as a tab.
   // It has no title so it renders as '...' for admins. 'Manage fields' and
   // 'Manage display' are still accessible via their own tabs.
@@ -1060,13 +1060,13 @@ function droptickets_menu_alter(&$items) {
 /**
  * Implements hook_drop_reports().
  */
-function droptickets_drop_reports() {
+function drop_tickets_drop_reports() {
   return array(
-    'droptickets_stale' => array(
+    'drop_tickets_stale' => array(
       'title'              => t('Stale Tickets'),
       'path'               => 'drop/tickets/reports/stale',
       'root_path'          => 'drop/tickets',
-      'module'             => 'droptickets',
+      'module'             => 'drop_tickets',
       'default_pin'        => TRUE,
       'is_default_subtask' => TRUE,
     ),
@@ -1083,12 +1083,12 @@ function droptickets_drop_reports() {
  * task from the Local Tasks block: it belongs in the Drop Section Navigation
  * instead.
  */
-function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
+function drop_tickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
   $path = current_path();
   if (($path === 'drop/tickets' || strpos($path, 'drop/tickets/') === 0)
     && !preg_match('#^drop/tickets/add(/|$)#', $path)
     && !preg_match('#^drop/tickets/settings(/|$)#', $path)
-    && user_access('access droptickets')) {
+    && user_access('access drop_tickets')) {
     $add = array(
       'ticket' => array('title' => t('Add ticket'), 'href' => 'drop/tickets/add'),
       'milestone' => array('title' => t('Add milestone'), 'href' => 'drop/tickets/add/milestone'),
@@ -1104,8 +1104,8 @@ function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
     $list = '';
     if ($path === 'drop/tickets') {
       $list_status = isset($_GET['status']) ? $_GET['status'] : '';
-      $list = droptickets_list_type_param(isset($_GET['type']) ? $_GET['type'] : '');
-      _droptickets_list_legacy_status($list_status, $list);
+      $list = drop_tickets_list_type_param(isset($_GET['type']) ? $_GET['type'] : '');
+      _drop_tickets_list_legacy_status($list_status, $list);
     }
     $first = 'ticket';
     if ($list === 'discussion') {
@@ -1149,19 +1149,19 @@ function droptickets_menu_local_tasks_alter(&$data, $router_item, $root_path) {
  * but it has a special semantic: when selected, the kanban query shows ALL
  * tickets regardless of their field_drop_board value (no scoping).
  *
- * The tid is cached in the droptickets.settings config so we don't have to
+ * The tid is cached in the drop_tickets.settings config so we don't have to
  * look it up by name every request. Falls back to a name-match lookup if
  * the config is empty (first run on an upgraded site).
  *
  * @return int
  *   The tid of the All board, or 0 if it doesn't exist yet.
  */
-function droptickets_all_board_tid() {
+function drop_tickets_all_board_tid() {
   $cached = &backdrop_static(__FUNCTION__);
   if ($cached !== NULL) {
     return $cached;
   }
-  $tid = (int) config_get('droptickets.settings', 'all_board_tid');
+  $tid = (int) config_get('drop_tickets.settings', 'all_board_tid');
   if ($tid > 0) {
     $cached = $tid;
     return $tid;
@@ -1179,9 +1179,9 @@ function droptickets_all_board_tid() {
  *
  * Falls back to the All board when unset.
  */
-function droptickets_default_board_tid() {
-  $tid = (int) config_get('droptickets.settings', 'default_board_tid');
-  return $tid > 0 ? $tid : droptickets_all_board_tid();
+function drop_tickets_default_board_tid() {
+  $tid = (int) config_get('drop_tickets.settings', 'default_board_tid');
+  return $tid > 0 ? $tid : drop_tickets_all_board_tid();
 }
 
 // ---------------------------------------------------------------------------
@@ -1200,7 +1200,7 @@ function droptickets_default_board_tid() {
  *   Array keyed by tid, each value an object with: tid, name, color, icon,
  *   weight. Sorted by term weight ascending.
  */
-function droptickets_flag_types_load() {
+function drop_tickets_flag_types_load() {
   $cached = &backdrop_static(__FUNCTION__);
   if ($cached !== NULL) {
     return $cached;
@@ -1253,12 +1253,12 @@ function droptickets_flag_types_load() {
  *   The flag type term ID, or 0 when the feature is off or the term no
  *   longer exists.
  */
-function droptickets_new_flag_tid() {
-  $tid = (int) config_get('droptickets.settings', 'new_flag_tid');
+function drop_tickets_new_flag_tid() {
+  $tid = (int) config_get('drop_tickets.settings', 'new_flag_tid');
   if (!$tid) {
     return 0;
   }
-  $types = droptickets_flag_types_load();
+  $types = drop_tickets_flag_types_load();
   return isset($types[$tid]) ? $tid : 0;
 }
 
@@ -1275,12 +1275,12 @@ function droptickets_new_flag_tid() {
  * @return bool
  *   TRUE if the ticket still needs triage.
  */
-function droptickets_ticket_needs_triage($ticket) {
+function drop_tickets_ticket_needs_triage($ticket) {
   $pid = !empty($ticket->pid) ? (int) $ticket->pid : 0;
   if (!$pid) {
     return TRUE;
   }
-  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
+  $triage_pid = (int) config_get('drop_tickets.settings', 'triage_pid');
   return $triage_pid && $pid === $triage_pid;
 }
 
@@ -1293,7 +1293,7 @@ function droptickets_ticket_needs_triage($ticket) {
  * @return int
  *   The number of flagged tickets.
  */
-function droptickets_flagged_ticket_count() {
+function drop_tickets_flagged_ticket_count() {
   // Tagged: the number in the navigation counts only tickets this person can see.
   $query = db_select('drop_ticket_flag', 'f');
   $query->innerJoin('drop_ticket', 't', 't.tid = f.tid');
@@ -1305,7 +1305,7 @@ function droptickets_flagged_ticket_count() {
 /**
  * Returns the type_tids currently flagged on a single ticket.
  */
-function droptickets_ticket_flags_load($tid) {
+function drop_tickets_ticket_flags_load($tid) {
   $tid = (int) $tid;
   if ($tid <= 0) {
     return array();
@@ -1321,7 +1321,7 @@ function droptickets_ticket_flags_load($tid) {
  *
  * Used by listing pages to avoid N+1 queries against {drop_ticket_flag}.
  */
-function droptickets_ticket_flags_load_multiple(array $tids) {
+function drop_tickets_ticket_flags_load_multiple(array $tids) {
   $tids = array_filter(array_map('intval', $tids));
   if (empty($tids)) {
     return array();
@@ -1340,7 +1340,7 @@ function droptickets_ticket_flags_load_multiple(array $tids) {
 /**
  * Sets a flag on a ticket. No-op if the flag is already set.
  */
-function droptickets_ticket_flag_set($tid, $type_tid) {
+function drop_tickets_ticket_flag_set($tid, $type_tid) {
   global $user;
   $tid = (int) $tid;
   $type_tid = (int) $type_tid;
@@ -1361,7 +1361,7 @@ function droptickets_ticket_flag_set($tid, $type_tid) {
 /**
  * Removes a flag from a ticket. No-op if the flag isn't set.
  */
-function droptickets_ticket_flag_unset($tid, $type_tid) {
+function drop_tickets_ticket_flag_unset($tid, $type_tid) {
   $tid = (int) $tid;
   $type_tid = (int) $type_tid;
   if ($tid <= 0 || $type_tid <= 0) {
@@ -1377,7 +1377,7 @@ function droptickets_ticket_flag_unset($tid, $type_tid) {
  * Toggles a single (ticket, flag type) pair. Returns the new state:
  * TRUE if the flag is now set, FALSE if it is now removed.
  */
-function droptickets_ticket_flag_toggle_type($tid, $type_tid) {
+function drop_tickets_ticket_flag_toggle_type($tid, $type_tid) {
   $tid = (int) $tid;
   $type_tid = (int) $type_tid;
   $exists = (bool) db_query(
@@ -1385,10 +1385,10 @@ function droptickets_ticket_flag_toggle_type($tid, $type_tid) {
     array(':tid' => $tid, ':type_tid' => $type_tid)
   )->fetchField();
   if ($exists) {
-    droptickets_ticket_flag_unset($tid, $type_tid);
+    drop_tickets_ticket_flag_unset($tid, $type_tid);
     return FALSE;
   }
-  droptickets_ticket_flag_set($tid, $type_tid);
+  drop_tickets_ticket_flag_set($tid, $type_tid);
   return TRUE;
 }
 
@@ -1405,39 +1405,39 @@ function droptickets_ticket_flag_toggle_type($tid, $type_tid) {
  * @return string
  *   Rendered HTML, or empty string if no flags.
  */
-function droptickets_ticket_flags_render($tid_or_type_tids, $size = 'normal') {
+function drop_tickets_ticket_flags_render($tid_or_type_tids, $size = 'normal') {
   if (is_array($tid_or_type_tids)) {
     $type_tids = $tid_or_type_tids;
   }
   else {
-    $type_tids = droptickets_ticket_flags_load((int) $tid_or_type_tids);
+    $type_tids = drop_tickets_ticket_flags_load((int) $tid_or_type_tids);
   }
   if (empty($type_tids)) {
     return '';
   }
 
-  $types = droptickets_flag_types_load();
+  $types = drop_tickets_flag_types_load();
   $chips = array();
   foreach ($type_tids as $type_tid) {
     $type_tid = (int) $type_tid;
     if (!isset($types[$type_tid])) {
       continue;
     }
-    $chips[] = _droptickets_render_flag_chip($types[$type_tid], $size);
+    $chips[] = _drop_tickets_render_flag_chip($types[$type_tid], $size);
   }
   if (empty($chips)) {
     return '';
   }
-  $class = 'droptickets-flag-chips droptickets-flag-chips--' . check_plain($size);
+  $class = 'drop-tickets-flag-chips drop-tickets-flag-chips--' . check_plain($size);
   return '<span class="' . $class . '">' . implode('', $chips) . '</span>';
 }
 
 /**
  * Renders a single flag chip from a type object.
  */
-function _droptickets_render_flag_chip($type, $size = 'normal') {
+function _drop_tickets_render_flag_chip($type, $size = 'normal') {
   $color = $type->color !== '' ? $type->color : '#888888';
-  $text_color = _droptickets_chip_text_color($color);
+  $text_color = _drop_tickets_chip_text_color($color);
   $style = 'background-color: ' . check_plain($color) . '; color: ' . $text_color . ';';
 
   $icon_html = '';
@@ -1445,16 +1445,16 @@ function _droptickets_render_flag_chip($type, $size = 'normal') {
     $icon_html = icon($type->icon, array('attributes' => array(
       'width'  => $size === 'compact' ? 12 : 13,
       'height' => $size === 'compact' ? 12 : 13,
-      'class'  => array('droptickets-flag-chip__icon'),
+      'class'  => array('drop-tickets-flag-chip__icon'),
     )));
   }
 
   $name_html = '';
   if ($size !== 'compact') {
-    $name_html = '<span class="droptickets-flag-chip__name">' . check_plain($type->name) . '</span>';
+    $name_html = '<span class="drop-tickets-flag-chip__name">' . check_plain($type->name) . '</span>';
   }
 
-  return '<span class="droptickets-flag-chip" style="' . $style . '" title="' . check_plain($type->name) . '">'
+  return '<span class="drop-tickets-flag-chip" style="' . $style . '" title="' . check_plain($type->name) . '">'
     . $icon_html
     . $name_html
     . '</span>';
@@ -1467,7 +1467,7 @@ function _droptickets_render_flag_chip($type, $size = 'normal') {
  * gets black text, anything below gets white. Good enough for chip
  * readability without computing full WCAG contrast ratios.
  */
-function _droptickets_chip_text_color($hex) {
+function _drop_tickets_chip_text_color($hex) {
   $hex = ltrim((string) $hex, '#');
   if (strlen($hex) !== 6) {
     return '#000';
@@ -1496,13 +1496,13 @@ function _droptickets_chip_text_color($hex) {
  * @return string
  *   A plain-text or simple HTML label.
  */
-function droptickets_assignee_label($ticket, $accounts = array()) {
+function drop_tickets_assignee_label($ticket, $accounts = array()) {
   $mode = isset($ticket->assignee_mode) ? $ticket->assignee_mode : 'user';
   if ($mode === 'team') {
-    return '<span class="droptickets-assignee-mode droptickets-assignee-mode--team">' . t('Anyone') . '</span>';
+    return '<span class="drop-tickets-assignee-mode drop-tickets-assignee-mode--team">' . t('Anyone') . '</span>';
   }
   if ($mode === 'on_hold') {
-    return '<span class="droptickets-assignee-mode droptickets-assignee-mode--on-hold">' . t('On Hold') . '</span>';
+    return '<span class="drop-tickets-assignee-mode drop-tickets-assignee-mode--on-hold">' . t('On Hold') . '</span>';
   }
   if (!empty($ticket->assignee_uid)) {
     if (isset($accounts[$ticket->assignee_uid])) {
@@ -1515,15 +1515,15 @@ function droptickets_assignee_label($ticket, $accounts = array()) {
 }
 
 // ---------------------------------------------------------------------------
-// Email notifications (droptickets.email.inc)
+// Email notifications (drop_tickets.email.inc)
 // ---------------------------------------------------------------------------
 
 /**
  * Implements hook_mail().
  */
-function droptickets_mail($key, &$message, $params) {
-  module_load_include('inc', 'droptickets', 'droptickets.email');
-  droptickets_email_build($key, $message, $params);
+function drop_tickets_mail($key, &$message, $params) {
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+  drop_tickets_email_build($key, $message, $params);
 }
 
 /**
@@ -1532,13 +1532,13 @@ function droptickets_mail($key, &$message, $params) {
  * Lets each person choose how ticket notifications are emailed to them, when
  * the site has email notifications on.
  */
-function droptickets_form_user_profile_form_alter(&$form, &$form_state) {
-  module_load_include('inc', 'droptickets', 'droptickets.email');
+function drop_tickets_form_user_profile_form_alter(&$form, &$form_state) {
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
   $account = $form['#user'];
-  if (!droptickets_email_enabled() || empty($account->uid) || !user_access('access droptickets', $account)) {
+  if (!drop_tickets_email_enabled() || empty($account->uid) || !user_access('access drop_tickets', $account)) {
     return;
   }
-  $form['droptickets_email'] = array(
+  $form['drop_tickets_email'] = array(
     '#type' => 'fieldset',
     '#title' => t('Ticket emails'),
     '#collapsible' => TRUE,
@@ -1546,30 +1546,30 @@ function droptickets_form_user_profile_form_alter(&$form, &$form_state) {
     '#group' => 'additional_settings',
     '#weight' => 8,
   );
-  $form['droptickets_email']['droptickets_email_mode'] = array(
+  $form['drop_tickets_email']['drop_tickets_email_mode'] = array(
     '#type' => 'radios',
     '#title' => t('Email me about ticket notifications'),
-    '#options' => droptickets_email_mode_options(),
-    '#default_value' => droptickets_email_mode($account->uid),
+    '#options' => drop_tickets_email_mode_options(),
+    '#default_value' => drop_tickets_email_mode($account->uid),
     '#description' => t('For tickets you are assigned to, mentioned in or watching. Notifications you have already seen in the bell are not emailed.'),
   );
-  $form['#submit'][] = 'droptickets_user_profile_form_email_submit';
+  $form['#submit'][] = 'drop_tickets_user_profile_form_email_submit';
 }
 
 /**
  * Submit handler: saves the person's ticket email choice.
  */
-function droptickets_user_profile_form_email_submit($form, &$form_state) {
-  if (isset($form_state['values']['droptickets_email_mode'])) {
-    module_load_include('inc', 'droptickets', 'droptickets.email');
-    droptickets_email_set_mode($form['#user']->uid, $form_state['values']['droptickets_email_mode']);
+function drop_tickets_user_profile_form_email_submit($form, &$form_state) {
+  if (isset($form_state['values']['drop_tickets_email_mode'])) {
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+    drop_tickets_email_set_mode($form['#user']->uid, $form_state['values']['drop_tickets_email_mode']);
   }
 }
 
 /**
  * Implements hook_user_delete().
  */
-function droptickets_user_delete($account) {
+function drop_tickets_user_delete($account) {
   db_delete('drop_ticket_email_pref')
     ->condition('uid', $account->uid)
     ->execute();
@@ -1584,13 +1584,13 @@ function droptickets_user_delete($account) {
  *
  * Purges old notifications based on the configured lifetime.
  */
-function droptickets_cron() {
+function drop_tickets_cron() {
   // Email leftover notifications and the daily digests.
-  module_load_include('inc', 'droptickets', 'droptickets.email');
-  droptickets_email_cron();
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+  drop_tickets_email_cron();
 
   // Purge old notifications.
-  $days = (int) config_get('droptickets.settings', 'notification_lifetime');
+  $days = (int) config_get('drop_tickets.settings', 'notification_lifetime');
   if ($days > 0) {
     $cutoff = REQUEST_TIME - ($days * 86400);
     db_delete('drop_notification')
@@ -1599,9 +1599,9 @@ function droptickets_cron() {
   }
 
   // Auto-close tickets: move from source status to target status after N days.
-  $auto_close_days = (int) config_get('droptickets.settings', 'auto_close_days');
-  $auto_close_from = config_get('droptickets.settings', 'auto_close_from');
-  $auto_close_to = config_get('droptickets.settings', 'auto_close_to');
+  $auto_close_days = (int) config_get('drop_tickets.settings', 'auto_close_days');
+  $auto_close_from = config_get('drop_tickets.settings', 'auto_close_from');
+  $auto_close_to = config_get('drop_tickets.settings', 'auto_close_to');
   if ($auto_close_days > 0 && !empty($auto_close_from) && !empty($auto_close_to) && $auto_close_from !== $auto_close_to) {
     $cutoff = REQUEST_TIME - ($auto_close_days * 86400);
     $tids = db_select('drop_ticket', 't')
@@ -1623,7 +1623,7 @@ function droptickets_cron() {
           ->execute();
         if ($changed && $auto_close_to === 'closed') {
           $message = format_plural($auto_close_days, 'auto-closed after 1 day', 'auto-closed after @count days');
-          droptickets_event_write($tid, 0, $message, 'closed');
+          drop_tickets_event_write($tid, 0, $message, 'closed');
         }
         if ($changed) {
           $updated[] = $tid;
@@ -1637,7 +1637,7 @@ function droptickets_cron() {
     }
     if ($updated) {
       entity_get_controller('drop_ticket')->resetCache($updated);
-      watchdog('droptickets', 'Auto-closed @count tickets (from @from to @to) older than @days days.', array(
+      watchdog('drop_tickets', 'Auto-closed @count tickets (from @from to @to) older than @days days.', array(
         '@count' => count($updated),
         '@from'  => $auto_close_from,
         '@to'    => $auto_close_to,
@@ -1654,7 +1654,7 @@ function droptickets_cron() {
 /**
  * Returns an array of UIDs watching a ticket.
  */
-function droptickets_watchers_get($tid) {
+function drop_tickets_watchers_get($tid) {
   return db_select('drop_ticket_watcher', 'w')
     ->fields('w', array('uid'))
     ->condition('w.tid', $tid)
@@ -1665,7 +1665,7 @@ function droptickets_watchers_get($tid) {
 /**
  * Adds a user as a watcher on a ticket (idempotent).
  */
-function droptickets_watcher_add($tid, $uid) {
+function drop_tickets_watcher_add($tid, $uid) {
   db_merge('drop_ticket_watcher')
     ->key(array('tid' => $tid, 'uid' => $uid))
     ->fields(array('tid' => $tid, 'uid' => $uid))
@@ -1675,7 +1675,7 @@ function droptickets_watcher_add($tid, $uid) {
 /**
  * Removes a user as a watcher on a ticket.
  */
-function droptickets_watcher_remove($tid, $uid) {
+function drop_tickets_watcher_remove($tid, $uid) {
   db_delete('drop_ticket_watcher')
     ->condition('tid', $tid)
     ->condition('uid', $uid)
@@ -1694,10 +1694,10 @@ function droptickets_watcher_remove($tid, $uid) {
  *   notification for the ticket from the last 3 minutes (they still hear about
  *   it); 'hidden' when skipped because they can't see the ticket.
  */
-function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
+function drop_tickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
   // Nothing for a ticket the person can't see (a module such as Drop Teams
   // hides it from them): a notification would tell them it exists.
-  if (droptickets_ticket_hidden_from_uid($tid, $uid)) {
+  if (drop_tickets_ticket_hidden_from_uid($tid, $uid)) {
     return 'hidden';
   }
 
@@ -1748,8 +1748,8 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
 
   // Email it too, when the site and the person want that. The email is built
   // at the end of the request, so it shows the reason as it is by then.
-  module_load_include('inc', 'droptickets', 'droptickets.email');
-  droptickets_email_notification_created($notification_id, $uid, $type);
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+  drop_tickets_email_notification_created($notification_id, $uid, $type);
   return 'created';
 }
 
@@ -1764,13 +1764,13 @@ function droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid) {
  * @return int[]
  *   The IDs of the people the ticket is hidden from.
  */
-function droptickets_hidden_uids($tid, array $uids) {
+function drop_tickets_hidden_uids($tid, array $uids) {
   $hidden = array();
-  if (!module_implements('droptickets_ticket_hidden')) {
+  if (!module_implements('drop_tickets_ticket_hidden')) {
     return $hidden;
   }
   foreach ($uids as $uid) {
-    if (droptickets_ticket_hidden_from_uid($tid, (int) $uid)) {
+    if (drop_tickets_ticket_hidden_from_uid($tid, (int) $uid)) {
       $hidden[] = (int) $uid;
     }
   }
@@ -1791,8 +1791,8 @@ function droptickets_hidden_uids($tid, array $uids) {
  * @return bool
  *   TRUE when a module hides the ticket from this person.
  */
-function droptickets_ticket_hidden_from_uid($tid, $uid) {
-  if (!module_implements('droptickets_ticket_hidden')) {
+function drop_tickets_ticket_hidden_from_uid($tid, $uid) {
+  if (!module_implements('drop_tickets_ticket_hidden')) {
     return FALSE;
   }
   $tickets = entity_load('drop_ticket', array($tid));
@@ -1800,7 +1800,7 @@ function droptickets_ticket_hidden_from_uid($tid, $uid) {
   if (!$tickets || !$account) {
     return FALSE;
   }
-  return droptickets_ticket_hidden(reset($tickets), $account);
+  return drop_tickets_ticket_hidden(reset($tickets), $account);
 }
 
 /**
@@ -1824,7 +1824,7 @@ function droptickets_ticket_hidden_from_uid($tid, $uid) {
  * @return string[]
  *   Names of mentioned people who can't see the ticket.
  */
-function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified = NULL) {
+function drop_tickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified = NULL) {
   $notified = array();
   $blind = array();
   if (!module_exists('mentions') || $text === '' || $text === NULL) {
@@ -1840,12 +1840,12 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified 
       continue;
     }
     $done[] = $uid;
-    if (droptickets_ticket_hidden_from_uid($tid, $uid)) {
+    if (drop_tickets_ticket_hidden_from_uid($tid, $uid)) {
       $blind[$uid] = $mention['user']->name;
       continue;
     }
-    droptickets_watcher_add($tid, $uid);
-    droptickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
+    drop_tickets_watcher_add($tid, $uid);
+    drop_tickets_notify_create($uid, $tid, $tcid, 'mentioned', (int) $actor_uid);
     $notified[] = $uid;
   }
   return array_values($blind);
@@ -1868,12 +1868,12 @@ function droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, &$notified 
  * @param int $actor_uid
  *   The author.
  * @param array|null $watchers
- *   What droptickets_notify_watchers() reported for the same change, or NULL
+ *   What drop_tickets_notify_watchers() reported for the same change, or NULL
  *   when watchers were not notified (a new ticket).
  */
-function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watchers = NULL) {
+function drop_tickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watchers = NULL) {
   $mentioned = array();
-  $blind_mentioned = droptickets_notify_mentions($text, $tid, $tcid, $actor_uid, $mentioned);
+  $blind_mentioned = drop_tickets_notify_mentions($text, $tid, $tcid, $actor_uid, $mentioned);
 
   $watching = $watchers ? array_diff($watchers['notified'], $mentioned) : array();
   $accounts = user_load_multiple(array_merge($mentioned, $watching));
@@ -1898,7 +1898,7 @@ function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watch
     backdrop_set_message(t('No one was notified: nobody else is watching this ticket, and no one was mentioned.'));
   }
 
-  droptickets_warn_mentions_blind($blind_mentioned);
+  drop_tickets_warn_mentions_blind($blind_mentioned);
   if ($watchers && $watchers['blind']) {
     $names = array();
     foreach (user_load_multiple($watchers['blind']) as $account) {
@@ -1923,15 +1923,15 @@ function droptickets_notify_report($text, $tid, $tcid, $actor_uid, ?array $watch
  * @param bool $moved
  *   TRUE when the ticket just changed project, to also warn about watchers.
  */
-function droptickets_warn_blind_people($ticket, $moved = FALSE) {
-  if (!module_implements('droptickets_ticket_hidden') || empty($ticket->tid)) {
+function drop_tickets_warn_blind_people($ticket, $moved = FALSE) {
+  if (!module_implements('drop_tickets_ticket_hidden') || empty($ticket->tid)) {
     return;
   }
   global $user;
   $assignee = (!empty($ticket->assignee_uid) && (empty($ticket->assignee_mode) || $ticket->assignee_mode === 'user'))
     ? (int) $ticket->assignee_uid : 0;
   $warned = array();
-  if ($assignee && droptickets_ticket_hidden_from_uid($ticket->tid, $assignee)) {
+  if ($assignee && drop_tickets_ticket_hidden_from_uid($ticket->tid, $assignee)) {
     $account = user_load($assignee);
     if ($account) {
       backdrop_set_message(t('@name is assigned this ticket but can\'t see it, because they are not on its project\'s team. Add them to the team, or choose someone else.', array('@name' => $account->name)), 'warning');
@@ -1940,9 +1940,9 @@ function droptickets_warn_blind_people($ticket, $moved = FALSE) {
   }
   if ($moved) {
     $names = array();
-    foreach (droptickets_watchers_get($ticket->tid) as $uid) {
+    foreach (drop_tickets_watchers_get($ticket->tid) as $uid) {
       $uid = (int) $uid;
-      if ($uid === (int) $user->uid || in_array($uid, $warned, TRUE) || !droptickets_ticket_hidden_from_uid($ticket->tid, $uid)) {
+      if ($uid === (int) $user->uid || in_array($uid, $warned, TRUE) || !drop_tickets_ticket_hidden_from_uid($ticket->tid, $uid)) {
         continue;
       }
       if ($account = user_load($uid)) {
@@ -1959,9 +1959,9 @@ function droptickets_warn_blind_people($ticket, $moved = FALSE) {
  * Warns an author that mentioned people can't see the ticket.
  *
  * @param string[] $names
- *   Names from droptickets_notify_mentions().
+ *   Names from drop_tickets_notify_mentions().
  */
-function droptickets_warn_mentions_blind(array $names) {
+function drop_tickets_warn_mentions_blind(array $names) {
   if (!$names) {
     return;
   }
@@ -1987,12 +1987,12 @@ function droptickets_warn_mentions_blind(array $names) {
  *   already had an unread notification for the ticket) and 'blind' (IDs of
  *   watchers who can't see the ticket, so got nothing).
  */
-function droptickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL, &$result = NULL) {
+function drop_tickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL, &$result = NULL) {
   $result = array('notified' => array(), 'blind' => array());
-  $watchers = droptickets_watchers_get($tid);
+  $watchers = drop_tickets_watchers_get($tid);
   foreach ($watchers as $uid) {
     if ($uid != $actor_uid) {
-      $status = droptickets_notify_create($uid, $tid, $tcid, $type, $actor_uid);
+      $status = drop_tickets_notify_create($uid, $tid, $tcid, $type, $actor_uid);
       $result[$status === 'hidden' ? 'blind' : 'notified'][] = (int) $uid;
     }
   }
@@ -2001,10 +2001,10 @@ function droptickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL, &$re
 /**
  * Returns the allowed reactions as code => emoji character.
  *
- * Thin forwarder around drop_suite_reaction_emojis() so droptickets, dropupdates
+ * Thin forwarder around drop_suite_reaction_emojis() so drop_tickets, dropupdates
  * and any other Drop Suite consumer share a single palette.
  */
-function droptickets_reaction_emojis() {
+function drop_tickets_reaction_emojis() {
   return drop_suite_reaction_emojis();
 }
 
@@ -2018,7 +2018,7 @@ function droptickets_reaction_emojis() {
  * @return array
  *   Array keyed by reaction code, each value an array of uids.
  */
-function droptickets_reactions_get($tid, $tcid = 0) {
+function drop_tickets_reactions_get($tid, $tcid = 0) {
   $rows = db_select('drop_ticket_reaction', 'r')
     ->fields('r', array('uid', 'emoji'))
     ->condition('r.tid', $tid)
@@ -2027,7 +2027,7 @@ function droptickets_reactions_get($tid, $tcid = 0) {
     ->fetchAll();
 
   $by_code = array();
-  foreach (array_keys(droptickets_reaction_emojis()) as $code) {
+  foreach (array_keys(drop_tickets_reaction_emojis()) as $code) {
     $by_code[$code] = array();
   }
   foreach ($rows as $row) {
@@ -2041,7 +2041,7 @@ function droptickets_reactions_get($tid, $tcid = 0) {
 /**
  * Returns the number of distinct tickets with unread notifications for a user.
  */
-function droptickets_unread_count($uid) {
+function drop_tickets_unread_count($uid) {
   // Tagged, so tickets hidden from this person (for example after they left
   // a team) don't add to the bell's number.
   $query = db_select('drop_notification', 'n');
@@ -2059,9 +2059,9 @@ function droptickets_unread_count($uid) {
 /**
  * AJAX callback: returns unread notification count as JSON.
  */
-function droptickets_notification_count_json() {
+function drop_tickets_notification_count_json() {
   global $user;
-  backdrop_json_output(array('count' => droptickets_unread_count($user->uid)));
+  backdrop_json_output(array('count' => drop_tickets_unread_count($user->uid)));
   exit();
 }
 
@@ -2072,8 +2072,8 @@ function droptickets_notification_count_json() {
 /**
  * Access callback for review mode routes.
  */
-function _droptickets_review_access() {
-  return config_get('droptickets.settings', 'review_enabled') && user_access('access droptickets');
+function _drop_tickets_review_access() {
+  return config_get('drop_tickets.settings', 'review_enabled') && user_access('access drop_tickets');
 }
 
 /**
@@ -2084,7 +2084,7 @@ function _droptickets_review_access() {
  * @return array
  *   Flat array of integer ticket IDs.
  */
-function droptickets_review_get($uid) {
+function drop_tickets_review_get($uid) {
   return drop_suite_review_get('tickets', $uid);
 }
 
@@ -2097,7 +2097,7 @@ function droptickets_review_get($uid) {
  * @return bool
  *   TRUE if the ticket is now reviewed, FALSE if it was unmarked.
  */
-function droptickets_review_toggle_state($uid, $tid) {
+function drop_tickets_review_toggle_state($uid, $tid) {
   return drop_suite_review_toggle('tickets', $uid, $tid);
 }
 
@@ -2106,14 +2106,14 @@ function droptickets_review_toggle_state($uid, $tid) {
  *
  * @param int $uid
  */
-function droptickets_review_clear_all($uid) {
+function drop_tickets_review_clear_all($uid) {
   drop_suite_review_clear('tickets', $uid);
 }
 
 /**
  * Returns the originating ticket report and its filters from the request.
  */
-function droptickets_ticket_report_return() {
+function drop_tickets_ticket_report_return() {
   $report = isset($_GET['ticket_report']) ? $_GET['ticket_report'] : NULL;
   $filters_by_path = array(
     'drop/tickets' => array('status', 'pid', 'tag', 'search', 'assignee', 'show_children', 'sort', 'page'),
@@ -2135,7 +2135,7 @@ function droptickets_ticket_report_return() {
 /**
  * Returns link options that carry a ticket's report context across requests.
  */
-function droptickets_ticket_report_link_options($report) {
+function drop_tickets_ticket_report_link_options($report) {
   return $report ? array('query' => array('ticket_report' => $report)) : array();
 }
 
@@ -2144,7 +2144,7 @@ function droptickets_ticket_report_link_options($report) {
  *
  * For forms on or reached from the ticket page (comments, relations,
  * watchers): the ticket page's report context (?ticket_report=) survives, so a
- * later Edit or Delete still returns to that list (tid 970).
+ * later Edit or Delete still returns to that list.
  *
  * @param int $tid
  *   The ticket ID.
@@ -2152,8 +2152,8 @@ function droptickets_ticket_report_link_options($report) {
  * @return array
  *   A $form_state['redirect'] value: the path and its url() options.
  */
-function droptickets_ticket_page_redirect($tid) {
-  return array('drop/tickets/' . (int) $tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return()));
+function drop_tickets_ticket_page_redirect($tid) {
+  return array('drop/tickets/' . (int) $tid, drop_tickets_ticket_report_link_options(drop_tickets_ticket_report_return()));
 }
 
 /**
@@ -2164,7 +2164,7 @@ function droptickets_ticket_page_redirect($tid) {
  * @return bool
  *   TRUE when "My projects" is a choice.
  */
-function droptickets_my_projects_offered() {
+function drop_tickets_my_projects_offered() {
   return module_exists('drop_teams') && drop_teams_enabled();
 }
 
@@ -2178,11 +2178,11 @@ function droptickets_my_projects_offered() {
  *   A project ID, 'mine' (My projects), 'all' (chosen explicitly, so lists
  *   that start on My projects stay on all), or '' when not set.
  */
-function droptickets_project_param($value) {
+function drop_tickets_project_param($value) {
   if (is_numeric($value) && (int) $value > 0) {
     return (int) $value;
   }
-  if ($value === 'mine' && droptickets_my_projects_offered()) {
+  if ($value === 'mine' && drop_tickets_my_projects_offered()) {
     return 'mine';
   }
   if ($value === 'all') {
@@ -2198,7 +2198,7 @@ function droptickets_project_param($value) {
  *   'mine' for people in a project team on a teams site (Drop Teams
  *   decides), '' (all projects) otherwise.
  */
-function droptickets_project_param_default() {
+function drop_tickets_project_param_default() {
   return (module_exists('drop_teams') && drop_teams_focus_default()) ? 'mine' : '';
 }
 
@@ -2208,15 +2208,15 @@ function droptickets_project_param_default() {
  * @param SelectQueryInterface $query
  *   The query.
  * @param int|string $param
- *   A value from droptickets_project_param().
+ *   A value from drop_tickets_project_param().
  * @param string $field
  *   The project ID column, with its table alias.
  */
-function droptickets_project_param_apply($query, $param, $field = 't.pid') {
+function drop_tickets_project_param_apply($query, $param, $field = 't.pid') {
   if (is_int($param)) {
     $query->condition($field, $param);
   }
-  elseif ($param === 'mine' && droptickets_my_projects_offered()) {
+  elseif ($param === 'mine' && drop_tickets_my_projects_offered()) {
     $others = drop_teams_other_project_ids();
     if ($others) {
       $query->condition($field, $others, 'NOT IN');
@@ -2228,18 +2228,18 @@ function droptickets_project_param_apply($query, $param, $field = 't.pid') {
  * Builds the <option> tags for a Project filter select.
  *
  * @param int|string $param
- *   The current value, from droptickets_project_param().
+ *   The current value, from drop_tickets_project_param().
  * @param array|null $projects
  *   Project names keyed by ID; defaults to every active project.
  *
  * @return string
  *   HTML options: All projects, My projects (on teams sites), each project.
  */
-function droptickets_project_filter_options_html($param, $projects = NULL) {
+function drop_tickets_project_filter_options_html($param, $projects = NULL) {
   if ($projects === NULL) {
     $projects = drop_suite_project_options();
   }
-  $offered = droptickets_my_projects_offered();
+  $offered = drop_tickets_my_projects_offered();
   // On teams sites "all" must be explicit, or the list would go back to My
   // projects.
   $all_value = $offered ? 'all' : '0';
@@ -2259,7 +2259,7 @@ function droptickets_project_filter_options_html($param, $projects = NULL) {
  * @return array
  *   Labels keyed by the value used in the "sort" URL parameter.
  */
-function droptickets_list_sort_options() {
+function drop_tickets_list_sort_options() {
   return array(
     'recent'   => t('Recently active'),
     'priority' => t('Priority'),
@@ -2273,11 +2273,11 @@ function droptickets_list_sort_options() {
  *   The raw value.
  *
  * @return string
- *   A key of droptickets_list_sort_options(); 'recent' when unknown.
+ *   A key of drop_tickets_list_sort_options(); 'recent' when unknown.
  */
-function droptickets_list_sort_param($value) {
+function drop_tickets_list_sort_param($value) {
   $value = (string) $value;
-  return isset(droptickets_list_sort_options()[$value]) ? $value : 'recent';
+  return isset(drop_tickets_list_sort_options()[$value]) ? $value : 'recent';
 }
 
 /**
@@ -2288,21 +2288,21 @@ function droptickets_list_sort_param($value) {
  *
  * @return string
  */
-function _droptickets_triage_link_html() {
-  $triage_pid = (int) config_get('droptickets.settings', 'triage_pid');
-  if ($triage_pid <= 0 || !droptickets_close_access()) {
+function _drop_tickets_triage_link_html() {
+  $triage_pid = (int) config_get('drop_tickets.settings', 'triage_pid');
+  if ($triage_pid <= 0 || !drop_tickets_close_access()) {
     return '';
   }
-  module_load_include('inc', 'droptickets', 'droptickets.pages');
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.pages');
   $triage_query = db_select('drop_ticket', 't')->addTag('drop_ticket_access')->condition('t.pid', $triage_pid);
-  _droptickets_filter_ticket_list_query($triage_query, 'all', TRUE);
+  _drop_tickets_filter_ticket_list_query($triage_query, 'all', TRUE);
   $triage_count = (int) $triage_query->countQuery()->execute()->fetchField();
   if (!$triage_count) {
     return '';
   }
   return ' ' . l(t('Needs triage · @count', array('@count' => $triage_count)), 'drop/tickets', array(
     'query' => array('status' => 'all', 'pid' => $triage_pid, 'show_children' => 1),
-    'attributes' => array('class' => array('droptickets-triage-link')),
+    'attributes' => array('class' => array('drop-tickets-triage-link')),
   ));
 }
 
@@ -2314,8 +2314,8 @@ function _droptickets_triage_link_html() {
  *
  * @return bool
  */
-function droptickets_project_mode_enabled() {
-  return (bool) config_get('droptickets.settings', 'project_mode_enabled');
+function drop_tickets_project_mode_enabled() {
+  return (bool) config_get('drop_tickets.settings', 'project_mode_enabled');
 }
 
 /**
@@ -2325,11 +2325,11 @@ function droptickets_project_mode_enabled() {
  * @return array|false  Array with keys 'active', 'report', 'label', 'path',
  *   'filters', or FALSE if project mode is not active.
  */
-function droptickets_project_mode_get($uid) {
-  if (!droptickets_project_mode_enabled()) {
+function drop_tickets_project_mode_get($uid) {
+  if (!drop_tickets_project_mode_enabled()) {
     return FALSE;
   }
-  $state = state_get('droptickets.project_mode.' . $uid, array());
+  $state = state_get('drop_tickets.project_mode.' . $uid, array());
   if (empty($state['active'])) {
     return FALSE;
   }
@@ -2345,11 +2345,11 @@ function droptickets_project_mode_get($uid) {
  * @param string $path    Backdrop path for the back link (e.g. 'drop/tickets').
  * @param array  $filters Associative array of frozen filter values.
  */
-function droptickets_project_mode_set($uid, $report, $label, $path, array $filters = array()) {
-  if (!droptickets_project_mode_enabled()) {
+function drop_tickets_project_mode_set($uid, $report, $label, $path, array $filters = array()) {
+  if (!drop_tickets_project_mode_enabled()) {
     return;
   }
-  state_set('droptickets.project_mode.' . $uid, array(
+  state_set('drop_tickets.project_mode.' . $uid, array(
     'active'  => TRUE,
     'report'  => $report,
     'label'   => $label,
@@ -2363,31 +2363,31 @@ function droptickets_project_mode_set($uid, $report, $label, $path, array $filte
  *
  * @param int $uid
  */
-function droptickets_project_mode_clear($uid) {
-  state_del('droptickets.project_mode.' . $uid);
+function drop_tickets_project_mode_clear($uid) {
+  state_del('drop_tickets.project_mode.' . $uid);
 }
 
 // ---------------------------------------------------------------------------
 // Legacy review_mode wrappers — kept for any external callers.
 // ---------------------------------------------------------------------------
 
-/** @deprecated Use droptickets_project_mode_get(). */
-function droptickets_review_mode_get($uid) {
-  return droptickets_project_mode_get($uid);
+/** @deprecated Use drop_tickets_project_mode_get(). */
+function drop_tickets_review_mode_get($uid) {
+  return drop_tickets_project_mode_get($uid);
 }
 
-/** @deprecated Use droptickets_project_mode_set(). */
-function droptickets_review_mode_set($uid, $pid = 0, $tag = 0, $status = '') {
-  droptickets_project_mode_set($uid, 'review', t('Review'), 'drop/tickets/review', array(
+/** @deprecated Use drop_tickets_project_mode_set(). */
+function drop_tickets_review_mode_set($uid, $pid = 0, $tag = 0, $status = '') {
+  drop_tickets_project_mode_set($uid, 'review', t('Review'), 'drop/tickets/review', array(
     'pid'    => (int) $pid,
     'tag'    => (int) $tag,
     'status' => (string) $status,
   ));
 }
 
-/** @deprecated Use droptickets_project_mode_clear(). */
-function droptickets_review_mode_clear($uid) {
-  droptickets_project_mode_clear($uid);
+/** @deprecated Use drop_tickets_project_mode_clear(). */
+function drop_tickets_review_mode_clear($uid) {
+  drop_tickets_project_mode_clear($uid);
 }
 
 /**
@@ -2408,7 +2408,7 @@ function droptickets_review_mode_clear($uid) {
  * @param string|null $event_type
  *   Machine-readable event type, when available.
  */
-function droptickets_event_write($tid, $uid, $message, $event_type = NULL) {
+function drop_tickets_event_write($tid, $uid, $message, $event_type = NULL) {
   if (!db_table_exists('drop_ticket_event')) {
     return;
   }
@@ -2430,7 +2430,7 @@ function droptickets_event_write($tid, $uid, $message, $event_type = NULL) {
  * @param int $tid
  * @return array
  */
-function droptickets_events_load($tid) {
+function drop_tickets_events_load($tid) {
   if (!db_table_exists('drop_ticket_event')) {
     return array();
   }
@@ -2442,7 +2442,7 @@ function droptickets_events_load($tid) {
     ->execute()->fetchAll();
 }
 
-function droptickets_mark_all_read() {
+function drop_tickets_mark_all_read() {
   global $user;
   if (!backdrop_valid_token($_GET['token'], 'mark-all-read')) {
     return MENU_ACCESS_DENIED;
@@ -2459,7 +2459,7 @@ function droptickets_mark_all_read() {
 /**
  * Marks all unread notifications for a ticket+user as read.
  */
-function droptickets_mark_read_for_ticket($tid, $uid) {
+function drop_tickets_mark_read_for_ticket($tid, $uid) {
   db_update('drop_notification')
     ->fields(array('is_read' => 1))
     ->condition('tid', $tid)
@@ -2473,19 +2473,18 @@ function droptickets_mark_read_for_ticket($tid, $uid) {
  *
  * Maintains $ticket->active_since: the timestamp when the ticket most recently
  * entered a "counting" status (as configured on the statuses admin page).
- * See tid 550 on support for the design discussion.
  */
-function droptickets_entity_presave($entity, $type) {
+function drop_tickets_entity_presave($entity, $type) {
   if ($type !== 'drop_ticket') {
     return;
   }
-  $range_info = _droptickets_age_range_info();
+  $range_info = _drop_tickets_age_range_info();
   if (!$range_info) {
     return;
   }
-  $new_range = _droptickets_range_for_status($entity->status, $range_info);
+  $new_range = _drop_tickets_range_for_status($entity->status, $range_info);
   $original = isset($entity->original) ? $entity->original : NULL;
-  $old_range = $original ? _droptickets_range_for_status($original->status, $range_info) : NULL;
+  $old_range = $original ? _drop_tickets_range_for_status($original->status, $range_info) : NULL;
 
   // On insert: if created directly in a counting status, start the clock.
   if (!$original) {
@@ -2513,20 +2512,20 @@ function droptickets_entity_presave($entity, $type) {
 }
 
 /**
- * Returns age-badge range metadata from droptickets.statuses config.
+ * Returns age-badge range metadata from drop_tickets.statuses config.
  *
  * @return array|null
  *   array('statuses' => [key => info], 'start_weight' => int, 'cutoff_weight' => int)
  *   or NULL if the feature is not configured.
  */
-function _droptickets_age_range_info() {
-  $config = config('droptickets.statuses');
+function _drop_tickets_age_range_info() {
+  $config = config('drop_tickets.statuses');
   $start = $config->get('age_badge_active_start');
   $cutoff = $config->get('age_badge_done_cutoff');
   if (!$start || !$cutoff) {
     return NULL;
   }
-  $statuses = _droptickets_load_statuses();
+  $statuses = _drop_tickets_load_statuses();
   if (!isset($statuses[$start]) || !isset($statuses[$cutoff])) {
     return NULL;
   }
@@ -2544,7 +2543,7 @@ function _droptickets_age_range_info() {
  * should treat unknown statuses as "no opinion" and leave active_since alone
  * rather than destructively clearing it.
  */
-function _droptickets_range_for_status($status_key, $range_info) {
+function _drop_tickets_range_for_status($status_key, $range_info) {
   if (!isset($range_info['statuses'][$status_key])) {
     return NULL;
   }
@@ -2564,18 +2563,18 @@ function _droptickets_range_for_status($status_key, $range_info) {
  * Used by the ticket view page. NULL means: not in a counting status, or
  * active_since is unset, or age is below the configured threshold.
  */
-function droptickets_ticket_active_days($ticket) {
+function drop_tickets_ticket_active_days($ticket) {
   if (empty($ticket->active_since)) {
     return NULL;
   }
-  $range_info = _droptickets_age_range_info();
+  $range_info = _drop_tickets_age_range_info();
   if (!$range_info) {
     return NULL;
   }
-  if (_droptickets_range_for_status($ticket->status, $range_info) !== 'counting') {
+  if (_drop_tickets_range_for_status($ticket->status, $range_info) !== 'counting') {
     return NULL;
   }
-  $threshold = (int) config_get('droptickets.statuses', 'age_badge_threshold_days');
+  $threshold = (int) config_get('drop_tickets.statuses', 'age_badge_threshold_days');
   if ($threshold < 1) {
     $threshold = 3;
   }
@@ -2594,8 +2593,8 @@ function droptickets_ticket_active_days($ticket) {
  *
  * @return string
  */
-function _droptickets_age_severity($days) {
-  $threshold = (int) config_get('droptickets.statuses', 'age_badge_threshold_days') ?: 3;
+function _drop_tickets_age_severity($days) {
+  $threshold = (int) config_get('drop_tickets.statuses', 'age_badge_threshold_days') ?: 3;
   if ($days >= $threshold * 4) {
     return 'high';
   }
@@ -2620,15 +2619,15 @@ function _droptickets_age_severity($days) {
  * @return string
  *   Plain text with newlines. Escape it with check_plain() before output.
  */
-function droptickets_ticket_dates_title($ticket, $last_comment = 0) {
+function drop_tickets_ticket_dates_title($ticket, $last_comment = 0) {
   $format = 'M j, Y';
   $lines = array();
   if (!empty($ticket->created)) {
     $lines[] = t('Created: @date', array('@date' => format_date($ticket->created, 'custom', $format)));
   }
-  $range_info = _droptickets_age_range_info();
+  $range_info = _drop_tickets_age_range_info();
   if (!empty($ticket->active_since) && $range_info
-    && _droptickets_range_for_status($ticket->status, $range_info) === 'counting') {
+    && _drop_tickets_range_for_status($ticket->status, $range_info) === 'counting') {
     $days = (int) floor((REQUEST_TIME - (int) $ticket->active_since) / 86400);
     $lines[] = t('Open since: @date (@days)', array(
       '@date' => format_date($ticket->active_since, 'custom', $format),
@@ -2662,19 +2661,19 @@ function droptickets_ticket_dates_title($ticket, $last_comment = 0) {
  * @return string
  *   HTML for the cell.
  */
-function droptickets_status_cell_markup($ticket, $status_label, $last_comment = 0) {
+function drop_tickets_status_cell_markup($ticket, $status_label, $last_comment = 0) {
   $chip = '';
-  $days = droptickets_ticket_active_days($ticket);
+  $days = drop_tickets_ticket_active_days($ticket);
   if ($days !== NULL) {
-    $chip = ' <span class="droptickets-age-badge droptickets-age-badge--' . _droptickets_age_severity($days) . '">'
+    $chip = ' <span class="drop-tickets-age-badge drop-tickets-age-badge--' . _drop_tickets_age_severity($days) . '">'
       . icon('clock', array('attributes' => array('width' => 10, 'height' => 10)))
       . ' ' . (int) $days . 'd'
       . '<span class="element-invisible"> ' . t('open') . '</span>'
       . '</span>';
   }
-  $title = droptickets_ticket_dates_title($ticket, $last_comment);
-  return '<span class="droptickets-status-cell"' . ($title !== '' ? ' title="' . check_plain($title) . '"' : '') . '>'
-    . '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'
+  $title = drop_tickets_ticket_dates_title($ticket, $last_comment);
+  return '<span class="drop-tickets-status-cell"' . ($title !== '' ? ' title="' . check_plain($title) . '"' : '') . '>'
+    . '<span class="drop-tickets-status drop-tickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>'
     . $chip
     . '</span>';
 }
@@ -2691,14 +2690,14 @@ function droptickets_status_cell_markup($ticket, $status_label, $last_comment = 
  * @return int
  *   Number of tickets updated.
  */
-function droptickets_age_backfill_active_since() {
-  $range_info = _droptickets_age_range_info();
+function drop_tickets_age_backfill_active_since() {
+  $range_info = _drop_tickets_age_range_info();
   if (!$range_info) {
     return 0;
   }
   $counting = array();
   foreach (array_keys($range_info['statuses']) as $status_key) {
-    if (_droptickets_range_for_status($status_key, $range_info) === 'counting') {
+    if (_drop_tickets_range_for_status($status_key, $range_info) === 'counting') {
       $counting[] = $status_key;
     }
   }
@@ -2718,38 +2717,38 @@ function droptickets_age_backfill_active_since() {
  *
  * Auto-adds the assignee as a watcher on ticket creation.
  */
-function droptickets_entity_insert($entity, $type) {
+function drop_tickets_entity_insert($entity, $type) {
   global $user;
   if ($type === 'drop_ticket_comment') {
-    droptickets_track_comment_inline_images($entity);
+    drop_tickets_track_comment_inline_images($entity);
     return;
   }
   if ($type !== 'drop_ticket') {
     return;
   }
   if (!empty($entity->assignee_uid)) {
-    droptickets_watcher_add($entity->tid, $entity->assignee_uid);
+    drop_tickets_watcher_add($entity->tid, $entity->assignee_uid);
   }
   // Flag new tickets that have no real project yet, so they land on the
   // Flagged report for triage. Imported tickets are history, not new work.
-  $new_flag_tid = droptickets_new_flag_tid();
-  if ($new_flag_tid && empty($entity->import_id) && droptickets_ticket_needs_triage($entity)) {
-    droptickets_ticket_flag_set($entity->tid, $new_flag_tid);
+  $new_flag_tid = drop_tickets_new_flag_tid();
+  if ($new_flag_tid && empty($entity->import_id) && drop_tickets_ticket_needs_triage($entity)) {
+    drop_tickets_ticket_flag_set($entity->tid, $new_flag_tid);
   }
-  droptickets_track_inline_images($entity);
+  drop_tickets_track_inline_images($entity);
   // Programmatic callers (API, imports, scripted fill) can set
   // $entity->suppress_notifications = TRUE before save to keep the Slack
   // channel quiet when bulk-creating tickets that are not actionable by
   // the team.
   if (empty($entity->suppress_notifications)) {
-    droptickets_slack_notify_new_ticket($entity);
+    drop_tickets_slack_notify_new_ticket($entity);
   }
   if (!empty($entity->inbound_email)) {
     $sender = check_plain($entity->inbound_email);
-    droptickets_event_write($entity->tid, 0, t('@sender submitted this ticket by email', array('@sender' => $sender)));
+    drop_tickets_event_write($entity->tid, 0, t('@sender submitted this ticket by email', array('@sender' => $sender)));
   }
   else {
-    droptickets_event_write($entity->tid, $entity->uid, t('created this ticket'));
+    drop_tickets_event_write($entity->tid, $entity->uid, t('created this ticket'));
   }
 }
 
@@ -2759,7 +2758,7 @@ function droptickets_entity_insert($entity, $type) {
  * Renames clipboard-pasted inline images with a timestamp suffix so that
  * repeated pastes of "image.png" never collide and overwrite each other.
  */
-function droptickets_file_presave($file) {
+function drop_tickets_file_presave($file) {
   // Only act on brand-new files landing in inline-images.
   if (!empty($file->fid) || strpos($file->uri, 'public://inline-images/') !== 0) {
     return;
@@ -2780,15 +2779,15 @@ function droptickets_file_presave($file) {
  *
  * Removes file usage records when a ticket is deleted.
  */
-function droptickets_entity_delete($entity, $type) {
+function drop_tickets_entity_delete($entity, $type) {
   if ($type === 'drop_ticket_comment') {
-    droptickets_untrack_comment_inline_images($entity->tcid);
+    drop_tickets_untrack_comment_inline_images($entity->tcid);
     return;
   }
   if ($type !== 'drop_ticket') {
     return;
   }
-  droptickets_untrack_inline_images($entity->tid);
+  drop_tickets_untrack_inline_images($entity->tid);
   // A deleted ticket's flags would otherwise linger and inflate the
   // Flagged counts.
   db_delete('drop_ticket_flag')
@@ -2806,7 +2805,7 @@ function droptickets_entity_delete($entity, $type) {
  * @param object $entity
  *   The drop_ticket entity (must have a valid tid).
  */
-function droptickets_track_inline_images($entity) {
+function drop_tickets_track_inline_images($entity) {
   if (empty($entity->body) || empty($entity->tid)) {
     return;
   }
@@ -2852,7 +2851,7 @@ function droptickets_track_inline_images($entity) {
       $file->status = FILE_STATUS_PERMANENT;
       file_save($file);
     }
-    file_usage_add($file, 'droptickets', 'drop_ticket', $entity->tid);
+    file_usage_add($file, 'drop_tickets', 'drop_ticket', $entity->tid);
   }
 }
 
@@ -2865,10 +2864,10 @@ function droptickets_track_inline_images($entity) {
  * @param int $tid
  *   The drop_ticket entity ID.
  */
-function droptickets_untrack_inline_images($tid) {
+function drop_tickets_untrack_inline_images($tid) {
   $fids = db_select('file_usage', 'fu')
     ->fields('fu', array('fid'))
-    ->condition('fu.module', 'droptickets')
+    ->condition('fu.module', 'drop_tickets')
     ->condition('fu.type', 'drop_ticket')
     ->condition('fu.id', $tid)
     ->execute()
@@ -2877,7 +2876,7 @@ function droptickets_untrack_inline_images($tid) {
   foreach ($fids as $fid) {
     $file = file_load($fid);
     if ($file) {
-      file_usage_delete($file, 'droptickets', 'drop_ticket', $tid);
+      file_usage_delete($file, 'drop_tickets', 'drop_ticket', $tid);
     }
   }
 }
@@ -2888,7 +2887,7 @@ function droptickets_untrack_inline_images($tid) {
  * @param object $comment
  *   The drop_ticket_comment entity (must have a valid tcid).
  */
-function droptickets_track_comment_inline_images($comment) {
+function drop_tickets_track_comment_inline_images($comment) {
   if (empty($comment->body) || empty($comment->tcid)) {
     return;
   }
@@ -2929,7 +2928,7 @@ function droptickets_track_comment_inline_images($comment) {
       $file->status = FILE_STATUS_PERMANENT;
       file_save($file);
     }
-    file_usage_add($file, 'droptickets', 'drop_ticket_comment', $comment->tcid);
+    file_usage_add($file, 'drop_tickets', 'drop_ticket_comment', $comment->tcid);
   }
 }
 
@@ -2939,10 +2938,10 @@ function droptickets_track_comment_inline_images($comment) {
  * @param int $tcid
  *   The drop_ticket_comment entity ID.
  */
-function droptickets_untrack_comment_inline_images($tcid) {
+function drop_tickets_untrack_comment_inline_images($tcid) {
   $fids = db_select('file_usage', 'fu')
     ->fields('fu', array('fid'))
-    ->condition('fu.module', 'droptickets')
+    ->condition('fu.module', 'drop_tickets')
     ->condition('fu.type', 'drop_ticket_comment')
     ->condition('fu.id', $tcid)
     ->execute()
@@ -2951,7 +2950,7 @@ function droptickets_untrack_comment_inline_images($tcid) {
   foreach ($fids as $fid) {
     $file = file_load($fid);
     if ($file) {
-      file_usage_delete($file, 'droptickets', 'drop_ticket_comment', $tcid);
+      file_usage_delete($file, 'drop_tickets', 'drop_ticket_comment', $tcid);
     }
   }
 }
@@ -2969,8 +2968,8 @@ function droptickets_untrack_comment_inline_images($tcid) {
  * @return bool
  *   TRUE when a module hides the ticket from people outside it.
  */
-function droptickets_ticket_is_private($ticket) {
-  return droptickets_ticket_hidden($ticket, backdrop_anonymous_user());
+function drop_tickets_ticket_is_private($ticket) {
+  return drop_tickets_ticket_hidden($ticket, backdrop_anonymous_user());
 }
 
 /**
@@ -2979,15 +2978,15 @@ function droptickets_ticket_is_private($ticket) {
  * @param object $ticket
  *   The newly created drop_ticket entity.
  */
-function droptickets_slack_notify_new_ticket($ticket) {
+function drop_tickets_slack_notify_new_ticket($ticket) {
   global $user;
 
-  $webhook_url = config_get('droptickets.settings', 'slack_webhook_url');
-  if (empty($webhook_url) || droptickets_ticket_is_private($ticket)) {
+  $webhook_url = config_get('drop_tickets.settings', 'slack_webhook_url');
+  if (empty($webhook_url) || drop_tickets_ticket_is_private($ticket)) {
     return;
   }
 
-  $silence = &backdrop_static('droptickets_silence_slack', FALSE);
+  $silence = &backdrop_static('drop_tickets_silence_slack', FALSE);
   if ($silence) {
     return;
   }
@@ -2995,7 +2994,7 @@ function droptickets_slack_notify_new_ticket($ticket) {
   // Build the ticket label (e.g. "DRP-42").
   $projects = entity_load('drop_project', array($ticket->pid));
   $project  = $projects ? reset($projects) : NULL;
-  $label    = droptickets_ticket_label($ticket, $project);
+  $label    = drop_tickets_ticket_label($ticket, $project);
   $proj_name = $project ? $project->name : t('Unknown project');
 
   $ticket_url = url('drop/tickets/' . $ticket->tid, array('absolute' => TRUE));
@@ -3043,17 +3042,17 @@ function droptickets_slack_notify_new_ticket($ticket) {
  * @param object|null $original
  *   The previous entity state, or NULL if this is a new ticket.
  */
-function droptickets_slack_notify_assignment($ticket, $original) {
+function drop_tickets_slack_notify_assignment($ticket, $original) {
   global $user;
 
-  $webhook_url = config_get('droptickets.settings', 'slack_webhook_url');
-  if (empty($webhook_url) || droptickets_ticket_is_private($ticket)) {
+  $webhook_url = config_get('drop_tickets.settings', 'slack_webhook_url');
+  if (empty($webhook_url) || drop_tickets_ticket_is_private($ticket)) {
     return;
   }
 
   $projects  = entity_load('drop_project', array($ticket->pid));
   $project   = $projects ? reset($projects) : NULL;
-  $label     = droptickets_ticket_label($ticket, $project);
+  $label     = drop_tickets_ticket_label($ticket, $project);
   $ticket_url = url('drop/tickets/' . $ticket->tid, array('absolute' => TRUE));
 
   // Resolve the new assignee label.
@@ -3091,19 +3090,19 @@ function droptickets_slack_notify_assignment($ticket, $original) {
  *
  * Triggers notifications on assignment change, status/priority change.
  */
-function droptickets_entity_update($entity, $type) {
+function drop_tickets_entity_update($entity, $type) {
   global $user;
   if ($type === 'drop_ticket_comment') {
-    droptickets_untrack_comment_inline_images($entity->tcid);
-    droptickets_track_comment_inline_images($entity);
+    drop_tickets_untrack_comment_inline_images($entity->tcid);
+    drop_tickets_track_comment_inline_images($entity);
     return;
   }
   if ($type !== 'drop_ticket') {
     return;
   }
   // Refresh file usage tracking whenever the body is saved.
-  droptickets_untrack_inline_images($entity->tid);
-  droptickets_track_inline_images($entity);
+  drop_tickets_untrack_inline_images($entity->tid);
+  drop_tickets_track_inline_images($entity);
   $original = isset($entity->original) ? $entity->original : NULL;
   // Programmatic callers (API, bulk scripts) can set
   // $entity->suppress_notifications = TRUE to skip team-visible notifications
@@ -3119,21 +3118,21 @@ function droptickets_entity_update($entity, $type) {
   // Triaged: once a ticket is moved into a real project, the "new ticket"
   // flag has done its job.
   $pid_changed = $original && (int) $entity->pid !== (int) $original->pid;
-  if ($pid_changed && !droptickets_ticket_needs_triage($entity)) {
-    $new_flag_tid = droptickets_new_flag_tid();
+  if ($pid_changed && !drop_tickets_ticket_needs_triage($entity)) {
+    $new_flag_tid = drop_tickets_new_flag_tid();
     if ($new_flag_tid) {
-      droptickets_ticket_flag_unset($entity->tid, $new_flag_tid);
+      drop_tickets_ticket_flag_unset($entity->tid, $new_flag_tid);
     }
   }
   if ($assignee_changed) {
     if (!empty($entity->assignee_uid)) {
-      droptickets_watcher_add($entity->tid, $entity->assignee_uid);
+      drop_tickets_watcher_add($entity->tid, $entity->assignee_uid);
       if (!$suppress && $entity->assignee_uid != $user->uid) {
-        droptickets_notify_create($entity->assignee_uid, $entity->tid, NULL, 'assigned', $user->uid);
+        drop_tickets_notify_create($entity->assignee_uid, $entity->tid, NULL, 'assigned', $user->uid);
       }
     }
     if (!$suppress) {
-      droptickets_slack_notify_assignment($entity, $original);
+      drop_tickets_slack_notify_assignment($entity, $original);
     }
   }
 
@@ -3141,12 +3140,12 @@ function droptickets_entity_update($entity, $type) {
   $status_changed   = $original && $entity->status !== $original->status;
   $priority_changed = $original && $entity->priority != $original->priority;
   if (($status_changed || $priority_changed) && !$suppress) {
-    droptickets_notify_watchers($entity->tid, 'updated', $user->uid);
+    drop_tickets_notify_watchers($entity->tid, 'updated', $user->uid);
   }
 
   // Record activity log events.
   if ($status_changed) {
-    $status_opts = droptickets_status_options();
+    $status_opts = drop_tickets_status_options();
     $old_label = isset($status_opts[$original->status]) ? $status_opts[$original->status] : $original->status;
     $new_label = isset($status_opts[$entity->status])   ? $status_opts[$entity->status]   : $entity->status;
     $event_type = NULL;
@@ -3156,33 +3155,33 @@ function droptickets_entity_update($entity, $type) {
     elseif ($original->status === 'closed') {
       $event_type = 'reopened';
     }
-    droptickets_event_write($entity->tid, $user->uid, t('changed status from @old to @new', array('@old' => $old_label, '@new' => $new_label)), $event_type);
+    drop_tickets_event_write($entity->tid, $user->uid, t('changed status from @old to @new', array('@old' => $old_label, '@new' => $new_label)), $event_type);
     if (!$suppress) {
-      _droptickets_milestone_finished_notice($entity);
+      _drop_tickets_milestone_finished_notice($entity);
     }
   }
   if ($assignee_changed) {
     if (empty($entity->assignee_uid)) {
-      droptickets_event_write($entity->tid, $user->uid, t('removed the assignee'));
+      drop_tickets_event_write($entity->tid, $user->uid, t('removed the assignee'));
     }
     else {
       $assignee = user_load($entity->assignee_uid);
       $name = $assignee ? check_plain($assignee->name) : t('someone');
-      droptickets_event_write($entity->tid, $user->uid, t('assigned to @name', array('@name' => $name)));
+      drop_tickets_event_write($entity->tid, $user->uid, t('assigned to @name', array('@name' => $name)));
     }
   }
   if ($priority_changed) {
     $priority_labels = drop_suite_priority_labels();
     $old_label = isset($priority_labels[$original->priority]) ? $priority_labels[$original->priority] : $original->priority;
     $new_label = isset($priority_labels[$entity->priority])   ? $priority_labels[$entity->priority]   : $entity->priority;
-    droptickets_event_write($entity->tid, $user->uid, t('changed priority from @old to @new', array('@old' => $old_label, '@new' => $new_label)));
+    drop_tickets_event_write($entity->tid, $user->uid, t('changed priority from @old to @new', array('@old' => $old_label, '@new' => $new_label)));
   }
 }
 
 /**
  * Implements hook_block_info().
  */
-function droptickets_block_info() {
+function drop_tickets_block_info() {
   $blocks['my_tickets'] = array(
     'info'        => t('Tickets: my tickets'),
     'description' => t('Open tickets assigned to the person viewing the page, highest priority first.'),
@@ -3205,7 +3204,7 @@ function droptickets_block_info() {
 /**
  * Implements hook_block_configure().
  */
-function droptickets_block_configure($delta = '', $settings = array()) {
+function drop_tickets_block_configure($delta = '', $settings = array()) {
   $form = array();
   if (in_array($delta, array('milestone_progress', 'my_tickets', 'notifications'), TRUE)) {
     $labels = array(
@@ -3228,33 +3227,33 @@ function droptickets_block_configure($delta = '', $settings = array()) {
 /**
  * Implements hook_block_view().
  */
-function droptickets_block_view($delta = '', $settings = array()) {
-  if (!user_access('access droptickets')) {
+function drop_tickets_block_view($delta = '', $settings = array()) {
+  if (!user_access('access drop_tickets')) {
     return array();
   }
-  module_load_include('inc', 'droptickets', 'droptickets.overview');
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.overview');
   switch ($delta) {
     case 'overview_summary':
       return array(
         'subject' => t('Work summary'),
-        'content' => droptickets_overview_summary(),
+        'content' => drop_tickets_overview_summary(),
       );
 
     case 'my_tickets':
       return array(
         'subject' => t('My tickets'),
-        'content' => droptickets_my_tickets_block(isset($settings['limit']) ? (int) $settings['limit'] : 10),
+        'content' => drop_tickets_my_tickets_block(isset($settings['limit']) ? (int) $settings['limit'] : 10),
       );
 
     case 'notifications':
-      $content = droptickets_notifications_block(isset($settings['limit']) ? (int) $settings['limit'] : 10);
+      $content = drop_tickets_notifications_block(isset($settings['limit']) ? (int) $settings['limit'] : 10);
       return $content ? array('subject' => t('Notifications'), 'content' => $content) : array();
 
     case 'milestone_progress':
       $limit = isset($settings['limit']) ? (int) $settings['limit'] : 10;
       return array(
         'subject' => t('Milestone progress'),
-        'content' => droptickets_overview_milestones($limit),
+        'content' => drop_tickets_overview_milestones($limit),
       );
   }
   return array();
@@ -3268,8 +3267,8 @@ function droptickets_block_view($delta = '', $settings = array()) {
  * @param DropTicket $ticket
  *   A ticket whose status just changed.
  */
-function _droptickets_milestone_finished_notice($ticket) {
-  $finished = droptickets_finished_statuses();
+function _drop_tickets_milestone_finished_notice($ticket) {
+  $finished = drop_tickets_finished_statuses();
   if (empty($ticket->parent_tid) || !in_array($ticket->status, $finished, TRUE)) {
     return;
   }
@@ -3277,7 +3276,7 @@ function _droptickets_milestone_finished_notice($ticket) {
   if (!$parent || $parent->type !== 'milestone' || in_array($parent->status, $finished, TRUE)) {
     return;
   }
-  $progress = droptickets_milestone_progress(array($parent->tid));
+  $progress = drop_tickets_milestone_progress(array($parent->tid));
   if (empty($progress[$parent->tid]) || $progress[$parent->tid]['finished'] < $progress[$parent->tid]['total']) {
     return;
   }
@@ -3291,12 +3290,12 @@ function _droptickets_milestone_finished_notice($ticket) {
  *
  * Adds the notification bell to the Drop nav bar.
  */
-function droptickets_drop_nav_extras() {
+function drop_tickets_drop_nav_extras() {
   global $user;
-  if (!$user->uid || !user_access('access droptickets')) {
+  if (!$user->uid || !user_access('access drop_tickets')) {
     return array();
   }
-  $count = droptickets_unread_count($user->uid);
+  $count = drop_tickets_unread_count($user->uid);
   $bell  = icon('bell', array('attributes' => array('width' => 18, 'height' => 18)));
   $badge = $count > 0
     ? ' <span class="drop-nav-bell-count">' . (int) $count . '</span>'
@@ -3304,10 +3303,10 @@ function droptickets_drop_nav_extras() {
   $class = 'drop-nav-bell' . ($count > 0 ? ' drop-nav-bell--active' : '');
 
   // Attach polling JS for live notification updates.
-  $path = backdrop_get_path('module', 'droptickets');
-  backdrop_add_js($path . '/droptickets.notify.js');
+  $path = backdrop_get_path('module', 'drop_tickets');
+  backdrop_add_js($path . '/drop_tickets.notify.js');
   backdrop_add_js(array(
-    'droptickets' => array(
+    'drop_tickets' => array(
       'notifyUrl' => url('drop/notifications/count'),
     ),
   ), 'setting');
@@ -3324,7 +3323,7 @@ function droptickets_drop_nav_extras() {
 /**
  * Implements hook_schema_alter().
  */
-function droptickets_schema_alter(&$schema) {
+function drop_tickets_schema_alter(&$schema) {
   if (isset($schema['drop_project'])) {
     $schema['drop_project']['fields']['prefix'] = array(
       'description' => 'Short ticket prefix, e.g. TRIP for TRIP-42.',
@@ -3353,7 +3352,7 @@ function droptickets_schema_alter(&$schema) {
  * Registers the Ticket prefix form element on the project bundle so it can
  * be reordered via Manage Fields alongside drop_suite's own elements.
  */
-function droptickets_field_extra_fields_alter(&$extra) {
+function drop_tickets_field_extra_fields_alter(&$extra) {
   if (!isset($extra['drop_project']['drop_project']['form'])) {
     return;
   }
@@ -3369,7 +3368,7 @@ function droptickets_field_extra_fields_alter(&$extra) {
  *
  * Adds prefix field to the Drop CRM project form.
  */
-function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
+function drop_tickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
   $project = isset($form_state['build_info']['args'][0]) ? $form_state['build_info']['args'][0] : NULL;
 
   $default_prefix = '';
@@ -3377,7 +3376,7 @@ function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
     $default_prefix = $project->prefix;
   }
   elseif (!$project && !empty($form_state['values']['name'])) {
-    $default_prefix = droptickets_suggest_prefix($form_state['values']['name']);
+    $default_prefix = drop_tickets_suggest_prefix($form_state['values']['name']);
   }
 
   // The prefix sits beside the project name (the row is built by
@@ -3400,23 +3399,23 @@ function droptickets_form_drop_suite_project_form_alter(&$form, &$form_state) {
     $form['prefix'] = $prefix;
   }
 
-  $form['#validate'][] = 'droptickets_project_prefix_validate';
+  $form['#validate'][] = 'drop_tickets_project_prefix_validate';
 
   if (empty($form['#submit'])) {
     $form['#submit'] = array('drop_suite_project_form_submit');
   }
-  array_unshift($form['#submit'], 'droptickets_project_form_pre_submit');
+  array_unshift($form['#submit'], 'drop_tickets_project_form_pre_submit');
 }
 
 /**
  * Validation handler: ensure the ticket prefix is unique across projects.
  */
-function droptickets_project_prefix_validate($form, &$form_state) {
+function drop_tickets_project_prefix_validate($form, &$form_state) {
   $raw = strtoupper(trim($form_state['values']['prefix']));
 
   // Auto-generate from name if blank, so we can validate the generated value.
   if (empty($raw) && !empty($form_state['values']['name'])) {
-    $raw = droptickets_suggest_prefix($form_state['values']['name']);
+    $raw = drop_tickets_suggest_prefix($form_state['values']['name']);
   }
 
   if (empty($raw)) {
@@ -3443,23 +3442,23 @@ function droptickets_project_prefix_validate($form, &$form_state) {
 /**
  * Pre-submit handler: cache the prefix for hook_drop_project_presave().
  */
-function droptickets_project_form_pre_submit($form, &$form_state) {
+function drop_tickets_project_form_pre_submit($form, &$form_state) {
   $raw = strtoupper(trim($form_state['values']['prefix']));
 
   // Auto-generate from project name if blank.
   if (empty($raw) && !empty($form_state['values']['name'])) {
-    $raw = droptickets_suggest_prefix($form_state['values']['name']);
+    $raw = drop_tickets_suggest_prefix($form_state['values']['name']);
   }
 
-  $pending = &backdrop_static('droptickets_pending_prefix', FALSE);
+  $pending = &backdrop_static('drop_tickets_pending_prefix', FALSE);
   $pending = $raw ?: NULL;
 }
 
 /**
  * Implements hook_drop_project_presave().
  */
-function droptickets_drop_project_presave($project) {
-  $pending = &backdrop_static('droptickets_pending_prefix', FALSE);
+function drop_tickets_drop_project_presave($project) {
+  $pending = &backdrop_static('drop_tickets_pending_prefix', FALSE);
   if ($pending !== FALSE) {
     $project->prefix = $pending;
     $pending = FALSE;
@@ -3482,12 +3481,12 @@ function droptickets_drop_project_presave($project) {
  * Suggests a project prefix from the project name.
  *
  * Takes the first letter of each word, uppercased, up to 4 characters.
- * E.g. "Triplo Website" → "TW", "National Parks Traveler" → "NPT".
+ * E.g. "Annual Report" → "AR", "Spring Garden Tour" → "SGT".
  *
  * @param string $name
  * @return string
  */
-function droptickets_suggest_prefix($name) {
+function drop_tickets_suggest_prefix($name) {
   $words = preg_split('/\s+/', trim($name));
   $prefix = '';
   foreach ($words as $word) {
@@ -3511,7 +3510,7 @@ function droptickets_suggest_prefix($name) {
  *
  * @return string
  */
-function droptickets_ticket_label($ticket, $project = NULL) {
+function drop_tickets_ticket_label($ticket, $project = NULL) {
   if (!$project && !empty($ticket->pid)) {
     $projects = entity_load('drop_project', array($ticket->pid));
     $project  = $projects ? reset($projects) : NULL;
@@ -3528,15 +3527,15 @@ function droptickets_ticket_label($ticket, $project = NULL) {
  *
  * @return string
  */
-function droptickets_edit_title(DropTicket $ticket) {
-  $label = droptickets_ticket_label($ticket);
+function drop_tickets_edit_title(DropTicket $ticket) {
+  $label = drop_tickets_ticket_label($ticket);
   return t('Edit: !label: !title', array('!label' => $label, '!title' => $ticket->title));
 }
 
 /**
  * Returns relationship type options.
  */
-function droptickets_relationship_type_options() {
+function drop_tickets_relationship_type_options() {
   return array(
     'relates_to' => t('Relates to'),
     'blocks'     => t('Blocks'),
@@ -3554,7 +3553,7 @@ function droptickets_relationship_type_options() {
  * @param int $tid
  * @return array
  */
-function droptickets_get_related($tid) {
+function drop_tickets_get_related($tid) {
   $rows = db_select('drop_ticket_relationship', 'r')
     ->fields('r')
     ->condition(db_or()
@@ -3567,19 +3566,19 @@ function droptickets_get_related($tid) {
   // Tickets hidden from the current person (a module such as Drop Teams)
   // are left out, so a ticket never shows the title of one they can't see.
   $hidden_tids = array();
-  if ($rows && module_implements('droptickets_ticket_hidden')) {
+  if ($rows && module_implements('drop_tickets_ticket_hidden')) {
     $related_ids = array();
     foreach ($rows as $row) {
       $related_ids[] = ($row->tid_a == $tid) ? $row->tid_b : $row->tid_a;
     }
     foreach (entity_load('drop_ticket', $related_ids) as $related_ticket) {
-      if (droptickets_ticket_hidden($related_ticket)) {
+      if (drop_tickets_ticket_hidden($related_ticket)) {
         $hidden_tids[(int) $related_ticket->tid] = TRUE;
       }
     }
   }
 
-  $type_options = droptickets_relationship_type_options();
+  $type_options = drop_tickets_relationship_type_options();
   $results = array();
   foreach ($rows as $row) {
     $is_a = ($row->tid_a == $tid);
@@ -3616,12 +3615,12 @@ function droptickets_get_related($tid) {
  * @param string $string
  *   The text typed so far.
  */
-function droptickets_ticket_autocomplete_except($ticket, $mode, $string = '') {
+function drop_tickets_ticket_autocomplete_except($ticket, $mode, $string = '') {
   $exclude = array((int) $ticket->tid);
   if ($mode === 'parent') {
-    $exclude = array_merge($exclude, droptickets_descendant_tids($ticket->tid));
+    $exclude = array_merge($exclude, drop_tickets_descendant_tids($ticket->tid));
   }
-  droptickets_ticket_autocomplete($string, $exclude);
+  drop_tickets_ticket_autocomplete($string, $exclude);
 }
 
 /**
@@ -3633,7 +3632,7 @@ function droptickets_ticket_autocomplete_except($ticket, $mode, $string = '') {
  * @return int[]
  *   Ticket IDs, without $tid itself.
  */
-function droptickets_descendant_tids($tid) {
+function drop_tickets_descendant_tids($tid) {
   $found = array();
   $level = array((int) $tid);
   // Stop at a loop already in the data rather than running forever.
@@ -3660,7 +3659,7 @@ function droptickets_descendant_tids($tid) {
  * @return bool
  *   TRUE when a private files folder is set.
  */
-function droptickets_private_files_available() {
+function drop_tickets_private_files_available() {
   return (bool) config_get('system.core', 'file_private_path');
 }
 
@@ -3671,7 +3670,7 @@ function droptickets_private_files_available() {
  *
  * @param string $string
  */
-function droptickets_ticket_autocomplete($string = '', $exclude = array()) {
+function drop_tickets_ticket_autocomplete($string = '', $exclude = array()) {
   $matches = array();
   $string = trim($string);
   if (strlen($string) < 1) {
@@ -3705,7 +3704,7 @@ function droptickets_ticket_autocomplete($string = '', $exclude = array()) {
   else {
     // Prefer a literal title match while retaining label and word searches.
     $title_match = '%' . db_like($string) . '%';
-    droptickets_search_condition($query, $string, FALSE, $title_match);
+    drop_tickets_search_condition($query, $string, FALSE, $title_match);
     $title_rank = $query->addExpression('CASE WHEN t.title LIKE :ticket_title THEN 0 ELSE 1 END', 'title_rank', array(':ticket_title' => $title_match));
     $query->orderBy($title_rank);
   }
@@ -3728,7 +3727,7 @@ function droptickets_ticket_autocomplete($string = '', $exclude = array()) {
 /**
  * Minimum word length the FULLTEXT index can match (InnoDB default).
  */
-define('DROPTICKETS_SEARCH_MIN_WORD', 3);
+define('DROP_TICKETS_SEARCH_MIN_WORD', 3);
 
 /**
  * Adds the FULLTEXT search indexes on tickets and comments.
@@ -3737,7 +3736,7 @@ define('DROPTICKETS_SEARCH_MIN_WORD', 3);
  * MySQL 5.6+ or MariaDB 10.0.5+ (InnoDB FULLTEXT); on other databases the
  * search falls back to LIKE.
  */
-function _droptickets_ensure_search_indexes() {
+function _drop_tickets_ensure_search_indexes() {
   if (Database::getConnection()->databaseType() != 'mysql') {
     return;
   }
@@ -3754,7 +3753,7 @@ function _droptickets_ensure_search_indexes() {
       db_query("ALTER TABLE {" . $table . "} ADD FULLTEXT INDEX search_ft (" . $columns . ")");
     }
   }
-  backdrop_static_reset('droptickets_search_indexes_ready');
+  backdrop_static_reset('drop_tickets_search_indexes_ready');
 }
 
 /**
@@ -3762,7 +3761,7 @@ function _droptickets_ensure_search_indexes() {
  *
  * @return bool
  */
-function droptickets_search_indexes_ready() {
+function drop_tickets_search_indexes_ready() {
   $ready = &backdrop_static(__FUNCTION__);
   if (!isset($ready)) {
     $ready = FALSE;
@@ -3783,7 +3782,7 @@ function droptickets_search_indexes_ready() {
  * Splits a search string into plain words.
  *
  * Boolean operators and punctuation are removed so people can't break the
- * query. Words shorter than DROPTICKETS_SEARCH_MIN_WORD can't use the FULLTEXT
+ * query. Words shorter than DROP_TICKETS_SEARCH_MIN_WORD can't use the FULLTEXT
  * index.
  *
  * @param string $search
@@ -3792,12 +3791,12 @@ function droptickets_search_indexes_ready() {
  * @return array
  *   Array with keys 'all' (every word) and 'long' (words the index can match).
  */
-function droptickets_search_words($search) {
+function drop_tickets_search_words($search) {
   $clean = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', (string) $search);
   $all = array_values(array_unique(preg_split('/\s+/u', trim($clean), -1, PREG_SPLIT_NO_EMPTY)));
   $long = array();
   foreach ($all as $word) {
-    if (backdrop_strlen($word) >= DROPTICKETS_SEARCH_MIN_WORD) {
+    if (backdrop_strlen($word) >= DROP_TICKETS_SEARCH_MIN_WORD) {
       $long[] = $word;
     }
   }
@@ -3825,9 +3824,9 @@ function droptickets_search_words($search) {
  *   The boolean-mode FULLTEXT query string, usable for a relevance
  *   expression, or NULL when LIKE matching was used.
  */
-function droptickets_search_condition(SelectQueryInterface $query, $search, $include_comments = TRUE, $title_pattern = NULL) {
+function drop_tickets_search_condition(SelectQueryInterface $query, $search, $include_comments = TRUE, $title_pattern = NULL) {
   $search = trim($search);
-  $words = droptickets_search_words($search);
+  $words = drop_tickets_search_words($search);
   $or = db_or();
   $ft = NULL;
 
@@ -3847,7 +3846,7 @@ function droptickets_search_condition(SelectQueryInterface $query, $search, $inc
     $or->condition('t.title', $title_pattern, 'LIKE');
   }
 
-  if ($words['long'] && droptickets_search_indexes_ready()) {
+  if ($words['long'] && drop_tickets_search_indexes_ready()) {
     // Every word is required; a trailing * matches word starts.
     $ft = '+' . implode('* +', $words['long']) . '*';
     $or->where('MATCH(t.title, t.body) AGAINST (:dt_ft1 IN BOOLEAN MODE)', array(':dt_ft1' => $ft));
@@ -3881,7 +3880,7 @@ function droptickets_search_condition(SelectQueryInterface $query, $search, $inc
 /**
  * Returns ticket type options.
  */
-function droptickets_type_options() {
+function drop_tickets_type_options() {
   return array(
     'bug'         => t('Bug'),
     'feature'     => t('Feature'),
@@ -3901,8 +3900,8 @@ function droptickets_type_options() {
  * @return array
  *   Labels keyed by type.
  */
-function droptickets_work_type_options() {
-  return array_diff_key(droptickets_type_options(), array('discussion' => 1, 'milestone' => 1));
+function drop_tickets_work_type_options() {
+  return array_diff_key(drop_tickets_type_options(), array('discussion' => 1, 'milestone' => 1));
 }
 
 /**
@@ -3915,8 +3914,8 @@ function droptickets_work_type_options() {
  * @return string[]
  *   Status keys, sorted by weight.
  */
-function droptickets_finished_statuses() {
-  $statuses = _droptickets_load_statuses();
+function drop_tickets_finished_statuses() {
+  $statuses = _drop_tickets_load_statuses();
   $anchor = isset($statuses['done']) ? 'done' : (isset($statuses['closed']) ? 'closed' : NULL);
   if (!$anchor) {
     return array();
@@ -3939,13 +3938,13 @@ function droptickets_finished_statuses() {
  *
  * @return string
  *   '' (all work: every type but discussions), 'any' (every type), or a key
- *   of droptickets_type_options().
+ *   of drop_tickets_type_options().
  */
-function droptickets_list_type_param($value) {
+function drop_tickets_list_type_param($value) {
   if (!is_string($value)) {
     return '';
   }
-  if ($value === 'any' || isset(droptickets_type_options()[$value])) {
+  if ($value === 'any' || isset(drop_tickets_type_options()[$value])) {
     return $value;
   }
   return '';
@@ -3963,7 +3962,7 @@ function droptickets_list_type_param($value) {
  * @param string $type
  *   The type filter, changed in place.
  */
-function _droptickets_list_legacy_status(&$status, &$type) {
+function _drop_tickets_list_legacy_status(&$status, &$type) {
   if ($status === 'discussions') {
     $status = 'all';
     $type = 'discussion';
@@ -3977,11 +3976,11 @@ function _droptickets_list_legacy_status(&$status, &$type) {
 /**
  * Returns the ticket list's status filter values that aren't statuses.
  *
- * Each picks a set of tickets in _droptickets_filter_ticket_list_query().
+ * Each picks a set of tickets in _drop_tickets_filter_ticket_list_query().
  *
  * @return string[]
  */
-function droptickets_list_status_extras() {
+function drop_tickets_list_status_extras() {
   return array('all_tickets', 'discussions', 'milestones', 'open_work', 'overdue', 'finished_recent');
 }
 
@@ -3992,8 +3991,8 @@ function droptickets_list_status_extras() {
  *
  * @return string[]
  */
-function droptickets_open_statuses() {
-  return array_values(array_diff(droptickets_active_statuses(), droptickets_finished_statuses()));
+function drop_tickets_open_statuses() {
+  return array_values(array_diff(drop_tickets_active_statuses(), drop_tickets_finished_statuses()));
 }
 
 /**
@@ -4009,12 +4008,12 @@ function droptickets_open_statuses() {
  *   Keyed by tid, each an array with 'total' and 'finished'. Milestones with
  *   no visible children are left out.
  */
-function droptickets_milestone_progress(array $tids) {
+function drop_tickets_milestone_progress(array $tids) {
   $tids = array_filter(array_map('intval', $tids));
   if (!$tids) {
     return array();
   }
-  $finished = droptickets_finished_statuses();
+  $finished = drop_tickets_finished_statuses();
   $query = db_select('drop_ticket', 'c')
     ->addTag('drop_ticket_access')
     ->fields('c', array('parent_tid', 'status'))
@@ -4042,14 +4041,14 @@ function droptickets_milestone_progress(array $tids) {
  *
  * @return bool
  */
-function droptickets_ticket_is_overdue($ticket) {
+function drop_tickets_ticket_is_overdue($ticket) {
   if (empty($ticket->due_date)) {
     return FALSE;
   }
-  if (in_array($ticket->status, droptickets_finished_statuses(), TRUE)) {
+  if (in_array($ticket->status, drop_tickets_finished_statuses(), TRUE)) {
     return FALSE;
   }
-  return (int) $ticket->due_date < droptickets_today_start();
+  return (int) $ticket->due_date < drop_tickets_today_start();
 }
 
 /**
@@ -4059,7 +4058,7 @@ function droptickets_ticket_is_overdue($ticket) {
  *
  * @return int
  */
-function droptickets_today_start() {
+function drop_tickets_today_start() {
   // Backdrop sets PHP's default time zone to the person's (or the site's)
   // during bootstrap, so "today" here is their today.
   return (int) strtotime('today', REQUEST_TIME);
@@ -4076,12 +4075,12 @@ function droptickets_today_start() {
  * @return string
  *   HTML.
  */
-function droptickets_type_badge($type, $label) {
+function drop_tickets_type_badge($type, $label) {
   $icon = '';
   if ($type === 'milestone' && function_exists('icon')) {
     $icon = icon('flag-checkered', array('attributes' => array('width' => 12, 'height' => 12))) . ' ';
   }
-  return '<span class="droptickets-type droptickets-type--' . check_plain($type) . '">'
+  return '<span class="drop-tickets-type drop-tickets-type--' . check_plain($type) . '">'
     . $icon . check_plain($label) . '</span>';
 }
 
@@ -4094,11 +4093,11 @@ function droptickets_type_badge($type, $label) {
  * @return string
  *   HTML, or an empty string for other ticket types.
  */
-function droptickets_milestone_marker($ticket) {
+function drop_tickets_milestone_marker($ticket) {
   if ($ticket->type !== 'milestone' || !function_exists('icon')) {
     return '';
   }
-  return '<span class="droptickets-milestone-marker" title="' . t('Milestone') . '">'
+  return '<span class="drop-tickets-milestone-marker" title="' . t('Milestone') . '">'
     . icon('flag-checkered-fill', array('attributes' => array('width' => 16, 'height' => 16)))
     . '</span> ';
 }
@@ -4109,19 +4108,19 @@ function droptickets_milestone_marker($ticket) {
  * Used in ticket lists and on kanban cards in place of the subtask count.
  *
  * @param array|null $progress
- *   One entry from droptickets_milestone_progress(), or NULL when the
+ *   One entry from drop_tickets_milestone_progress(), or NULL when the
  *   milestone has no children yet.
  *
  * @return string
  *   HTML.
  */
-function droptickets_milestone_chip($progress) {
+function drop_tickets_milestone_chip($progress) {
   $total    = $progress ? (int) $progress['total'] : 0;
   $finished = $progress ? (int) $progress['finished'] : 0;
   $title = $total
     ? t('Milestone: @done of @total tickets finished', array('@done' => $finished, '@total' => $total))
     : t('Milestone with no tickets yet');
-  return ' <span class="droptickets-milestone-chip" title="' . check_plain($title) . '">'
+  return ' <span class="drop-tickets-milestone-chip" title="' . check_plain($title) . '">'
     . icon('flag-checkered', array('attributes' => array('width' => 11, 'height' => 11)))
     . ' ' . ($total ? $finished . '/' . $total : '0')
     . '</span>';
@@ -4140,33 +4139,33 @@ function droptickets_milestone_chip($progress) {
  * @return string
  *   HTML.
  */
-function droptickets_progress_bar($finished, $total, $overdue = FALSE) {
+function drop_tickets_progress_bar($finished, $total, $overdue = FALSE) {
   $finished = (int) $finished;
   $total    = (int) $total;
   $pct = $total ? (int) round($finished / $total * 100) : 0;
-  $classes = array('droptickets-progress');
+  $classes = array('drop-tickets-progress');
   if ($overdue) {
-    $classes[] = 'droptickets-progress--overdue';
+    $classes[] = 'drop-tickets-progress--overdue';
   }
   if ($total && $finished === $total) {
-    $classes[] = 'droptickets-progress--complete';
+    $classes[] = 'drop-tickets-progress--complete';
   }
   $label = $total
     ? t('@done of @total finished', array('@done' => $finished, '@total' => $total))
     : t('No tickets yet');
   return '<div class="' . implode(' ', $classes) . '">'
-    . '<div class="droptickets-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $pct . '" aria-label="' . check_plain($label) . '">'
-    . '<div class="droptickets-progress-fill" style="width:' . $pct . '%"></div>'
+    . '<div class="drop-tickets-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $pct . '" aria-label="' . check_plain($label) . '">'
+    . '<div class="drop-tickets-progress-fill" style="width:' . $pct . '%"></div>'
     . '</div>'
-    . '<span class="droptickets-progress-label">' . check_plain($label) . ($total ? ' <span class="droptickets-progress-pct">' . $pct . '%</span>' : '') . '</span>'
+    . '<span class="drop-tickets-progress-label">' . check_plain($label) . ($total ? ' <span class="drop-tickets-progress-pct">' . $pct . '%</span>' : '') . '</span>'
     . '</div>';
 }
 
 /**
  * Returns status options for discussion-type tickets.
  */
-function droptickets_discussion_status_options() {
-  $config = config('droptickets.statuses');
+function drop_tickets_discussion_status_options() {
+  $config = config('drop_tickets.statuses');
   $disc = $config->get('discussion_statuses');
   if (!empty($disc) && is_array($disc)) {
     $options = array();
@@ -4191,13 +4190,13 @@ function droptickets_discussion_status_options() {
  * Returns the status keys of discussions that are still going.
  *
  * Discussion tickets have their own statuses, which are never in
- * droptickets_active_statuses(). Everything except Concluded counts as
+ * drop_tickets_active_statuses(). Everything except Concluded counts as
  * active, so an "All active" list can show new discussions too.
  *
  * @return string[]
  */
-function droptickets_active_discussion_statuses() {
-  return array_values(array_diff(array_keys(droptickets_discussion_status_options()), array('disc_concluded')));
+function drop_tickets_active_discussion_statuses() {
+  return array_values(array_diff(array_keys(drop_tickets_discussion_status_options()), array('disc_concluded')));
 }
 
 /**
@@ -4206,18 +4205,18 @@ function droptickets_active_discussion_statuses() {
  * Use this when resolving a status key to a human-readable label, where the
  * ticket type is not known or the list may include discussion tickets.
  */
-function droptickets_all_status_options() {
+function drop_tickets_all_status_options() {
   return array_merge(
-    droptickets_status_options(),
-    droptickets_discussion_status_options()
+    drop_tickets_status_options(),
+    drop_tickets_discussion_status_options()
   );
 }
 
 /**
  * Returns ticket status options (key => label), sorted by weight.
  */
-function droptickets_status_options() {
-  $statuses = _droptickets_load_statuses();
+function drop_tickets_status_options() {
+  $statuses = _drop_tickets_load_statuses();
   $options = array();
   foreach ($statuses as $key => $info) {
     $options[$key] = t($info['label']);
@@ -4228,8 +4227,8 @@ function droptickets_status_options() {
 /**
  * Returns status keys considered "active" (group = active).
  */
-function droptickets_active_statuses() {
-  $statuses = _droptickets_load_statuses();
+function drop_tickets_active_statuses() {
+  $statuses = _drop_tickets_load_statuses();
   $active = array();
   foreach ($statuses as $key => $info) {
     if (isset($info['group']) && $info['group'] === 'active') {
@@ -4245,13 +4244,13 @@ function droptickets_active_statuses() {
  * @return array
  *   Associative array of status definitions keyed by machine name.
  */
-function _droptickets_load_statuses() {
+function _drop_tickets_load_statuses() {
   $statuses = &backdrop_static(__FUNCTION__);
   if (isset($statuses)) {
     return $statuses;
   }
 
-  $config = config('droptickets.statuses');
+  $config = config('drop_tickets.statuses');
   $statuses = $config->get('statuses');
 
   if (empty($statuses) || !is_array($statuses)) {
@@ -4287,10 +4286,10 @@ function _droptickets_load_statuses() {
  * @param string $selected  The currently selected value.
  * @return string  Raw HTML <option> elements, ready for a <select>.
  */
-function _droptickets_status_select_html($selected) {
+function _drop_tickets_status_select_html($selected) {
   $html = '<option value=""' . ($selected === '' ? ' selected' : '') . '>' . t('— All active —') . '</option>';
   $html .= '<optgroup label="' . t('By status') . '">';
-  foreach (droptickets_status_options() as $skey => $slabel) {
+  foreach (drop_tickets_status_options() as $skey => $slabel) {
     $html .= '<option value="' . check_plain($skey) . '"' . ($selected === $skey ? ' selected' : '') . '>'
       . check_plain($slabel) . '</option>';
   }
@@ -4313,7 +4312,7 @@ function _droptickets_status_select_html($selected) {
  * @param array $tids  Ticket IDs to look up.
  * @return array       [ticket_tid => [(object) [tid, name], ...]]
  */
-function _droptickets_bulk_tags_map(array $tids) {
+function _drop_tickets_bulk_tags_map(array $tids) {
   $map = array();
   if (empty($tids)) {
     return $map;
@@ -4345,11 +4344,11 @@ function _droptickets_bulk_tags_map(array $tids) {
  * @param bool $has_tags  TRUE if the ticket has ≥1 tag (returns '').
  * @return string         HTML, or '' when the ticket is tagged.
  */
-function _droptickets_untagged_indicator($has_tags) {
+function _drop_tickets_untagged_indicator($has_tags) {
   if ($has_tags) {
     return '';
   }
-  return ' <span class="droptickets-untagged-indicator" title="' . t('Untagged') . '">'
+  return ' <span class="drop-tickets-untagged-indicator" title="' . t('Untagged') . '">'
     . icon('warning-circle', array('attributes' => array('width' => 13, 'height' => 13)))
     . '</span>';
 }
@@ -4365,7 +4364,7 @@ function _droptickets_untagged_indicator($has_tags) {
  * @param bool       $show_tags Per-user "Show tags" toggle state.
  * @return string               HTML, or '' when nothing should be rendered.
  */
-function _droptickets_tag_chip_strip($terms, $show_tags) {
+function _drop_tickets_tag_chip_strip($terms, $show_tags) {
   if (!$show_tags || empty($terms)) {
     return '';
   }
@@ -4373,16 +4372,16 @@ function _droptickets_tag_chip_strip($terms, $show_tags) {
   foreach ($terms as $term) {
     $chips[] = l(check_plain($term->name), 'drop/tickets', array(
       'query'      => array('tag' => $term->tid),
-      'attributes' => array('class' => array('droptickets-tag-chip')),
+      'attributes' => array('class' => array('drop-tickets-tag-chip')),
     ));
   }
-  return '<div class="droptickets-tag-strip">' . implode(' ', $chips) . '</div>';
+  return '<div class="drop-tickets-tag-strip">' . implode(' ', $chips) . '</div>';
 }
 
 /**
  * Returns the per-user "Show tags on list views" preference.
  *
- * Stored in state (not user data) to match the existing droptickets
+ * Stored in state (not user data) to match the existing drop_tickets
  * per-user pattern used by Project Mode and the Review queue. State keeps
  * the preference server-side so it follows the user across browsers —
  * at the cost of one state lookup per list page render. We accepted that
@@ -4391,11 +4390,11 @@ function _droptickets_tag_chip_strip($terms, $show_tags) {
  * @param int $uid  User ID. Anonymous (0) always returns FALSE.
  * @return bool
  */
-function droptickets_show_list_tags_get($uid) {
+function drop_tickets_show_list_tags_get($uid) {
   if (empty($uid)) {
     return FALSE;
   }
-  return (bool) state_get('droptickets.show_list_tags.' . $uid, FALSE);
+  return (bool) state_get('drop_tickets.show_list_tags.' . $uid, FALSE);
 }
 
 /**
@@ -4404,15 +4403,15 @@ function droptickets_show_list_tags_get($uid) {
  * @param int  $uid  User ID.
  * @param bool $on   TRUE to enable, FALSE to disable.
  */
-function droptickets_show_list_tags_set($uid, $on) {
+function drop_tickets_show_list_tags_set($uid, $on) {
   if (empty($uid)) {
     return;
   }
   if ($on) {
-    state_set('droptickets.show_list_tags.' . $uid, TRUE);
+    state_set('drop_tickets.show_list_tags.' . $uid, TRUE);
   }
   else {
-    state_del('droptickets.show_list_tags.' . $uid);
+    state_del('drop_tickets.show_list_tags.' . $uid);
   }
 }
 
@@ -4427,13 +4426,13 @@ function droptickets_show_list_tags_set($uid, $on) {
  *                              (e.g. 'drop/tickets', 'drop/tickets/review').
  *                              Used to build the redirect URL.
  */
-function _droptickets_handle_show_tags_toggle($current_path) {
+function _drop_tickets_handle_show_tags_toggle($current_path) {
   global $user;
   if (!isset($_GET['show_tags'])) {
     return;
   }
   $want_on = !empty($_GET['show_tags']) && $_GET['show_tags'] !== '0';
-  droptickets_show_list_tags_set($user->uid, $want_on);
+  drop_tickets_show_list_tags_set($user->uid, $want_on);
 
   // Rebuild the query string without the show_tags param so refresh
   // doesn't re-toggle and so the URL is cache-friendly.
@@ -4454,13 +4453,13 @@ function _droptickets_handle_show_tags_toggle($current_path) {
  * @param array  $base_query    Existing filter query params to preserve.
  * @return string               HTML for the toggle control.
  */
-function _droptickets_show_tags_toggle_html($uid, $current_path, array $base_query = array()) {
-  $on = droptickets_show_list_tags_get($uid);
+function _drop_tickets_show_tags_toggle_html($uid, $current_path, array $base_query = array()) {
+  $on = drop_tickets_show_list_tags_get($uid);
   $next_query = $base_query;
   $next_query['show_tags'] = $on ? '0' : '1';
-  $classes = array('droptickets-show-tags-toggle');
+  $classes = array('drop-tickets-show-tags-toggle');
   if ($on) {
-    $classes[] = 'droptickets-show-tags-toggle--on';
+    $classes[] = 'drop-tickets-show-tags-toggle--on';
   }
   $label = icon($on ? 'tag-fill' : 'tag', array('attributes' => array('width' => 14, 'height' => 14)))
     . ' ' . t('Show tags');
@@ -4479,8 +4478,8 @@ function _droptickets_show_tags_toggle_html($uid, $current_path, array $base_que
  *
  * Only statuses with kanban = TRUE are included, sorted by weight.
  */
-function droptickets_kanban_statuses() {
-  $statuses = _droptickets_load_statuses();
+function drop_tickets_kanban_statuses() {
+  $statuses = _drop_tickets_load_statuses();
   $kanban = array();
   foreach ($statuses as $key => $info) {
     if (!empty($info['kanban'])) {
@@ -4493,10 +4492,10 @@ function droptickets_kanban_statuses() {
 /**
  * Returns users eligible to be assigned tickets, as uid => display name.
  */
-function droptickets_assignee_options() {
+function drop_tickets_assignee_options() {
   // Backdrop stores roles as machine-name strings in users_roles.role.
-  $role_names = array_keys(user_roles(TRUE, 'access droptickets'));
-  $admin_names = array_keys(user_roles(TRUE, 'administer droptickets'));
+  $role_names = array_keys(user_roles(TRUE, 'access drop_tickets'));
+  $admin_names = array_keys(user_roles(TRUE, 'administer drop_tickets'));
   $roles = array_unique(array_merge($role_names, $admin_names));
 
   if (empty($roles)) {
@@ -4530,7 +4529,7 @@ function droptickets_assignee_options() {
  * Adds a Tickets section to the CRM contact view page, showing open tickets
  * on projects linked to this contact.
  */
-function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
+function drop_tickets_drop_crm_contact_view_alter(&$output, $contact) {
   if (!module_exists('droptime_crm')) {
     return;
   }
@@ -4557,17 +4556,17 @@ function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
       ->fetchAll();
 
     $projects = entity_load('drop_project', $pids);
-    $status_options = droptickets_all_status_options();
+    $status_options = drop_tickets_all_status_options();
     $rows = array();
     foreach ($tickets as $ticket) {
       $project = isset($projects[$ticket->pid]) ? $projects[$ticket->pid] : NULL;
-      $label   = droptickets_ticket_label($ticket, $project);
+      $label   = drop_tickets_ticket_label($ticket, $project);
       $status_label = isset($status_options[$ticket->status]) ? $status_options[$ticket->status] : $ticket->status;
       $rows[] = array(
-        array('data' => '<span class="droptickets-ticket-id">' . check_plain($label) . '</span>'),
+        array('data' => '<span class="drop-tickets-ticket-id">' . check_plain($label) . '</span>'),
         l(check_plain($ticket->title), 'drop/tickets/' . $ticket->tid),
         $project ? check_plain($project->name) : '—',
-        '<span class="droptickets-status droptickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>',
+        '<span class="drop-tickets-status drop-tickets-status--' . check_plain($ticket->status) . '">' . check_plain($status_label) . '</span>',
       );
     }
   }
@@ -4580,7 +4579,7 @@ function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
     ),
     '#suffix'   => drop_crm_accordion_suffix(),
     '#attached' => array(
-      'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+      'css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css'),
     ),
     'table'     => array(
       '#theme'  => 'table',
@@ -4594,12 +4593,12 @@ function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
 /**
  * Implements hook_drop_nav_links().
  */
-function droptickets_drop_nav_links() {
+function drop_tickets_drop_nav_links() {
   return array(
     array(
       'title'      => t('Tickets'),
       'path'       => 'drop/tickets',
-      'permission' => 'access droptickets',
+      'permission' => 'access drop_tickets',
       'weight'     => 30,
       'icon'       => 'ticket',
     ),
@@ -4609,36 +4608,36 @@ function droptickets_drop_nav_links() {
 /**
  * Implements hook_drop_help_info().
  */
-function droptickets_drop_help_info() {
-  module_load_include('inc', 'droptickets', 'droptickets.help');
-  return _droptickets_help_items();
+function drop_tickets_drop_help_info() {
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.help');
+  return _drop_tickets_help_items();
 }
 
 /**
  * Implements hook_drop_help_guide_info().
  */
-function droptickets_drop_help_guide_info() {
-  module_load_include('inc', 'droptickets', 'droptickets.help');
-  return _droptickets_help_guide_pages();
+function drop_tickets_drop_help_guide_info() {
+  module_load_include('inc', 'drop_tickets', 'drop_tickets.help');
+  return _drop_tickets_help_guide_pages();
 }
 
 /**
  * Implements hook_drop_settings_info().
  */
-function droptickets_drop_settings_info() {
+function drop_tickets_drop_settings_info() {
   return array(
-    'droptickets' => array(
-      'title' => t('DropTickets'),
+    'drop_tickets' => array(
+      'title' => t('Drop Tickets'),
       'description' => t('Notifications, Slack, auto-close, stale thresholds, comment order.'),
       'path' => 'drop/tickets/settings',
-      'permission' => 'administer droptickets',
+      'permission' => 'administer drop_tickets',
       'weight' => 10,
     ),
-    'droptickets_statuses' => array(
+    'drop_tickets_statuses' => array(
       'title' => t('Ticket Statuses'),
       'description' => t('Manage statuses and Kanban board lanes.'),
       'path' => 'drop/tickets/settings/statuses',
-      'permission' => 'administer droptickets',
+      'permission' => 'administer drop_tickets',
       'weight' => 11,
     ),
   );
@@ -4647,7 +4646,7 @@ function droptickets_drop_settings_info() {
 /**
  * Implements hook_drop_section_links().
  */
-function droptickets_drop_section_links($section) {
+function drop_tickets_drop_section_links($section) {
   if ($section !== 'tickets') {
     return array();
   }
@@ -4674,8 +4673,8 @@ function droptickets_drop_section_links($section) {
   );
 
   // Flagged — badge shows count of currently flagged tickets.
-  if (user_access('flag droptickets') || user_access('administer droptickets')) {
-    $flagged_count = droptickets_flagged_ticket_count();
+  if (user_access('flag drop_tickets') || user_access('administer drop_tickets')) {
+    $flagged_count = drop_tickets_flagged_ticket_count();
     $links['flagged'] = array(
       'title'        => t('Flagged'),
       'href'         => 'drop/tickets/flagged',
@@ -4713,7 +4712,7 @@ function droptickets_drop_section_links($section) {
     'weight' => 5,
   );
 
-  if (config_get('droptickets.settings', 'review_enabled')) {
+  if (config_get('drop_tickets.settings', 'review_enabled')) {
     $links['review'] = array(
       'title'  => t('Review'),
       'href'   => 'drop/tickets/review',
@@ -4735,7 +4734,7 @@ function droptickets_drop_section_links($section) {
  *
  * Adds a body class on kanban pages so CSS can widen the content region.
  */
-function droptickets_preprocess_layout(&$variables) {
+function drop_tickets_preprocess_layout(&$variables) {
   if (strpos(current_path(), 'drop/tickets/kanban') === 0) {
     $variables['classes'][] = 'layout-kanban-wide';
   }
@@ -4747,7 +4746,7 @@ function droptickets_preprocess_layout(&$variables) {
  * The Add forms open in a modal from the Add menu and the "Add ticket"
  * button.
  */
-function droptickets_drop_modal_paths() {
+function drop_tickets_drop_modal_paths() {
   return array(
     'drop/tickets/add',
     'drop/tickets/add/milestone',
@@ -4758,7 +4757,7 @@ function droptickets_drop_modal_paths() {
 /**
  * Implements hook_drop_quick_add_links().
  */
-function droptickets_drop_quick_add_links() {
+function drop_tickets_drop_quick_add_links() {
   return array(
     array(
       'title'  => t('Ticket'),
@@ -4795,13 +4794,13 @@ function droptickets_drop_quick_add_links() {
  * Gives the rich comment editor @mention autocomplete and screenshot paste
  * (js/tinymce/dropcomment/plugin.js). The variables become TinyMCE options.
  */
-function droptickets_tinymce_external_plugins($format) {
+function drop_tickets_tinymce_external_plugins($format) {
   if (empty($format->format) || $format->format !== 'drop_comment_rich') {
     return array();
   }
   $variables = array(
     'dropcomment_upload_url'   => url('drop/tickets/upload-image'),
-    'dropcomment_upload_token' => backdrop_get_token('droptickets_image_upload'),
+    'dropcomment_upload_token' => backdrop_get_token('drop_tickets_image_upload'),
   );
   if (module_exists('mentions')) {
     // On a ticket's page, offer only people who can see that ticket.
@@ -4815,7 +4814,7 @@ function droptickets_tinymce_external_plugins($format) {
   }
   return array(
     'dropcomment' => array(
-      'plugin_path' => base_path() . backdrop_get_path('module', 'droptickets') . '/js/tinymce/dropcomment/plugin.js',
+      'plugin_path' => base_path() . backdrop_get_path('module', 'drop_tickets') . '/js/tinymce/dropcomment/plugin.js',
       'variables'   => $variables,
     ),
   );
@@ -4828,8 +4827,8 @@ function droptickets_tinymce_external_plugins($format) {
  *
  * @return bool
  */
-function droptickets_rich_comments_enabled() {
-  return module_exists('tinymce') && config_get('droptickets.settings', 'rich_comments');
+function drop_tickets_rich_comments_enabled() {
+  return module_exists('tinymce') && config_get('drop_tickets.settings', 'rich_comments');
 }
 
 /**
@@ -4847,7 +4846,7 @@ function droptickets_rich_comments_enabled() {
  * @return bool
  *   TRUE if the address can be saved as a document link.
  */
-function droptickets_valid_document_url($url) {
+function drop_tickets_valid_document_url($url) {
   $url = trim($url);
   if ($url === '' || strlen($url) > LINK_URL_MAX_LENGTH) {
     return FALSE;
@@ -4880,10 +4879,10 @@ function droptickets_valid_document_url($url) {
  * Implements hook_field_widget_form_alter().
  *
  * The Documents field checks its web addresses with
- * droptickets_valid_document_url() instead of core's Link check, which
+ * drop_tickets_valid_document_url() instead of core's Link check, which
  * refuses one-letter domains such as x.com.
  */
-function droptickets_field_widget_form_alter(&$element, &$form_state, $context) {
+function drop_tickets_field_widget_form_alter(&$element, &$form_state, $context) {
   if (empty($context['field']['field_name']) || $context['field']['field_name'] !== 'field_drop_documents') {
     return;
   }
@@ -4897,15 +4896,15 @@ function droptickets_field_widget_form_alter(&$element, &$form_state, $context) 
     $info = element_info('link_field');
     $element['#element_validate'] = isset($info['#element_validate']) ? $info['#element_validate'] : array();
   }
-  $element['#element_validate'][] = '_droptickets_document_url_validate';
+  $element['#element_validate'][] = '_drop_tickets_document_url_validate';
 }
 
 /**
  * Element validate callback: the address in a Documents link must be a web page.
  */
-function _droptickets_document_url_validate(&$element, &$form_state, $complete_form) {
+function _drop_tickets_document_url_validate(&$element, &$form_state, $complete_form) {
   $url = isset($element['#value']['url']) ? trim($element['#value']['url']) : '';
-  if ($url !== '' && !droptickets_valid_document_url($url)) {
+  if ($url !== '' && !drop_tickets_valid_document_url($url)) {
     form_error($element['url'], t('The value %value provided for %field is not a valid web address. Use an address that starts with http:// or https://.', array(
       '%value' => $url,
       '%field' => $element['#title'],
@@ -4920,9 +4919,9 @@ function _droptickets_document_url_validate(&$element, &$form_state, $complete_f
  * document (Google Doc, Sheet, Slides, Drive folder, or a plain link), the
  * title, and the kind of document in small text.
  */
-function droptickets_field_formatter_info() {
+function drop_tickets_field_formatter_info() {
   return array(
-    'droptickets_documents' => array(
+    'drop_tickets_documents' => array(
       'label'       => t('Document links'),
       'field types' => array('link_field'),
     ),
@@ -4932,9 +4931,9 @@ function droptickets_field_formatter_info() {
 /**
  * Implements hook_field_formatter_view().
  */
-function droptickets_field_formatter_view($entity_type, $entity, $field, $instance, $langcode, $items, $display) {
+function drop_tickets_field_formatter_view($entity_type, $entity, $field, $instance, $langcode, $items, $display) {
   $element = array();
-  if ($display['type'] !== 'droptickets_documents') {
+  if ($display['type'] !== 'drop_tickets_documents') {
     return $element;
   }
 
@@ -4949,11 +4948,11 @@ function droptickets_field_formatter_view($entity_type, $entity, $field, $instan
     $documents[] = array('url' => isset($item['url']) ? $item['url'] : '', 'title' => $title);
   }
 
-  $list = droptickets_documents_list($documents);
+  $list = drop_tickets_documents_list($documents);
   if ($list) {
     $element[0] = $list + array(
       '#attached' => array(
-        'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+        'css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css'),
       ),
     );
   }
@@ -4975,14 +4974,14 @@ function droptickets_field_formatter_view($entity_type, $entity, $field, $instan
  * @return array
  *   An item_list render array, or an empty array when there are no links.
  */
-function droptickets_documents_list(array $documents, $removable = FALSE) {
+function drop_tickets_documents_list(array $documents, $removable = FALSE) {
   $list_items = array();
   foreach ($documents as $document) {
     $url = isset($document['url']) ? trim($document['url']) : '';
     if ($url === '') {
       continue;
     }
-    $info = droptickets_document_info($url);
+    $info = drop_tickets_document_info($url);
     $title = isset($document['title']) ? trim($document['title']) : '';
     // The title as stored, so that undoing a removal puts back what was there
     // (an empty title stays empty and shows the kind of document).
@@ -4992,18 +4991,18 @@ function droptickets_documents_list(array $documents, $removable = FALSE) {
     }
     // Show the kind of document beside the title, unless the title is that.
     $type_html = ($title !== $info['label'])
-      ? ' <span class="droptickets-document-type">' . check_plain($info['label']) . '</span>'
+      ? ' <span class="drop-tickets-document-type">' . check_plain($info['label']) . '</span>'
       : '';
     $remove_html = $removable
-      ? '<button type="button" class="droptickets-document-remove" title="' . check_plain(t('Remove this link')) . '" aria-label="' . check_plain(t('Remove @title', array('@title' => $title))) . '">&times;</button>'
+      ? '<button type="button" class="drop-tickets-document-remove" title="' . check_plain(t('Remove this link')) . '" aria-label="' . check_plain(t('Remove @title', array('@title' => $title))) . '">&times;</button>'
       : '';
 
     $list_items[] = array(
       'data' => '<a href="' . check_url($url) . '" target="_blank" rel="noopener noreferrer">'
-        . icon($info['icon'], array('attributes' => array('width' => 16, 'height' => 16, 'class' => array('droptickets-document-icon'))))
-        . '<span class="droptickets-document-title">' . check_plain($title) . '</span></a>'
+        . icon($info['icon'], array('attributes' => array('width' => 16, 'height' => 16, 'class' => array('drop-tickets-document-icon'))))
+        . '<span class="drop-tickets-document-title">' . check_plain($title) . '</span></a>'
         . $type_html . $remove_html,
-      'class' => array('droptickets-document', 'droptickets-document-' . $info['type']),
+      'class' => array('drop-tickets-document', 'drop-tickets-document-' . $info['type']),
       'data-url' => $url,
       'data-title' => $stored_title,
     );
@@ -5015,7 +5014,7 @@ function droptickets_documents_list(array $documents, $removable = FALSE) {
   return array(
     '#theme'      => 'item_list',
     '#items'      => $list_items,
-    '#attributes' => array('class' => array('droptickets-documents')),
+    '#attributes' => array('class' => array('drop-tickets-documents')),
   );
 }
 
@@ -5037,7 +5036,7 @@ function droptickets_documents_list(array $documents, $removable = FALSE) {
  *   - label: Human readable kind, e.g. "Google Doc", or the host name.
  *   - icon: A core icon name for icon().
  */
-function droptickets_document_info($url) {
+function drop_tickets_document_info($url) {
   $parts = parse_url(trim($url));
   $host = !empty($parts['host']) ? strtolower($parts['host']) : '';
   $path = !empty($parts['path']) ? $parts['path'] : '';

@@ -12,14 +12,14 @@
 /**
  * Page callback: the tickets overview.
  */
-function droptickets_overview_page() {
+function drop_tickets_overview_page() {
   backdrop_set_title(t('Overview'));
   return array(
-    'summary'    => droptickets_overview_summary(),
+    'summary'    => drop_tickets_overview_summary(),
     'milestones_heading' => array(
-      '#markup' => '<h2 class="droptickets-overview-heading">' . t('Milestone progress') . '</h2>',
+      '#markup' => '<h2 class="drop-tickets-overview-heading">' . t('Milestone progress') . '</h2>',
     ),
-    'milestones' => droptickets_overview_milestones(),
+    'milestones' => drop_tickets_overview_milestones(),
   );
 }
 
@@ -29,7 +29,7 @@ function droptickets_overview_page() {
  * @return SelectQuery
  *   Tickets the viewer can see, not imported, not discussions.
  */
-function _droptickets_overview_query() {
+function _drop_tickets_overview_query() {
   return db_select('drop_ticket', 't')
     ->addTag('drop_ticket_access')
     ->isNull('t.import_id')
@@ -40,11 +40,11 @@ function _droptickets_overview_query() {
  * Counts the tickets matching a query.
  *
  * @param SelectQuery $query
- *   A query from _droptickets_overview_query().
+ *   A query from _drop_tickets_overview_query().
  *
  * @return int
  */
-function _droptickets_overview_count($query) {
+function _drop_tickets_overview_count($query) {
   return (int) $query->countQuery()->execute()->fetchField();
 }
 
@@ -54,37 +54,37 @@ function _droptickets_overview_count($query) {
  * @return array
  *   Keys: milestones, open, unassigned, finished, overdue.
  */
-function droptickets_overview_counts() {
-  $open     = droptickets_open_statuses();
-  $finished = droptickets_finished_statuses();
+function drop_tickets_overview_counts() {
+  $open     = drop_tickets_open_statuses();
+  $finished = drop_tickets_finished_statuses();
   $counts = array_fill_keys(array('milestones', 'open', 'unassigned', 'finished', 'overdue'), 0);
 
   if ($open) {
-    $counts['milestones'] = _droptickets_overview_count(_droptickets_overview_query()
+    $counts['milestones'] = _drop_tickets_overview_count(_drop_tickets_overview_query()
       ->condition('t.type', 'milestone')
       ->condition('t.status', $open, 'IN'));
 
-    $counts['open'] = _droptickets_overview_count(_droptickets_overview_query()
+    $counts['open'] = _drop_tickets_overview_count(_drop_tickets_overview_query()
       ->condition('t.type', 'milestone', '!=')
       ->condition('t.status', $open, 'IN'));
 
-    $counts['unassigned'] = _droptickets_overview_count(_droptickets_overview_query()
+    $counts['unassigned'] = _drop_tickets_overview_count(_drop_tickets_overview_query()
       ->condition('t.type', 'milestone', '!=')
       ->condition('t.status', $open, 'IN')
       ->condition('t.assignee_mode', 'user')
       ->condition(db_or()->isNull('t.assignee_uid')->condition('t.assignee_uid', 0)));
 
-    $counts['overdue'] = _droptickets_overview_count(_droptickets_overview_query()
+    $counts['overdue'] = _drop_tickets_overview_count(_drop_tickets_overview_query()
       ->condition('t.status', $open, 'IN')
       ->condition('t.due_date', 0, '>')
-      ->condition('t.due_date', droptickets_today_start(), '<'));
+      ->condition('t.due_date', drop_tickets_today_start(), '<'));
   }
   if ($finished) {
     // The last edit stands in for the date a ticket was finished.
-    $counts['finished'] = _droptickets_overview_count(_droptickets_overview_query()
+    $counts['finished'] = _drop_tickets_overview_count(_drop_tickets_overview_query()
       ->condition('t.type', 'milestone', '!=')
       ->condition('t.status', $finished, 'IN')
-      ->condition('t.changed', REQUEST_TIME - DROPTICKETS_FINISHED_RECENT_DAYS * 86400, '>='));
+      ->condition('t.changed', REQUEST_TIME - DROP_TICKETS_FINISHED_RECENT_DAYS * 86400, '>='));
   }
   return $counts;
 }
@@ -95,8 +95,8 @@ function droptickets_overview_counts() {
  * @return array
  *   Render array.
  */
-function droptickets_overview_summary() {
-  $counts = droptickets_overview_counts();
+function drop_tickets_overview_summary() {
+  $counts = drop_tickets_overview_counts();
 
   $tiles = array(
     'milestones' => array(
@@ -117,7 +117,7 @@ function droptickets_overview_summary() {
       'label' => t('Finished'),
       'icon'  => 'check-circle',
       'count' => $counts['finished'],
-      'note'  => t('last @days days', array('@days' => DROPTICKETS_FINISHED_RECENT_DAYS)),
+      'note'  => t('last @days days', array('@days' => DROP_TICKETS_FINISHED_RECENT_DAYS)),
       'status' => 'finished_recent',
     ),
     'overdue' => array(
@@ -129,17 +129,17 @@ function droptickets_overview_summary() {
     ),
   );
 
-  $html = '<div class="droptickets-overview-tiles">';
+  $html = '<div class="drop-tickets-overview-tiles">';
   foreach ($tiles as $key => $tile) {
-    $classes = array('droptickets-tile', 'droptickets-tile--' . $key);
+    $classes = array('drop-tickets-tile', 'drop-tickets-tile--' . $key);
     if ($key === 'overdue' && $tile['count']) {
-      $classes[] = 'droptickets-tile--alert';
+      $classes[] = 'drop-tickets-tile--alert';
     }
-    $inner = '<span class="droptickets-tile-label">'
+    $inner = '<span class="drop-tickets-tile-label">'
       . icon($tile['icon'], array('attributes' => array('width' => 16, 'height' => 16, 'aria-hidden' => 'true')))
       . ' ' . check_plain($tile['label']) . '</span>'
-      . '<span class="droptickets-tile-count">' . (int) $tile['count'] . '</span>'
-      . ($tile['note'] !== '' ? '<span class="droptickets-tile-note">' . check_plain($tile['note']) . '</span>' : '');
+      . '<span class="drop-tickets-tile-count">' . (int) $tile['count'] . '</span>'
+      . ($tile['note'] !== '' ? '<span class="drop-tickets-tile-note">' . check_plain($tile['note']) . '</span>' : '');
     $html .= l($inner, 'drop/tickets', array(
       'html' => TRUE,
       'query' => array('status' => $tile['status'], 'pid' => 'all'),
@@ -151,7 +151,7 @@ function droptickets_overview_summary() {
   return array(
     '#markup' => $html,
     '#attached' => array(
-      'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+      'css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css'),
     ),
   );
 }
@@ -165,8 +165,8 @@ function droptickets_overview_summary() {
  * @return array
  *   Render array.
  */
-function droptickets_overview_milestones($limit = 0) {
-  $open = droptickets_open_statuses();
+function drop_tickets_overview_milestones($limit = 0) {
+  $open = drop_tickets_open_statuses();
   $milestones = array();
   if ($open) {
     $query = db_select('drop_ticket', 't')
@@ -185,30 +185,30 @@ function droptickets_overview_milestones($limit = 0) {
   }
 
   $attached = array(
-    'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+    'css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css'),
   );
   if (!$milestones) {
     return array(
-      '#markup' => '<p class="droptickets-empty">' . t('No open milestones. A milestone is a goal to reach, with the work as its child tickets and, if you like, a target date.') . '</p>',
+      '#markup' => '<p class="drop-tickets-empty">' . t('No open milestones. A milestone is a goal to reach, with the work as its child tickets and, if you like, a target date.') . '</p>',
       '#attached' => $attached,
     );
   }
 
   $tids     = array_map('intval', array_column($milestones, 'tid'));
-  $progress = droptickets_milestone_progress($tids);
+  $progress = drop_tickets_milestone_progress($tids);
   $pids     = array_unique(array_filter(array_column($milestones, 'pid')));
   $projects = $pids ? entity_load('drop_project', $pids) : array();
 
   $rows = array();
   foreach ($milestones as $milestone) {
     $project  = isset($projects[$milestone->pid]) ? $projects[$milestone->pid] : NULL;
-    $overdue  = droptickets_ticket_is_overdue($milestone);
+    $overdue  = drop_tickets_ticket_is_overdue($milestone);
     $total    = isset($progress[$milestone->tid]) ? $progress[$milestone->tid]['total'] : 0;
     $finished = isset($progress[$milestone->tid]) ? $progress[$milestone->tid]['finished'] : 0;
 
     $due = $milestone->due_date ? format_date($milestone->due_date, 'custom', 'M j, Y') : t('No target date');
     if ($overdue) {
-      $due = '<span class="droptickets-milestone-due--overdue" title="' . check_plain(t('Overdue')) . '">'
+      $due = '<span class="drop-tickets-milestone-due--overdue" title="' . check_plain(t('Overdue')) . '">'
         . icon('warning-circle', array('attributes' => array('width' => 12, 'height' => 12, 'aria-hidden' => 'true')))
         . ' ' . $due . '</span>';
     }
@@ -217,11 +217,11 @@ function droptickets_overview_milestones($limit = 0) {
       'data' => array(
         array(
           'data' => l($milestone->title, 'drop/tickets/' . $milestone->tid)
-            . '<span class="droptickets-overview-project">' . ($project ? check_plain($project->name) : '') . '</span>',
-          'class' => array('droptickets-overview-col-title'),
+            . '<span class="drop-tickets-overview-project">' . ($project ? check_plain($project->name) : '') . '</span>',
+          'class' => array('drop-tickets-overview-col-title'),
         ),
-        array('data' => droptickets_progress_bar($finished, $total, $overdue), 'class' => array('droptickets-overview-col-progress')),
-        array('data' => $due, 'class' => array('droptickets-overview-col-due')),
+        array('data' => drop_tickets_progress_bar($finished, $total, $overdue), 'class' => array('drop-tickets-overview-col-progress')),
+        array('data' => $due, 'class' => array('drop-tickets-overview-col-due')),
       ),
       'class' => $overdue ? array('drop-row-overdue') : array(),
     );
@@ -233,12 +233,12 @@ function droptickets_overview_milestones($limit = 0) {
       '#theme' => 'table',
       '#header' => array(t('Milestone'), t('Progress'), t('Target date')),
       '#rows' => $rows,
-      '#attributes' => array('class' => array('droptickets-overview-milestones')),
+      '#attributes' => array('class' => array('drop-tickets-overview-milestones')),
     ),
   );
   if ($limit && count($milestones) >= $limit) {
     $build['more'] = array(
-      '#markup' => '<p class="droptickets-overview-more">' . l(t('All open milestones'), 'drop/tickets', array('query' => array('status' => 'milestones', 'pid' => 'all'))) . '</p>',
+      '#markup' => '<p class="drop-tickets-overview-more">' . l(t('All open milestones'), 'drop/tickets', array('query' => array('status' => 'milestones', 'pid' => 'all'))) . '</p>',
     );
   }
   return $build;
@@ -256,12 +256,12 @@ function droptickets_overview_milestones($limit = 0) {
  * @return array
  *   Render array.
  */
-function droptickets_my_tickets_block($limit = 10) {
+function drop_tickets_my_tickets_block($limit = 10) {
   global $user;
   $attached = array(
-    'css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css'),
+    'css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css'),
   );
-  $active = droptickets_active_statuses();
+  $active = drop_tickets_active_statuses();
   $tids = array();
   if ($user->uid && $active) {
     $query = db_select('drop_ticket', 't')
@@ -281,7 +281,7 @@ function droptickets_my_tickets_block($limit = 10) {
 
   if (!$tids) {
     return array(
-      '#markup' => '<p class="droptickets-empty">' . t('Nothing is assigned to you right now.') . '</p>',
+      '#markup' => '<p class="drop-tickets-empty">' . t('Nothing is assigned to you right now.') . '</p>',
       '#attached' => $attached,
     );
   }
@@ -291,8 +291,8 @@ function droptickets_my_tickets_block($limit = 10) {
     array_pop($tids);
   }
   $tickets  = entity_load('drop_ticket', $tids);
-  $statuses = droptickets_status_options();
-  $can_close = user_access('close droptickets');
+  $statuses = drop_tickets_status_options();
+  $can_close = user_access('close drop_tickets');
 
   $items = array();
   foreach ($tids as $tid) {
@@ -300,27 +300,27 @@ function droptickets_my_tickets_block($limit = 10) {
       continue;
     }
     $ticket  = $tickets[$tid];
-    $overdue = droptickets_ticket_is_overdue($ticket);
+    $overdue = drop_tickets_ticket_is_overdue($ticket);
     $meta = '';
     if ($ticket->due_date) {
       $due = format_date($ticket->due_date, 'custom', 'M j');
-      $meta .= '<span class="droptickets-my-due' . ($overdue ? ' droptickets-my-due--overdue' : '') . '">'
+      $meta .= '<span class="drop-tickets-my-due' . ($overdue ? ' drop-tickets-my-due--overdue' : '') . '">'
         . check_plain($overdue ? t('@date, overdue', array('@date' => $due)) : $due) . '</span>';
     }
     $status = isset($statuses[$ticket->status]) ? $statuses[$ticket->status] : $ticket->status;
-    $meta .= '<span class="droptickets-my-status drop-ticket-status--' . check_plain($ticket->status) . '">' . check_plain($status) . '</span>';
+    $meta .= '<span class="drop-tickets-my-status drop-ticket-status--' . check_plain($ticket->status) . '">' . check_plain($status) . '</span>';
     $done = $can_close ? l(t('Mark done'), 'drop/tickets/' . $tid . '/done', array('query' => backdrop_get_destination())) : '';
 
-    $items[] = '<li class="droptickets-my-item' . ($overdue ? ' droptickets-my-item--overdue' : '') . '">'
-      . '<span class="droptickets-my-title">' . l(droptickets_ticket_label($ticket) . ': ' . $ticket->title, 'drop/tickets/' . $tid) . '</span>'
-      . '<span class="droptickets-my-meta">' . $meta . '</span>'
-      . ($done ? '<span class="droptickets-my-done">' . $done . '</span>' : '')
+    $items[] = '<li class="drop-tickets-my-item' . ($overdue ? ' drop-tickets-my-item--overdue' : '') . '">'
+      . '<span class="drop-tickets-my-title">' . l(drop_tickets_ticket_label($ticket) . ': ' . $ticket->title, 'drop/tickets/' . $tid) . '</span>'
+      . '<span class="drop-tickets-my-meta">' . $meta . '</span>'
+      . ($done ? '<span class="drop-tickets-my-done">' . $done . '</span>' : '')
       . '</li>';
   }
 
-  $html = '<ul class="droptickets-my-list">' . implode('', $items) . '</ul>';
+  $html = '<ul class="drop-tickets-my-list">' . implode('', $items) . '</ul>';
   if ($has_more) {
-    $html .= '<p class="droptickets-overview-more">' . l(t('All my tickets'), 'drop/tickets', array('query' => array('assignee' => 'me', 'pid' => 'all'))) . '</p>';
+    $html .= '<p class="drop-tickets-overview-more">' . l(t('All my tickets'), 'drop/tickets', array('query' => array('assignee' => 'me', 'pid' => 'all'))) . '</p>';
   }
   return array('#markup' => $html, '#attached' => $attached);
 }
@@ -337,7 +337,7 @@ function droptickets_my_tickets_block($limit = 10) {
  * @return array
  *   Render array, or an empty array when there is nothing unread.
  */
-function droptickets_notifications_block($limit = 10) {
+function drop_tickets_notifications_block($limit = 10) {
   global $user;
   if (!$user->uid) {
     return array();
@@ -379,15 +379,15 @@ function droptickets_notifications_block($limit = 10) {
     $actor   = isset($actors[$n->actor_uid]) ? $actors[$n->actor_uid]->name : '';
     $type    = isset($type_labels[$n->type]) ? $type_labels[$n->type] : $n->type;
     $meta    = $type . ($actor ? ' · ' . $actor : '') . ' · ' . format_date($n->created, 'custom', 'M j');
-    $items .= '<li class="droptickets-my-item">'
-      . '<span class="droptickets-my-title">' . l(droptickets_ticket_label($ticket, $project) . ': ' . $ticket->title, 'drop/tickets/' . $n->tid) . '</span>'
-      . '<span class="droptickets-my-meta">' . check_plain($meta) . '</span>'
+    $items .= '<li class="drop-tickets-my-item">'
+      . '<span class="drop-tickets-my-title">' . l(drop_tickets_ticket_label($ticket, $project) . ': ' . $ticket->title, 'drop/tickets/' . $n->tid) . '</span>'
+      . '<span class="drop-tickets-my-meta">' . check_plain($meta) . '</span>'
       . '</li>';
   }
 
   return array(
-    '#markup' => '<ul class="droptickets-my-list">' . $items . '</ul>'
-      . '<p class="droptickets-overview-more">' . l(t('View all'), 'drop/notifications') . '</p>',
-    '#attached' => array('css' => array(backdrop_get_path('module', 'droptickets') . '/droptickets.css')),
+    '#markup' => '<ul class="drop-tickets-my-list">' . $items . '</ul>'
+      . '<p class="drop-tickets-overview-more">' . l(t('View all'), 'drop/notifications') . '</p>',
+    '#attached' => array('css' => array(backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css')),
   );
 }

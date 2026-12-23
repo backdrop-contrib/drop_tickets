@@ -1,7 +1,7 @@
 <?php
 /**
  * @file
- * Admin forms for DropTickets.
+ * Admin forms for Drop Tickets.
  */
 
 // ---------------------------------------------------------------------------
@@ -17,7 +17,7 @@
  * @return array
  *   Labels, keyed by where they are used.
  */
-function _droptickets_form_labels($type) {
+function _drop_tickets_form_labels($type) {
   switch ($type) {
     case 'milestone':
       return array(
@@ -69,7 +69,7 @@ function _droptickets_form_labels($type) {
  * @param string|null $kind
  *   When adding: 'milestone' or 'discussion' for that form, else NULL.
  */
-function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NULL) {
+function drop_tickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NULL) {
   global $user;
 
   $is_edit = !empty($ticket);
@@ -87,22 +87,22 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   $is_milestone = $form_type === 'milestone';
   $is_discussion = $form_type === 'discussion';
   $is_work = !$is_milestone && !$is_discussion;
-  $labels = _droptickets_form_labels($form_type);
+  $labels = _drop_tickets_form_labels($form_type);
 
   // Keep the return location through form rebuilds, including file uploads.
   if ($is_edit && !array_key_exists('ticket_report', $form_state)) {
-    $form_state['ticket_report'] = droptickets_ticket_report_return();
+    $form_state['ticket_report'] = drop_tickets_ticket_report_return();
   }
-  $ticket_link_options = droptickets_ticket_report_link_options($form_state['ticket_report'] ?? NULL);
+  $ticket_link_options = drop_tickets_ticket_report_link_options($form_state['ticket_report'] ?? NULL);
 
-  $form['#attached']['css'][] = backdrop_get_path('module', 'droptickets') . '/droptickets.css';
+  $form['#attached']['css'][] = backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.css';
 
   if ($is_edit) {
     backdrop_set_breadcrumb(array(
       l(t('Home'), '<front>'),
       l(t('Drop Suite'), 'drop'),
       l(t('Tickets'), 'drop/tickets'),
-      l(droptickets_ticket_label($ticket) . ': ' . check_plain($ticket->title), 'drop/tickets/' . $ticket->tid, $ticket_link_options),
+      l(drop_tickets_ticket_label($ticket) . ': ' . check_plain($ticket->title), 'drop/tickets/' . $ticket->tid, $ticket_link_options),
     ));
   }
   else {
@@ -114,21 +114,21 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   }
 
   // Per-user last-used project (persists across devices via state API).
-  $last_pid = state_get('droptickets_last_pid_' . $user->uid, NULL);
+  $last_pid = state_get('drop_tickets_last_pid_' . $user->uid, NULL);
 
   // Two-column layout: main (left) and sidebar (right).
   $form['layout'] = array(
     '#type' => 'container',
-    '#attributes' => array('class' => array('drop-form-layout', 'droptickets-form-layout')),
+    '#attributes' => array('class' => array('drop-form-layout', 'drop-tickets-form-layout')),
     '#weight' => -20,
   );
   $form['layout']['main'] = array(
     '#type' => 'container',
-    '#attributes' => array('class' => array('drop-form-main', 'droptickets-form-main')),
+    '#attributes' => array('class' => array('drop-form-main', 'drop-tickets-form-main')),
   );
   $form['layout']['sidebar'] = array(
     '#type' => 'container',
-    '#attributes' => array('class' => array('drop-form-sidebar', 'droptickets-form-sidebar')),
+    '#attributes' => array('class' => array('drop-form-sidebar', 'drop-tickets-form-sidebar')),
   );
 
   $form['layout']['main']['title'] = array(
@@ -143,7 +143,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   // With the rich text trial on, new tickets (and tickets already saved in the
   // rich format) use the same editor as comments: TinyMCE with @mention list
   // and screenshot paste. The old @mention script can't attach to CKEditor.
-  $rich_body = droptickets_rich_comments_enabled()
+  $rich_body = drop_tickets_rich_comments_enabled()
     && (!$is_edit || $ticket->body_format === 'drop_comment_rich')
     && ($rich_format = filter_format_load('drop_comment_rich'))
     && filter_access($rich_format);
@@ -156,11 +156,11 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     '#rows'          => 10,
     '#weight'        => -19,
     '#description'   => module_exists('mentions') ? t('Type @username to mention a colleague.') : '',
-    '#after_build'   => array('_droptickets_ticket_body_tag_textarea'),
+    '#after_build'   => array('_drop_tickets_ticket_body_tag_textarea'),
   );
   if ($rich_body) {
     $form['layout']['main']['body']['#allowed_formats'] = array('drop_comment_rich');
-    $form['layout']['main']['body']['#after_build'] = array('_droptickets_comment_hide_format_options');
+    $form['layout']['main']['body']['#after_build'] = array('_drop_tickets_comment_hide_format_options');
   }
 
   // Attach our mentions JS to the ticket form (plain and CKEditor boxes only;
@@ -173,12 +173,12 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     $mentions_path = backdrop_get_path('module', 'mentions');
     $form['#attached']['css'][] = $mentions_path . '/textcomplete/dist/jquery.textcomplete.css';
     $form['#attached']['js'][]  = $mentions_path . '/textcomplete/dist/jquery.textcomplete.min.js';
-    $form['#attached']['js'][]  = backdrop_get_path('module', 'droptickets') . '/droptickets.mentions.js';
+    $form['#attached']['js'][]  = backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.mentions.js';
   }
 
   if ($is_work) {
-    $type_options = droptickets_work_type_options();
-    $default_type = config_get('droptickets.settings', 'default_type');
+    $type_options = drop_tickets_work_type_options();
+    $default_type = config_get('drop_tickets.settings', 'default_type');
     if (!isset($type_options[$default_type])) {
       $default_type = 'task';
     }
@@ -189,7 +189,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
       '#default_value' => $is_edit ? $ticket->type : $default_type,
       '#required'      => TRUE,
       '#weight'        => -18,
-      '#attributes'    => array('class' => array('droptickets-type-select')),
+      '#attributes'    => array('class' => array('drop-tickets-type-select')),
     );
   }
   else {
@@ -223,7 +223,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     '#required'      => FALSE,
     '#default_value' => $default_pid,
     '#weight'        => -17,
-    '#attributes'    => array('class' => array('droptickets-project-select')),
+    '#attributes'    => array('class' => array('drop-tickets-project-select')),
     // Searchable dropdown from the Select2 module, if enabled. Without it
     // this property is ignored and the native select is used. A search box
     // always shows, however few projects there are.
@@ -240,22 +240,22 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   );
 
   if ($is_discussion) {
-    $status_options = droptickets_discussion_status_options();
+    $status_options = drop_tickets_discussion_status_options();
     $status_default = $is_edit ? $ticket->status : 'disc_open';
   }
   else {
-    $status_options = droptickets_status_options();
-    if (!droptickets_done_access($ticket)) {
+    $status_options = drop_tickets_status_options();
+    if (!drop_tickets_done_access($ticket)) {
       unset($status_options['done']);
     }
-    if (!droptickets_close_access($ticket)) {
+    if (!drop_tickets_close_access($ticket)) {
       unset($status_options['closed']);
     }
     if ($is_edit) {
       $status_default = $ticket->status;
     }
     else {
-      $status_default = config_get('droptickets.settings', 'default_status') ?: 'open';
+      $status_default = config_get('drop_tickets.settings', 'default_status') ?: 'open';
       // Defensive: configured default may have been removed from the
       // status list. Fall back to 'open' if so.
       if (!isset($status_options[$status_default])) {
@@ -273,9 +273,9 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     '#access'        => $is_work || $is_edit,
   );
 
-  $team_options = droptickets_assignee_options();
+  $team_options = drop_tickets_assignee_options();
 
-  // Owner field hidden from UI — see ticket #436 on simplo.
+  // Owner field hidden from UI.
 
   // Assignee options: special modes first (Anyone, On Hold), then people.
   $assignee_options = array(
@@ -296,7 +296,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     }
   }
   else {
-    $default_assignee = (string) config_get('droptickets.settings', 'default_assignee');
+    $default_assignee = (string) config_get('drop_tickets.settings', 'default_assignee');
     // Defensive: if a stored uid no longer maps to a current team member,
     // fall back to Unassigned rather than leave an out-of-range selection.
     if ($default_assignee !== '' && $default_assignee !== 'team' && $default_assignee !== 'on_hold'
@@ -329,7 +329,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     '#size'          => 12,
     '#maxlength'     => 10,
     '#description'   => t('YYYY-MM-DD format, optional.'),
-    '#attributes'    => array('class' => array('droptickets-datepicker')),
+    '#attributes'    => array('class' => array('drop-tickets-datepicker')),
     '#weight'        => -13,
   );
 
@@ -338,17 +338,17 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   if (!$is_edit && !empty($_GET['parent_tid']) && is_numeric($_GET['parent_tid'])) {
     $pre_parent = entity_load('drop_ticket', array((int) $_GET['parent_tid']));
     $pre_parent = $pre_parent ? reset($pre_parent) : NULL;
-    if ($pre_parent && !droptickets_ticket_hidden($pre_parent)) {
+    if ($pre_parent && !drop_tickets_ticket_hidden($pre_parent)) {
       $pre_proj_load = !empty($pre_parent->pid) ? entity_load('drop_project', array($pre_parent->pid)) : array();
       $pre_proj      = $pre_proj_load ? reset($pre_proj_load) : NULL;
-      $pre_label  = droptickets_ticket_label($pre_parent, $pre_proj);
+      $pre_label  = drop_tickets_ticket_label($pre_parent, $pre_proj);
       $parent_default = $pre_label . ': ' . $pre_parent->title . ' [' . $pre_parent->tid . ']';
     }
   }
   if ($is_edit && !empty($ticket->parent_tid)) {
     $parent_load = entity_load('drop_ticket', array($ticket->parent_tid));
     $parent      = $parent_load ? reset($parent_load) : NULL;
-    if ($parent && droptickets_ticket_hidden($parent)) {
+    if ($parent && drop_tickets_ticket_hidden($parent)) {
       // Keep the link, but don't show the title of a ticket this person can't
       // see. Saving without changing the field keeps the parent.
       $parent_default = t('A ticket you cannot see') . ' [' . $parent->tid . ']';
@@ -356,7 +356,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     elseif ($parent) {
       $parent_proj_load = !empty($parent->pid) ? entity_load('drop_project', array($parent->pid)) : array();
       $parent_project   = $parent_proj_load ? reset($parent_proj_load) : NULL;
-      $parent_label   = droptickets_ticket_label($parent, $parent_project);
+      $parent_label   = drop_tickets_ticket_label($parent, $parent_project);
       $parent_default = $parent_label . ': ' . $parent->title . ' [' . $parent->tid . ']';
     }
   }
@@ -416,7 +416,7 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   $form['#attached']['js'][] = 'core/misc/ui/jquery.ui.datepicker.min.js';
   $form['#attached']['css'][] = 'core/misc/ui/jquery.ui.core.css';
   $form['#attached']['css'][] = 'core/misc/ui/jquery.ui.theme.css';
-  $form['#attached']['js'][]  = backdrop_get_path('module', 'droptickets') . '/droptickets.js';
+  $form['#attached']['js'][]  = backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.js';
 
   if ($is_edit) {
     $form['tid'] = array('#type' => 'hidden', '#value' => $ticket->tid);
@@ -427,8 +427,8 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
   // so admins can decide whether new tickets default-to-quiet or
   // default-to-noisy. Most teams want quiet — the queue exists to track
   // work, not to ping Slack for every new row.
-  if (!$is_edit && config_get('droptickets.settings', 'slack_webhook_url')) {
-    $silence_default = config_get('droptickets.settings', 'slack_silence_default_on_create');
+  if (!$is_edit && config_get('drop_tickets.settings', 'slack_webhook_url')) {
+    $silence_default = config_get('drop_tickets.settings', 'slack_silence_default_on_create');
     // Treat unset as 1 (quiet by default) — matches the desired first-run
     // behaviour on new sites.
     if ($silence_default === NULL) {
@@ -445,8 +445,8 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
 
   // On create, show watcher checkboxes pre-populated from config.
   if (!$is_edit) {
-    $team            = droptickets_assignee_options();
-    $saved_defaults  = config_get('droptickets.settings', 'default_watchers');
+    $team            = drop_tickets_assignee_options();
+    $saved_defaults  = config_get('drop_tickets.settings', 'default_watchers');
     $default_uids    = ($saved_defaults !== NULL) ? $saved_defaults : array_keys($team);
     $form['layout']['main']['watchers'] = array(
       '#type'        => 'fieldset',
@@ -496,11 +496,11 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
     // Attachments are private files. Without a private files folder the
     // upload widget only produces PHP warnings, so leave it out (saved
     // attachments are kept) and tell administrators how to turn it on.
-    if (!droptickets_private_files_available()) {
+    if (!drop_tickets_private_files_available()) {
       unset($form['field_ticket_files']);
       if (user_access('administer site configuration')) {
         $form['files_unavailable'] = array(
-          '#markup' => '<p class="droptickets-files-unavailable">' . t('File attachments are off because this site has no private files folder. Set one on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))) . '</p>',
+          '#markup' => '<p class="drop-tickets-files-unavailable">' . t('File attachments are off because this site has no private files folder. Set one on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))) . '</p>',
           '#weight' => -18,
         );
       }
@@ -532,24 +532,24 @@ function droptickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = NU
 
 /**
  * #after_build callback: tag the text_format inner textarea with the
- * droptickets-comment-body class so droptickets.mentions.js picks it up.
+ * drop-tickets-comment-body class so drop_tickets.mentions.js picks it up.
  * Class goes on #attributes of the inner textarea, not the wrapper, which
  * is why we need a late hook instead of a direct #attributes set.
  */
-function _droptickets_ticket_body_tag_textarea($element, &$form_state) {
+function _drop_tickets_ticket_body_tag_textarea($element, &$form_state) {
   if (isset($element['value']) && isset($element['value']['#attributes']['class'])) {
-    $element['value']['#attributes']['class'][] = 'droptickets-comment-body';
+    $element['value']['#attributes']['class'][] = 'drop-tickets-comment-body';
   }
   elseif (isset($element['value'])) {
-    $element['value']['#attributes']['class'] = array('droptickets-comment-body');
+    $element['value']['#attributes']['class'] = array('drop-tickets-comment-body');
   }
   return $element;
 }
 
 /**
- * Validation handler for droptickets_ticket_form().
+ * Validation handler for drop_tickets_ticket_form().
  */
-function droptickets_ticket_form_validate($form, &$form_state) {
+function drop_tickets_ticket_form_validate($form, &$form_state) {
   $due = trim($form_state['values']['due_date']);
   if ($due && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
     form_set_error('due_date', t('!name must be in YYYY-MM-DD format.', array('!name' => $form['layout']['sidebar']['due_date']['#title'])));
@@ -565,7 +565,7 @@ function droptickets_ticket_form_validate($form, &$form_state) {
     $parent_check = $parent_tid ? entity_load('drop_ticket', array($parent_tid)) : array();
     // A ticket hidden from this person can't be chosen, typed in or not. The
     // one they already have as parent stays, so saving doesn't drop it.
-    if ($parent_check && droptickets_ticket_hidden(reset($parent_check))) {
+    if ($parent_check && drop_tickets_ticket_hidden(reset($parent_check))) {
       $current_parent = 0;
       if (!empty($form_state['values']['tid'])) {
         $edited = entity_load('drop_ticket', array((int) $form_state['values']['tid']));
@@ -582,9 +582,9 @@ function droptickets_ticket_form_validate($form, &$form_state) {
     elseif (!empty($form_state['values']['tid']) && $parent_tid === (int) $form_state['values']['tid']) {
       form_set_error('parent_tid', t('A ticket cannot be its own parent. Choose a different ticket, or leave Parent ticket empty.'));
     }
-    elseif (!empty($form_state['values']['tid']) && in_array($parent_tid, droptickets_descendant_tids((int) $form_state['values']['tid']), TRUE)) {
+    elseif (!empty($form_state['values']['tid']) && in_array($parent_tid, drop_tickets_descendant_tids((int) $form_state['values']['tid']), TRUE)) {
       $parent_ticket = reset($parent_check);
-      form_set_error('parent_tid', t('%ticket is a subtask of this ticket, so it cannot also be its parent. Choose a different ticket, or leave Parent ticket empty.', array('%ticket' => droptickets_ticket_label($parent_ticket) . ': ' . $parent_ticket->title)));
+      form_set_error('parent_tid', t('%ticket is a subtask of this ticket, so it cannot also be its parent. Choose a different ticket, or leave Parent ticket empty.', array('%ticket' => drop_tickets_ticket_label($parent_ticket) . ': ' . $parent_ticket->title)));
     }
     else {
       // Store resolved tid for the submit handler.
@@ -599,9 +599,9 @@ function droptickets_ticket_form_validate($form, &$form_state) {
 }
 
 /**
- * Submit handler for droptickets_ticket_form().
+ * Submit handler for drop_tickets_ticket_form().
  */
-function droptickets_ticket_form_submit($form, &$form_state) {
+function drop_tickets_ticket_form_submit($form, &$form_state) {
   $values = $form_state['values'];
 
   if (!empty($values['tid'])) {
@@ -618,7 +618,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   // Remember last-used project per user (across devices).
   if ($ticket->pid && $values['type'] !== 'discussion') {
     global $user;
-    state_set('droptickets_last_pid_' . $user->uid, $ticket->pid);
+    state_set('drop_tickets_last_pid_' . $user->uid, $ticket->pid);
   }
   $ticket->title       = trim($values['title']);
   $ticket->body        = $values['body']['value'];
@@ -660,7 +660,7 @@ function droptickets_ticket_form_submit($form, &$form_state) {
   field_attach_submit('drop_ticket', $ticket, $form, $form_state);
 
   // Store the silence flag so hook_entity_insert() can read it.
-  $silence = &backdrop_static('droptickets_silence_slack', FALSE);
+  $silence = &backdrop_static('drop_tickets_silence_slack', FALSE);
   $silence = !empty($values['silence_slack']);
 
   $ticket->save();
@@ -675,25 +675,25 @@ function droptickets_ticket_form_submit($form, &$form_state) {
         ->fields(array('tid' => $ticket->tid, 'uid' => (int) $uid))
         ->execute();
       if ($uid != $user->uid) {
-        droptickets_notify_create((int) $uid, $ticket->tid, NULL, 'created', $user->uid);
+        drop_tickets_notify_create((int) $uid, $ticket->tid, NULL, 'created', $user->uid);
       }
     }
   }
 
   // On create: notify any @mentioned team members and add them as watchers.
   // Mirrors the comment submit handler. Edit-time mentions are intentionally
-  // out of scope for tid 528 — the ticket asked for mentions on creation.
+  // out of scope: mentions are sent when a ticket is created.
   if ($is_new && !empty($ticket->body)) {
     global $user;
-    droptickets_notify_report($ticket->body, $ticket->tid, NULL, $user->uid);
+    drop_tickets_notify_report($ticket->body, $ticket->tid, NULL, $user->uid);
   }
 
   // Say so when the assignee (or, after a move, a watcher) can't see it.
-  droptickets_warn_blind_people($ticket, !$is_new && $old_pid !== (int) $ticket->pid);
+  drop_tickets_warn_blind_people($ticket, !$is_new && $old_pid !== (int) $ticket->pid);
 
   $report = $form_state['ticket_report'] ?? NULL;
   $ticket_path = 'drop/tickets/' . $ticket->tid;
-  $ticket_link = l(droptickets_ticket_label($ticket), $ticket_path, droptickets_ticket_report_link_options($report));
+  $ticket_link = l(drop_tickets_ticket_label($ticket), $ticket_path, drop_tickets_ticket_report_link_options($report));
   if ($ticket->type === 'milestone') {
     backdrop_set_message(t('Milestone !link saved.', array('!link' => $ticket_link)));
   }
@@ -723,13 +723,13 @@ function droptickets_ticket_form_submit($form, &$form_state) {
 /**
  * Form: confirm deletion of a ticket.
  */
-function droptickets_ticket_delete_form($form, &$form_state, DropTicket $ticket) {
+function drop_tickets_ticket_delete_form($form, &$form_state, DropTicket $ticket) {
   $form['#ticket'] = $ticket;
-  $form_state['ticket_report'] = droptickets_ticket_report_return();
-  $cancel = array('path' => 'drop/tickets/' . $ticket->tid) + droptickets_ticket_report_link_options($form_state['ticket_report']);
+  $form_state['ticket_report'] = drop_tickets_ticket_report_return();
+  $cancel = array('path' => 'drop/tickets/' . $ticket->tid) + drop_tickets_ticket_report_link_options($form_state['ticket_report']);
   return confirm_form(
     $form,
-    t('Delete ticket %label?', array('%label' => droptickets_ticket_label($ticket))),
+    t('Delete ticket %label?', array('%label' => drop_tickets_ticket_label($ticket))),
     $cancel,
     t('All comments on this ticket will also be deleted. This action cannot be undone.'),
     t('Delete'),
@@ -738,9 +738,9 @@ function droptickets_ticket_delete_form($form, &$form_state, DropTicket $ticket)
 }
 
 /**
- * Submit handler for droptickets_ticket_delete_form().
+ * Submit handler for drop_tickets_ticket_delete_form().
  */
-function droptickets_ticket_delete_form_submit($form, &$form_state) {
+function drop_tickets_ticket_delete_form_submit($form, &$form_state) {
   $ticket = $form['#ticket'];
 
   $transaction = db_transaction();
@@ -779,12 +779,12 @@ function droptickets_ticket_delete_form_submit($form, &$form_state) {
 /**
  * Selects the destination and confirms the contents of a ticket merge.
  */
-function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) {
+function drop_tickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) {
   $form['#ticket'] = $ticket;
   $cancel = 'drop/tickets/' . $ticket->tid;
   if (!empty($form_state['storage']['merge_destination'])) {
     $destination = drop_ticket_load($form_state['storage']['merge_destination']);
-    if ($destination && droptickets_ticket_access('update', $destination)) {
+    if ($destination && drop_tickets_ticket_access('update', $destination)) {
       $comment_count = db_select('drop_ticket_comment', 'c')
         ->condition('tid', $ticket->tid)
         ->countQuery()->execute()->fetchField();
@@ -796,7 +796,7 @@ function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) 
           . ' ' . t('The original description will become a separate comment if it has text. Attachments will be copied. The destination keeps its settings. The original ticket will be marked as merged and will link to the destination. An administrator or project manager can delete it later.'),
         t('Merge tickets')
       );
-      $form['#submit'][] = 'droptickets_ticket_merge_form_submit';
+      $form['#submit'][] = 'drop_tickets_ticket_merge_form_submit';
       return $form;
     }
     unset($form_state['storage']['merge_destination']);
@@ -814,19 +814,19 @@ function droptickets_ticket_merge_form($form, &$form_state, DropTicket $ticket) 
   );
   $form['actions'] = array('#type' => 'actions');
   $form['actions']['submit'] = array('#type' => 'submit', '#value' => t('Review merge'));
-  $form['actions']['cancel'] = drop_suite_cancel_link($cancel, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
-  $form['#validate'][] = 'droptickets_ticket_merge_destination_validate';
-  $form['#submit'][] = 'droptickets_ticket_merge_review_submit';
+  $form['actions']['cancel'] = drop_suite_cancel_link($cancel, drop_tickets_ticket_report_link_options(drop_tickets_ticket_report_return())['query'] ?? array());
+  $form['#validate'][] = 'drop_tickets_ticket_merge_destination_validate';
+  $form['#submit'][] = 'drop_tickets_ticket_merge_review_submit';
   return $form;
 }
 
 /**
  * Validates the autocomplete value before displaying the confirmation.
  */
-function droptickets_ticket_merge_destination_validate($form, &$form_state) {
+function drop_tickets_ticket_merge_destination_validate($form, &$form_state) {
   $reference = trim($form_state['values']['ticket_ref']);
   $destination = preg_match('/\[(\d+)\]$/D', $reference, $match) ? drop_ticket_load((int) $match[1]) : FALSE;
-  if (!$destination || $destination->tid == $form['#ticket']->tid || !droptickets_ticket_access('update', $destination)) {
+  if (!$destination || $destination->tid == $form['#ticket']->tid || !drop_tickets_ticket_access('update', $destination)) {
     form_set_error('ticket_ref', t('Select another ticket that is available for merging.'));
     return;
   }
@@ -836,7 +836,7 @@ function droptickets_ticket_merge_destination_validate($form, &$form_state) {
 /**
  * Rebuilds the form with the merge confirmation.
  */
-function droptickets_ticket_merge_review_submit($form, &$form_state) {
+function drop_tickets_ticket_merge_review_submit($form, &$form_state) {
   $form_state['storage']['merge_destination'] = $form_state['values']['merge_destination'];
   $form_state['rebuild'] = TRUE;
 }
@@ -844,14 +844,14 @@ function droptickets_ticket_merge_review_submit($form, &$form_state) {
 /**
  * Applies the merge once both tickets have been reviewed.
  */
-function droptickets_ticket_merge_form_submit($form, &$form_state) {
+function drop_tickets_ticket_merge_form_submit($form, &$form_state) {
   $source_tid = (int) $form['#ticket']->tid;
   $destination_tid = (int) $form_state['storage']['merge_destination'];
   $form_state['redirect'] = 'drop/tickets/' . $source_tid;
-  if (droptickets_ticket_merge($source_tid, $destination_tid)) {
+  if (drop_tickets_ticket_merge($source_tid, $destination_tid)) {
     $form_state['redirect'] = 'drop/tickets/' . $destination_tid;
     backdrop_set_message(t('Ticket merged into !ticket.', array(
-      '!ticket' => l(droptickets_ticket_label(drop_ticket_load($destination_tid)), $form_state['redirect']),
+      '!ticket' => l(drop_tickets_ticket_label(drop_ticket_load($destination_tid)), $form_state['redirect']),
     )));
   }
   else {
@@ -862,7 +862,7 @@ function droptickets_ticket_merge_form_submit($form, &$form_state) {
 /**
  * Moves a duplicate's conversation into another ticket and keeps its record.
  */
-function droptickets_ticket_merge($source_tid, $destination_tid) {
+function drop_tickets_ticket_merge($source_tid, $destination_tid) {
   global $user;
   if ($source_tid === $destination_tid || !db_field_exists('drop_ticket', 'merged_into_tid')) {
     return FALSE;
@@ -882,7 +882,7 @@ function droptickets_ticket_merge($source_tid, $destination_tid) {
     }
     $source = entity_load_unchanged('drop_ticket', $source_tid);
     $destination = entity_load_unchanged('drop_ticket', $destination_tid);
-    if (!$source || !$destination || !droptickets_ticket_merge_access($source) || !droptickets_ticket_access('update', $destination)) {
+    if (!$source || !$destination || !drop_tickets_ticket_merge_access($source) || !drop_tickets_ticket_access('update', $destination)) {
       return FALSE;
     }
 
@@ -898,7 +898,7 @@ function droptickets_ticket_merge($source_tid, $destination_tid) {
         'source' => empty($source->inbound_email) ? 'comment' : 'email_in',
       );
       $description['tcid'] = db_insert('drop_ticket_comment')->fields($description)->execute();
-      droptickets_track_comment_inline_images((object) $description);
+      drop_tickets_track_comment_inline_images((object) $description);
     }
 
     // Reparent the actual comments so their IDs, authors and dates survive.
@@ -953,11 +953,11 @@ function droptickets_ticket_merge($source_tid, $destination_tid) {
       ->condition('merged_into_tid', $source_tid)->execute();
     db_update('drop_ticket')->fields(array('changed' => REQUEST_TIME))
       ->condition('tid', $destination_tid)->execute();
-    if ($new_flag = droptickets_new_flag_tid()) {
-      droptickets_ticket_flag_unset($source_tid, $new_flag);
+    if ($new_flag = drop_tickets_new_flag_tid()) {
+      drop_tickets_ticket_flag_unset($source_tid, $new_flag);
     }
-    droptickets_event_write($source_tid, $user->uid, t('merged this ticket into @destination', array('@destination' => droptickets_ticket_label($destination))));
-    droptickets_event_write($destination_tid, $user->uid, t('merged @source into this ticket', array('@source' => droptickets_ticket_label($source))));
+    drop_tickets_event_write($source_tid, $user->uid, t('merged this ticket into @destination', array('@destination' => drop_tickets_ticket_label($destination))));
+    drop_tickets_event_write($destination_tid, $user->uid, t('merged @source into this ticket', array('@source' => drop_tickets_ticket_label($source))));
     entity_get_controller('drop_ticket')->resetCache();
     entity_get_controller('drop_ticket_comment')->resetCache();
     return TRUE;
@@ -971,7 +971,7 @@ function droptickets_ticket_merge($source_tid, $destination_tid) {
 /**
  * Form: add a relationship between two tickets.
  */
-function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
+function drop_tickets_relate_form($form, &$form_state, DropTicket $ticket) {
   $form['#ticket'] = $ticket;
 
   $form['ticket_ref'] = array(
@@ -987,7 +987,7 @@ function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
   $form['type'] = array(
     '#type'          => 'select',
     '#title'         => t('Relationship'),
-    '#options'       => droptickets_relationship_type_options(),
+    '#options'       => drop_tickets_relationship_type_options(),
     '#default_value' => 'relates_to',
     '#required'      => TRUE,
   );
@@ -997,15 +997,15 @@ function droptickets_relate_form($form, &$form_state, DropTicket $ticket) {
     '#type'  => 'submit',
     '#value' => t('Add relation'),
   );
-  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
+  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, drop_tickets_ticket_report_link_options(drop_tickets_ticket_report_return())['query'] ?? array());
 
   return $form;
 }
 
 /**
- * Validation handler for droptickets_relate_form().
+ * Validation handler for drop_tickets_relate_form().
  */
-function droptickets_relate_form_validate($form, &$form_state) {
+function drop_tickets_relate_form_validate($form, &$form_state) {
   $ticket = $form['#ticket'];
   $ref    = trim($form_state['values']['ticket_ref']);
 
@@ -1024,7 +1024,7 @@ function droptickets_relate_form_validate($form, &$form_state) {
 
   // Check the related ticket exists.
   $related = entity_load('drop_ticket', array($tid_b));
-  if (!$related || droptickets_ticket_hidden(reset($related))) {
+  if (!$related || drop_tickets_ticket_hidden(reset($related))) {
     form_set_error('ticket_ref', t('Ticket not found.'));
     return;
   }
@@ -1053,9 +1053,9 @@ function droptickets_relate_form_validate($form, &$form_state) {
 }
 
 /**
- * Submit handler for droptickets_relate_form().
+ * Submit handler for drop_tickets_relate_form().
  */
-function droptickets_relate_form_submit($form, &$form_state) {
+function drop_tickets_relate_form_submit($form, &$form_state) {
   $ticket = $form['#ticket'];
   $tid_b  = (int) $form_state['values']['tid_b'];
   $type   = $form_state['values']['type'];
@@ -1069,13 +1069,13 @@ function droptickets_relate_form_submit($form, &$form_state) {
     ->execute();
 
   backdrop_set_message(t('Relation added.'));
-  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
+  $form_state['redirect'] = drop_tickets_ticket_page_redirect($ticket->tid);
 }
 
 /**
  * Form: confirm removal of a ticket relationship.
  */
-function droptickets_unrelate_confirm_form($form, &$form_state, DropTicket $ticket, $trid) {
+function drop_tickets_unrelate_confirm_form($form, &$form_state, DropTicket $ticket, $trid) {
   $trid = (int) $trid;
   $row  = db_select('drop_ticket_relationship', 'r')
     ->fields('r')
@@ -1102,15 +1102,15 @@ function droptickets_unrelate_confirm_form($form, &$form_state, DropTicket $tick
 }
 
 /**
- * Submit handler for droptickets_unrelate_confirm_form().
+ * Submit handler for drop_tickets_unrelate_confirm_form().
  */
-function droptickets_unrelate_confirm_form_submit($form, &$form_state) {
+function drop_tickets_unrelate_confirm_form_submit($form, &$form_state) {
   $ticket = $form['#ticket'];
   db_delete('drop_ticket_relationship')
     ->condition('trid', $form['#trid'])
     ->execute();
   backdrop_set_message(t('Relationship removed.'));
-  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
+  $form_state['redirect'] = drop_tickets_ticket_page_redirect($ticket->tid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1120,7 +1120,7 @@ function droptickets_unrelate_confirm_form_submit($form, &$form_state) {
 /**
  * Form: add or edit a comment.
  */
-function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comment = NULL) {
+function drop_tickets_comment_form($form, &$form_state, DropTicket $ticket, $comment = NULL) {
   if ($comment && (int) $comment->tid !== (int) $ticket->tid) {
     backdrop_goto('drop/tickets/' . $comment->tid . '/comment/' . $comment->tcid . '/edit');
   }
@@ -1133,7 +1133,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
 
   // Rich text (TinyMCE) when turned on in the settings. Comments written
   // before that stay plain: their line breaks only survive in the plain box.
-  $rich = droptickets_rich_comments_enabled()
+  $rich = drop_tickets_rich_comments_enabled()
     && (!$is_edit || $comment->body_format === 'drop_comment_rich');
 
   if ($rich) {
@@ -1145,7 +1145,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
       '#allowed_formats' => array('drop_comment_rich'),
       '#required'        => TRUE,
       '#description'     => module_exists('mentions') ? t('Type @username to mention a colleague.') : '',
-      '#after_build'     => array('_droptickets_comment_hide_format_options'),
+      '#after_build'     => array('_drop_tickets_comment_hide_format_options'),
     );
   }
   else {
@@ -1157,7 +1157,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
       '#default_value' => $is_edit ? $comment->body : '',
       '#rows'          => 6,
       '#required'      => TRUE,
-      '#attributes'    => array('class' => array('droptickets-comment-body')),
+      '#attributes'    => array('class' => array('drop-tickets-comment-body')),
       '#description'   => t('Type @username to mention a colleague.'),
     );
     $form['body_format'] = array('#type' => 'hidden', '#value' => 'drop_comment');
@@ -1169,17 +1169,17 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
     $mentions_path = backdrop_get_path('module', 'mentions');
     $form['#attached']['css'][] = $mentions_path . '/textcomplete/dist/jquery.textcomplete.css';
     $form['#attached']['js'][]  = $mentions_path . '/textcomplete/dist/jquery.textcomplete.min.js';
-    $form['#attached']['js'][]  = backdrop_get_path('module', 'droptickets') . '/droptickets.mentions.js';
+    $form['#attached']['js'][]  = backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.mentions.js';
   }
 
   // Attach image paste handler (plain box only, as above).
   if (!$rich) {
-    $form['#attached']['js'][] = backdrop_get_path('module', 'droptickets') . '/droptickets.comment-paste.js';
+    $form['#attached']['js'][] = backdrop_get_path('module', 'drop_tickets') . '/drop_tickets.comment-paste.js';
   }
   $form['#attached']['js'][] = array(
-    'data' => array('droptickets' => array(
+    'data' => array('drop_tickets' => array(
       'uploadUrl'   => url('drop/tickets/upload-image'),
-      'uploadToken' => backdrop_get_token('droptickets_image_upload'),
+      'uploadToken' => backdrop_get_token('drop_tickets_image_upload'),
     )),
     'type' => 'setting',
   );
@@ -1192,7 +1192,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
   // Who will hear about this comment, so people can trust watching instead of
   // @mentioning everyone.
   $form['notify_preview'] = array(
-    '#markup' => droptickets_comment_notify_preview($ticket),
+    '#markup' => drop_tickets_comment_notify_preview($ticket),
   );
 
   $form['actions'] = array('#type' => 'actions');
@@ -1200,7 +1200,7 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
     '#type'  => 'submit',
     '#value' => $is_edit ? t('Update comment') : t('Post comment'),
   );
-  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, droptickets_ticket_report_link_options(droptickets_ticket_report_return())['query'] ?? array());
+  $form['actions']['cancel'] = drop_suite_cancel_link('drop/tickets/' . $ticket->tid, drop_tickets_ticket_report_link_options(drop_tickets_ticket_report_return())['query'] ?? array());
 
   return $form;
 }
@@ -1214,10 +1214,10 @@ function droptickets_comment_form($form, &$form_state, DropTicket $ticket, $comm
  * @return string
  *   HTML.
  */
-function droptickets_comment_notify_preview(DropTicket $ticket) {
+function drop_tickets_comment_notify_preview(DropTicket $ticket) {
   global $user;
-  $uids = array_diff(array_map('intval', droptickets_watchers_get($ticket->tid)), array((int) $user->uid));
-  $hidden = droptickets_hidden_uids($ticket->tid, $uids);
+  $uids = array_diff(array_map('intval', drop_tickets_watchers_get($ticket->tid)), array((int) $user->uid));
+  $hidden = drop_tickets_hidden_uids($ticket->tid, $uids);
   $notified = array();
   $blind = array();
   foreach (user_load_multiple($uids) as $account) {
@@ -1238,9 +1238,9 @@ function droptickets_comment_notify_preview(DropTicket $ticket) {
       $text .= ' ' . t('@mention someone to notify them.');
     }
   }
-  $output = '<div class="droptickets-notify-preview">' . $text;
+  $output = '<div class="drop-tickets-notify-preview">' . $text;
   if ($blind) {
-    $output .= ' <span class="droptickets-notify-preview-blind">' . format_plural(count($blind),
+    $output .= ' <span class="drop-tickets-notify-preview-blind">' . format_plural(count($blind),
       '!names is watching but can\'t see this ticket, so will not be notified.',
       '!names are watching but can\'t see this ticket, so will not be notified.',
       array('!names' => implode(', ', $blind))) . '</span>';
@@ -1252,11 +1252,11 @@ function droptickets_comment_notify_preview(DropTicket $ticket) {
  * #after_build callback: the comment box has one format, so hide the
  * "Formatting options" picker.
  */
-function _droptickets_comment_hide_format_options($element, &$form_state) {
+function _drop_tickets_comment_hide_format_options($element, &$form_state) {
   // Keep the (hidden) format field: Backdrop only attaches the editor when it
   // finds it. Hide the visible parts only.
   if (isset($element['format'])) {
-    $element['format']['#attributes']['class'][] = 'droptickets-format-hidden';
+    $element['format']['#attributes']['class'][] = 'drop-tickets-format-hidden';
     foreach (array('guidelines', 'help') as $key) {
       if (isset($element['format'][$key])) {
         $element['format'][$key]['#access'] = FALSE;
@@ -1267,9 +1267,9 @@ function _droptickets_comment_hide_format_options($element, &$form_state) {
 }
 
 /**
- * Submit handler for droptickets_comment_form().
+ * Submit handler for drop_tickets_comment_form().
  */
-function droptickets_comment_form_submit($form, &$form_state) {
+function drop_tickets_comment_form_submit($form, &$form_state) {
   $values = $form_state['values'];
 
   if (!empty($values['tcid'])) {
@@ -1281,7 +1281,7 @@ function droptickets_comment_form_submit($form, &$form_state) {
   }
 
   $ticket = drop_ticket_load($values['tid']);
-  if (!$ticket || !droptickets_ticket_access('update', $ticket) || (!empty($comment->tcid) && $comment->tid != $ticket->tid)) {
+  if (!$ticket || !drop_tickets_ticket_access('update', $ticket) || (!empty($comment->tcid) && $comment->tid != $ticket->tid)) {
     backdrop_set_message(t('This ticket or comment has moved. Open the current ticket to continue.'), 'warning');
     $form_state['redirect'] = 'drop/tickets/' . (!empty($comment->tcid) ? $comment->tid : $values['tid']);
     return;
@@ -1303,11 +1303,11 @@ function droptickets_comment_form_submit($form, &$form_state) {
   // Notify watchers of the new comment, then any @mentioned team members
   // (who become watchers), and tell the author who heard about it.
   $watchers = array();
-  droptickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid, $watchers);
-  droptickets_notify_report($comment->body, $comment->tid, $comment->tcid, $user->uid, $watchers);
+  drop_tickets_notify_watchers($comment->tid, 'commented', $user->uid, $comment->tcid, $watchers);
+  drop_tickets_notify_report($comment->body, $comment->tid, $comment->tcid, $user->uid, $watchers);
 
   backdrop_set_message(t('Comment saved.'));
-  $form_state['redirect'] = droptickets_ticket_page_redirect($values['tid']);
+  $form_state['redirect'] = drop_tickets_ticket_page_redirect($values['tid']);
 }
 
 // ---------------------------------------------------------------------------
@@ -1317,7 +1317,7 @@ function droptickets_comment_form_submit($form, &$form_state) {
 /**
  * Form: confirm deletion of a comment.
  */
-function droptickets_comment_delete_form($form, &$form_state, DropTicketComment $comment) {
+function drop_tickets_comment_delete_form($form, &$form_state, DropTicketComment $comment) {
   $form['#comment'] = $comment;
   return confirm_form(
     $form,
@@ -1330,14 +1330,14 @@ function droptickets_comment_delete_form($form, &$form_state, DropTicketComment 
 }
 
 /**
- * Submit handler for droptickets_comment_delete_form().
+ * Submit handler for drop_tickets_comment_delete_form().
  */
-function droptickets_comment_delete_form_submit($form, &$form_state) {
+function drop_tickets_comment_delete_form_submit($form, &$form_state) {
   $comment = $form['#comment'];
   $tid     = $comment->tid;
   $comment->delete();
   backdrop_set_message(t('Comment deleted.'));
-  $form_state['redirect'] = droptickets_ticket_page_redirect($tid);
+  $form_state['redirect'] = drop_tickets_ticket_page_redirect($tid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1347,15 +1347,15 @@ function droptickets_comment_delete_form_submit($form, &$form_state) {
 /**
  * Form: manage ticket watchers.
  */
-function droptickets_watchers_form($form, &$form_state, DropTicket $ticket) {
+function drop_tickets_watchers_form($form, &$form_state, DropTicket $ticket) {
   $form_state['ticket'] = $ticket;
 
-  $team    = droptickets_assignee_options();
-  $current = array_map('intval', droptickets_watchers_get($ticket->tid));
+  $team    = drop_tickets_assignee_options();
+  $current = array_map('intval', drop_tickets_watchers_get($ticket->tid));
 
   // Offer only people who can see the ticket. Current watchers who can't
   // stay listed and marked, so they are not dropped on Update unnoticed.
-  foreach (droptickets_hidden_uids($ticket->tid, array_keys($team)) as $uid) {
+  foreach (drop_tickets_hidden_uids($ticket->tid, array_keys($team)) as $uid) {
     if (in_array($uid, $current, TRUE)) {
       $team[$uid] .= ' ' . t("(can't see this ticket)");
     }
@@ -1381,7 +1381,7 @@ function droptickets_watchers_form($form, &$form_state, DropTicket $ticket) {
 /**
  * Submit: save watcher list.
  */
-function droptickets_watchers_form_submit($form, &$form_state) {
+function drop_tickets_watchers_form_submit($form, &$form_state) {
   $ticket   = $form_state['ticket'];
   $selected = array_keys(array_filter($form_state['values']['watcher_uids']));
 
@@ -1395,7 +1395,7 @@ function droptickets_watchers_form_submit($form, &$form_state) {
       ->execute();
   }
 
-  $form_state['redirect'] = droptickets_ticket_page_redirect($ticket->tid);
+  $form_state['redirect'] = drop_tickets_ticket_page_redirect($ticket->tid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1403,12 +1403,12 @@ function droptickets_watchers_form_submit($form, &$form_state) {
 // ---------------------------------------------------------------------------
 
 /**
- * Form: DropTickets settings.
+ * Form: Drop Tickets settings.
  */
-function droptickets_settings_form($form, &$form_state) {
-  $config = config('droptickets.settings');
+function drop_tickets_settings_form($form, &$form_state) {
+  $config = config('drop_tickets.settings');
 
-  $form['#config'] = 'droptickets.settings';
+  $form['#config'] = 'drop_tickets.settings';
 
   $form['statuses_link'] = array(
     '#markup' => '<p>' . l(t('Manage statuses and Kanban lanes'), 'drop/tickets/settings/statuses') . '</p>',
@@ -1426,21 +1426,21 @@ function droptickets_settings_form($form, &$form_state) {
   $form['defaults']['default_type'] = array(
     '#type'          => 'select',
     '#title'         => t('Default ticket type'),
-    '#options'       => droptickets_work_type_options(),
-    '#default_value' => isset(droptickets_work_type_options()[$config->get('default_type')]) ? $config->get('default_type') : 'task',
+    '#options'       => drop_tickets_work_type_options(),
+    '#default_value' => isset(drop_tickets_work_type_options()[$config->get('default_type')]) ? $config->get('default_type') : 'task',
   );
   $form['defaults']['default_status'] = array(
     '#type'          => 'select',
     '#title'         => t('Default status'),
     '#description'   => t('Discussion-type tickets always start at "Open" regardless of this setting.'),
-    '#options'       => droptickets_status_options(),
+    '#options'       => drop_tickets_status_options(),
     '#default_value' => $config->get('default_status') ?: 'open',
   );
   $assignee_default_options = array(
     ''        => t('— Unassigned —'),
     'team'    => t('— Anyone —'),
     'on_hold' => t('— On Hold —'),
-  ) + droptickets_assignee_options();
+  ) + drop_tickets_assignee_options();
   $form['defaults']['default_assignee'] = array(
     '#type'          => 'select',
     '#title'         => t('Default assignee'),
@@ -1449,7 +1449,7 @@ function droptickets_settings_form($form, &$form_state) {
     '#default_value' => (string) $config->get('default_assignee'),
   );
   $new_flag_options = array(0 => t('— None —'));
-  foreach (droptickets_flag_types_load() as $flag_type) {
+  foreach (drop_tickets_flag_types_load() as $flag_type) {
     $new_flag_options[$flag_type->tid] = $flag_type->name;
   }
   $form['defaults']['new_flag_tid'] = array(
@@ -1534,7 +1534,7 @@ function droptickets_settings_form($form, &$form_state) {
   );
 
   // Build status options from config for auto-close source/target.
-  $all_statuses = droptickets_status_options();
+  $all_statuses = drop_tickets_status_options();
 
   $form['automation']['auto_close_from'] = array(
     '#type'          => 'select',
@@ -1630,7 +1630,7 @@ function droptickets_settings_form($form, &$form_state) {
       '@url' => url('admin/structure/taxonomy/drop_boards'),
     )),
     '#options'       => $board_options,
-    '#default_value' => (int) ($config->get('default_board_tid') ?: droptickets_all_board_tid()),
+    '#default_value' => (int) ($config->get('default_board_tid') ?: drop_tickets_all_board_tid()),
     '#empty_option'  => t('— None —'),
   );
   $form['display']['rich_comments'] = array(
@@ -1650,7 +1650,7 @@ function droptickets_settings_form($form, &$form_state) {
     '#collapsible' => TRUE,
     '#collapsed' => TRUE,
   );
-  $team = droptickets_assignee_options();
+  $team = drop_tickets_assignee_options();
   $saved_defaults = $config->get('default_watchers');
   $default_watcher_uids = ($saved_defaults !== NULL) ? $saved_defaults : array_keys($team);
   $form['default_watchers_fieldset']['default_watchers'] = array(
@@ -1662,7 +1662,7 @@ function droptickets_settings_form($form, &$form_state) {
   );
 
   // --- JIRA import --- (gated on Labs-managed import_enabled flag)
-  if (_droptickets_import_enabled()) {
+  if (_drop_tickets_import_enabled()) {
     $form['import'] = array(
       '#type'        => 'fieldset',
       '#title'       => t('JIRA import'),
@@ -1696,7 +1696,7 @@ function droptickets_settings_form($form, &$form_state) {
   );
 
   $form = system_settings_form($form);
-  $form['#submit'][] = 'droptickets_settings_form_normalize_watchers';
+  $form['#submit'][] = 'drop_tickets_settings_form_normalize_watchers';
   return $form;
 }
 
@@ -1706,7 +1706,7 @@ function droptickets_settings_form($form, &$form_state) {
  * system_settings_form saves checkboxes as ['uid' => 'uid', 'uid2' => 0].
  * We store a plain indexed array of selected UIDs instead.
  */
-function droptickets_settings_form_normalize_watchers($form, &$form_state) {
+function drop_tickets_settings_form_normalize_watchers($form, &$form_state) {
   if (isset($form_state['values']['default_watchers'])) {
     $form_state['values']['default_watchers'] = array_values(
       array_keys(array_filter($form_state['values']['default_watchers']))
@@ -1717,8 +1717,8 @@ function droptickets_settings_form_normalize_watchers($form, &$form_state) {
 /**
  * Legacy submit handler — kanban limits are now managed on the statuses page.
  */
-function droptickets_settings_form_save_kanban_limits($form, &$form_state) {
-  // No-op. Kanban limits are now stored in droptickets.statuses config.
+function drop_tickets_settings_form_save_kanban_limits($form, &$form_state) {
+  // No-op. Kanban limits are now stored in drop_tickets.statuses config.
 }
 
 // ---------------------------------------------------------------------------
@@ -1730,7 +1730,7 @@ function droptickets_settings_form_save_kanban_limits($form, &$form_state) {
  *
  * Also shows a history of past imports with delete links.
  */
-function droptickets_import_form($form, &$form_state) {
+function drop_tickets_import_form($form, &$form_state) {
   $all_projects = drop_suite_project_options();
 
   $form['pid'] = array(
@@ -1794,7 +1794,7 @@ function droptickets_import_form($form, &$form_state) {
 /**
  * Validate handler: save the uploaded file and store it for the submit handler.
  */
-function droptickets_import_form_validate($form, &$form_state) {
+function drop_tickets_import_form_validate($form, &$form_state) {
   $file = file_save_upload('csv_file', array(
     'file_validate_extensions' => array('csv'),
   ));
@@ -1809,7 +1809,7 @@ function droptickets_import_form_validate($form, &$form_state) {
 /**
  * Submit handler: parse CSV and create tickets with a batch import ID.
  */
-function droptickets_import_form_submit($form, &$form_state) {
+function drop_tickets_import_form_submit($form, &$form_state) {
   global $user;
 
   $pid  = (int) $form_state['values']['pid'];
@@ -1854,7 +1854,7 @@ function droptickets_import_form_submit($form, &$form_state) {
   }
 
   // Build JIRA links from the Issue key column if a base URL is configured.
-  $jira_base_url = rtrim((string) config_get('droptickets.settings', 'jira_base_url'), '/');
+  $jira_base_url = rtrim((string) config_get('drop_tickets.settings', 'jira_base_url'), '/');
 
   // Generate a unique batch ID for this import.
   $import_id = 'jira_' . REQUEST_TIME . '_' . substr(md5(uniqid('', TRUE)), 0, 6);
@@ -1932,7 +1932,7 @@ function droptickets_import_form_submit($form, &$form_state) {
 /**
  * Form: confirm deletion of an import batch.
  */
-function droptickets_import_delete_form($form, &$form_state, $import_id) {
+function drop_tickets_import_delete_form($form, &$form_state, $import_id) {
   $import = db_select('drop_ticket_import', 'i')
     ->fields('i')
     ->condition('i.import_id', $import_id)
@@ -1968,7 +1968,7 @@ function droptickets_import_delete_form($form, &$form_state, $import_id) {
 /**
  * Submit handler: delete all tickets from an import batch.
  */
-function droptickets_import_delete_form_submit($form, &$form_state) {
+function drop_tickets_import_delete_form_submit($form, &$form_state) {
   $import_id = $form_state['values']['import_id'];
 
   // Load ticket IDs to delete (entity delete handles watchers/notifications cleanup).
@@ -2001,11 +2001,11 @@ function droptickets_import_delete_form_submit($form, &$form_state) {
 /**
  * Form for managing ticket statuses and kanban lanes.
  */
-function droptickets_statuses_form($form, &$form_state) {
-  $form['#theme'] = 'droptickets_statuses_form';
+function drop_tickets_statuses_form($form, &$form_state) {
+  $form['#theme'] = 'drop_tickets_statuses_form';
 
-  $config = config('droptickets.statuses');
-  $statuses = _droptickets_load_statuses();
+  $config = config('drop_tickets.statuses');
+  $statuses = _drop_tickets_load_statuses();
 
   // Sort by weight for display.
   uasort($statuses, function($a, $b) {
@@ -2019,7 +2019,7 @@ function droptickets_statuses_form($form, &$form_state) {
     'inactive' => t('Inactive'),
   );
 
-  // Age-badge settings (tid 550). Lives alongside statuses since the fields
+  // Age-badge settings. Lives alongside statuses since the fields
   // reference specific status machine names.
   $status_options_for_badge = array();
   foreach ($statuses as $key => $info) {
@@ -2089,7 +2089,7 @@ function droptickets_statuses_form($form, &$form_state) {
     );
     $form['statuses'][$key]['delete'] = array(
       '#markup' => l(t('delete'), 'drop/tickets/settings/statuses/' . $key . '/delete',
-        array('attributes' => array('class' => array('droptickets-status-delete')))),
+        array('attributes' => array('class' => array('drop-tickets-status-delete')))),
     );
     $form['statuses'][$key]['label'] = array(
       '#type' => 'textfield',
@@ -2131,7 +2131,7 @@ function droptickets_statuses_form($form, &$form_state) {
     '#collapsible' => TRUE,
     '#collapsed' => TRUE,
     '#weight' => 20,
-    '#attributes' => array('class' => array('droptickets-new-status')),
+    '#attributes' => array('class' => array('drop-tickets-new-status')),
   );
   $form['new_status']['key'] = array(
     '#type' => 'textfield',
@@ -2140,7 +2140,7 @@ function droptickets_statuses_form($form, &$form_state) {
     '#size' => 15,
     '#maxlength' => 32,
     '#attributes' => array('placeholder' => t('e.g. waiting_on_client')),
-    '#element_validate' => array('_droptickets_validate_status_key'),
+    '#element_validate' => array('_drop_tickets_validate_status_key'),
   );
   $form['new_status']['label'] = array(
     '#type' => 'textfield',
@@ -2185,7 +2185,7 @@ function droptickets_statuses_form($form, &$form_state) {
 /**
  * Element validate callback for status machine name.
  */
-function _droptickets_validate_status_key($element, &$form_state) {
+function _drop_tickets_validate_status_key($element, &$form_state) {
   $value = $element['#value'];
   if (empty($value)) {
     return;
@@ -2194,7 +2194,7 @@ function _droptickets_validate_status_key($element, &$form_state) {
     form_error($element, t('Machine name must start with a lowercase letter and contain only lowercase letters, numbers, and underscores.'));
     return;
   }
-  $config = config('droptickets.statuses');
+  $config = config('drop_tickets.statuses');
   $statuses = $config->get('statuses');
   if (isset($statuses[$value])) {
     form_error($element, t('A status with the machine name %key already exists.', array('%key' => $value)));
@@ -2204,8 +2204,8 @@ function _droptickets_validate_status_key($element, &$form_state) {
 /**
  * Submit handler for statuses form.
  */
-function droptickets_statuses_form_submit($form, &$form_state) {
-  $config = config('droptickets.statuses');
+function drop_tickets_statuses_form_submit($form, &$form_state) {
+  $config = config('drop_tickets.statuses');
   $values = $form_state['values'];
 
   // Update existing statuses.
@@ -2236,7 +2236,7 @@ function droptickets_statuses_form_submit($form, &$form_state) {
 
   $config->set('statuses', $statuses);
 
-  // Age-badge settings (tid 550). Form has #tree = TRUE so fieldset nests.
+  // Age-badge settings. Form has #tree = TRUE so fieldset nests.
   $ab = isset($values['age_badge']) ? $values['age_badge'] : array();
   if (isset($ab['age_badge_active_start'])) {
     $config->set('age_badge_active_start', $ab['age_badge_active_start'] ?: NULL);
@@ -2251,11 +2251,11 @@ function droptickets_statuses_form_submit($form, &$form_state) {
   $config->save();
 
   // Clear the static cache.
-  backdrop_static_reset('_droptickets_load_statuses');
+  backdrop_static_reset('_drop_tickets_load_statuses');
 
   // Give tickets that are now inside the counting range a start date, so a
   // wider range doesn't leave them without an age.
-  $backfilled = droptickets_age_backfill_active_since();
+  $backfilled = drop_tickets_age_backfill_active_since();
 
   backdrop_set_message(t('Statuses saved.'));
   if ($backfilled) {
@@ -2273,8 +2273,8 @@ function droptickets_statuses_form_submit($form, &$form_state) {
  * If tickets exist with this status, requires reassignment to another status
  * before deletion.
  */
-function droptickets_status_delete_form($form, &$form_state, $status_key) {
-  $config = config('droptickets.statuses');
+function drop_tickets_status_delete_form($form, &$form_state, $status_key) {
+  $config = config('drop_tickets.statuses');
   $statuses = $config->get('statuses');
 
   if (!isset($statuses[$status_key])) {
@@ -2346,9 +2346,9 @@ function droptickets_status_delete_form($form, &$form_state, $status_key) {
 /**
  * Submit handler for status delete form.
  */
-function droptickets_status_delete_form_submit($form, &$form_state) {
+function drop_tickets_status_delete_form_submit($form, &$form_state) {
   $status_key = $form['#status_key'];
-  $config = config('droptickets.statuses');
+  $config = config('drop_tickets.statuses');
   $statuses = $config->get('statuses');
   $label = isset($statuses[$status_key]) ? $statuses[$status_key]['label'] : $status_key;
 
@@ -2368,7 +2368,7 @@ function droptickets_status_delete_form_submit($form, &$form_state) {
       '%new' => $new_label,
     )));
 
-    watchdog('droptickets', 'Reassigned @count tickets from status @old to @new during status deletion.', array(
+    watchdog('drop_tickets', 'Reassigned @count tickets from status @old to @new during status deletion.', array(
       '@count' => $updated,
       '@old' => $status_key,
       '@new' => $new_status,
@@ -2380,10 +2380,10 @@ function droptickets_status_delete_form_submit($form, &$form_state) {
   $config->set('statuses', $statuses);
   $config->save();
 
-  backdrop_static_reset('_droptickets_load_statuses');
+  backdrop_static_reset('_drop_tickets_load_statuses');
 
   backdrop_set_message(t('Status %label deleted.', array('%label' => $label)));
-  watchdog('droptickets', 'Deleted ticket status @key (%label).', array(
+  watchdog('drop_tickets', 'Deleted ticket status @key (%label).', array(
     '@key' => $status_key,
     '%label' => $label,
   ), WATCHDOG_INFO);
@@ -2394,20 +2394,20 @@ function droptickets_status_delete_form_submit($form, &$form_state) {
 /**
  * Theme function for the statuses form — renders as a table.
  */
-function theme_droptickets_statuses_form($variables) {
+function theme_drop_tickets_statuses_form($variables) {
   $form = $variables['form'];
 
   backdrop_add_css('
-    .droptickets-statuses-table td,
-    .droptickets-statuses-table th { padding: 4px 8px; vertical-align: middle; }
-    .droptickets-statuses-table input[type="text"],
-    .droptickets-statuses-table input[type="number"] { margin: 0; padding: 4px 6px; }
-    .droptickets-statuses-table select { margin: 0; padding: 2px 4px; }
-    .droptickets-statuses-table input[type="checkbox"] { margin: 0; }
-    .droptickets-statuses-table .form-item { margin: 0; }
-    .droptickets-new-status .fieldset-wrapper { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
-    .droptickets-new-status .form-item { margin: 0; }
-    .droptickets-new-status .form-item-new-status-kanban { align-self: center; padding-top: 1.2em; }
+    .drop-tickets-statuses-table td,
+    .drop-tickets-statuses-table th { padding: 4px 8px; vertical-align: middle; }
+    .drop-tickets-statuses-table input[type="text"],
+    .drop-tickets-statuses-table input[type="number"] { margin: 0; padding: 4px 6px; }
+    .drop-tickets-statuses-table select { margin: 0; padding: 2px 4px; }
+    .drop-tickets-statuses-table input[type="checkbox"] { margin: 0; }
+    .drop-tickets-statuses-table .form-item { margin: 0; }
+    .drop-tickets-new-status .fieldset-wrapper { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+    .drop-tickets-new-status .form-item { margin: 0; }
+    .drop-tickets-new-status .form-item-new-status-kanban { align-self: center; padding-top: 1.2em; }
   ', 'inline');
 
   $header = array(
@@ -2446,10 +2446,10 @@ function theme_droptickets_statuses_form($variables) {
     'header' => $header,
     'rows' => $rows,
     'empty' => t('No statuses configured.'),
-    'attributes' => array('id' => 'droptickets-statuses-table', 'class' => array('droptickets-statuses-table')),
+    'attributes' => array('id' => 'drop-tickets-statuses-table', 'class' => array('drop-tickets-statuses-table')),
   ));
 
-  backdrop_add_tabledrag('droptickets-statuses-table', 'order', 'sibling', 'status-weight');
+  backdrop_add_tabledrag('drop-tickets-statuses-table', 'order', 'sibling', 'status-weight');
 
   // Inject the rendered table as the fieldset's body. #children is what
   // theme_fieldset() wraps inside the fieldset markup.

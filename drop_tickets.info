@@ -1,0 +1,13 @@
+name = Drop Tickets
+description = Lightweight ticket tracking for small organizations.
+package = Drop Suite
+version = 1.x-1.0-dev
+type = module
+backdrop = 1.x
+
+dependencies[] = drop_suite
+dependencies[] = entity_plus
+dependencies[] = colorfield
+dependencies[] = link
+dependencies[] = number
+dependencies[] = taxonomy

@@ -1,6 +1,6 @@
-# DropTickets
+# Drop Tickets
 
-Lightweight ticket tracking for small organisations. Per-project ticket numbering,
+Lightweight ticket tracking for small organizations. Per-project ticket numbering,
 kanban board, watcher notifications, and Slack integration.
 
 ## Features
@@ -40,7 +40,7 @@ kanban board, watcher notifications, and Slack integration.
 - **Bell icon** with unread count badge
 - **Notification page** listing tickets with unread activity
 - **Auto-purge** via cron with configurable lifetime
-- **Email** (off by default; Drop Tickets settings, Notifications) — notifications are also emailed: assignments, @mentions and activity on watched tickets. Each person chooses on their account page: every notification (the default), one digest a day, or none. Notifications already read in the bell and reactions are not emailed. Every-notification emails go out at the end of the request (after the page is sent); cron sends leftovers and the daily digests, so the site needs cron running at least daily. Code: `droptickets.email.inc`.
+- **Email** (off by default; Drop Tickets settings, Notifications) — notifications are also emailed: assignments, @mentions and activity on watched tickets. Each person chooses on their account page: every notification (the default), one digest a day, or none. Notifications already read in the bell and reactions are not emailed. Every-notification emails go out at the end of the request (after the page is sent); cron sends leftovers and the daily digests, so the site needs cron running at least daily. Code: `drop_tickets.email.inc`.
 
 ### Slack integration
 
@@ -54,19 +54,48 @@ kanban board, watcher notifications, and Slack integration.
 Context-preserving navigation — when viewing tickets from a report page,
 "Back to [report]" links maintain the filter context.
 
-## Dependencies
+## Requirements
 
-- drop_suite
-- drop_crm (for `drop_project` entity)
-- entity_plus
+Drop Tickets needs these modules. Link, Number and Taxonomy are part of Backdrop core:
+
+- [Drop Suite](https://github.com/backdrop-contrib/drop_suite): projects, navigation, priority labels, reactions and the Drop page layout
+- [Entity Plus](https://github.com/backdrop-contrib/entity_plus)
+- [Color Field](https://github.com/backdrop-contrib/colorfield): colors for flag types
+- Link, Number and Taxonomy
+
+Set up a private files folder before using attachments. Without one, the ticket form leaves file uploads out and the Status report shows a warning.
+
+## Installation
+
+1. Install Drop Suite and the other modules listed above.
+2. Install Drop Tickets using the [official Backdrop CMS instructions](https://docs.backdropcms.org/documentation/extend-with-modules).
+3. Give the ticket permissions to the right roles at *Admin > People > Permissions*.
+4. Change the settings at `drop/tickets/settings`.
+
+## Upgrading from the old `droptickets` module
+
+Drop Tickets used to be called `droptickets` and was part of Drop Suite Lab. Existing sites upgrade in place. Tickets, comments, attachments and web addresses don't change. Settings, permissions, dashboard blocks and saved state move to the new name.
+
+1. Back up the database and the configuration files, and turn on maintenance mode.
+2. Delete the old `droptickets` folder. Add this project and versions of Drop Suite and any Lab modules that expect `drop_tickets`, all in the same deployment. Don't enable or uninstall anything.
+3. Run database updates. Until they finish, tickets are unavailable, but nothing is lost. A site that is several versions behind catches up in the same run.
+4. If the site keeps configuration in version control, export it now, before the next configuration import. Importing the old files would undo the move.
+
+After upgrading, change these yourself if the site has them:
+
+- Settings in `settings.php` that start with `droptickets.` now start with `drop_tickets.`.
+- Custom CSS: classes that started with `droptickets-` now start with `drop-tickets-`.
+- Custom code: functions and hooks now start with `drop_tickets_`, for example `hook_drop_tickets_ticket_hidden()`.
+
+The hidden module in `modules/droptickets` runs this upgrade. Leave it in place, and don't enable it.
 
 ## Permissions
 
-- `access droptickets` — view and create tickets
-- `administer droptickets` — full access to all tickets
-- `flag droptickets` — flag/unflag tickets as priority (project_manager role)
-- `close droptickets` — mark tickets as done (project_manager role)
-- `delete droptickets` — delete tickets (project_manager role)
+- `access drop_tickets` — view and create tickets
+- `administer drop_tickets` — full access to all tickets
+- `flag drop_tickets` — flag/unflag tickets as priority (project_manager role)
+- `close drop_tickets` — mark tickets as done (project_manager role)
+- `delete drop_tickets` — delete tickets (project_manager role)
 
 ## Roles
 
@@ -87,3 +116,15 @@ Some features are gated on Drop Labs and off by default. Install the
   JIRA CSV exports. Maps only Summary → title and Description → body; does
   not import status, priority, assignee, dates, comments, or attachments.
   All rows land as open tasks at priority 3.
+
+## Issues
+
+Bugs and feature requests can be reported in the project's issue queue on GitHub.
+
+## Current maintainers
+
+- [Tim Erickson](https://github.com/stpaultim)
+
+## License
+
+This project is GPL v2 software. See the LICENSE.txt file in this directory for the complete text.

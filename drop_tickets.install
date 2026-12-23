@@ -1,13 +1,13 @@
 <?php
 /**
  * @file
- * Install, update, and uninstall functions for DropTickets.
+ * Install, update, and uninstall functions for Drop Tickets.
  */
 
 /**
  * Implements hook_schema().
  */
-function droptickets_schema() {
+function drop_tickets_schema() {
   $schema['drop_ticket'] = array(
     'description' => 'Tickets for project issue tracking.',
     'fields' => array(
@@ -68,7 +68,7 @@ function droptickets_schema() {
         'default'  => 1,
         'description' => '0=Low, 1=Normal, 2=High.',
       ),
-      // owner_uid: hidden from UI pending decision — see ticket #436 on simplo.
+      // owner_uid: hidden from UI pending decision.
       // Column retained intentionally; do not remove without reviewing that ticket.
       'owner_uid' => array(
         'type'        => 'int',
@@ -106,7 +106,7 @@ function droptickets_schema() {
       ),
       'created' => array('type' => 'int', 'not null' => TRUE, 'default' => 0),
       'changed'  => array('type' => 'int', 'not null' => TRUE, 'default' => 0),
-      'merged_into_tid' => _droptickets_merged_into_field(),
+      'merged_into_tid' => _drop_tickets_merged_into_field(),
       'import_id' => array(
         'type'        => 'varchar',
         'length'      => 64,
@@ -299,7 +299,7 @@ function droptickets_schema() {
       'created' => array(
         'type' => 'int', 'not null' => TRUE, 'default' => 0,
       ),
-      'emailed' => _droptickets_notification_emailed_field(),
+      'emailed' => _drop_tickets_notification_emailed_field(),
     ),
     'primary key' => array('nid'),
     'indexes' => array(
@@ -308,7 +308,7 @@ function droptickets_schema() {
     ),
   );
 
-  $schema['drop_ticket_email_pref'] = _droptickets_email_pref_schema();
+  $schema['drop_ticket_email_pref'] = _drop_tickets_email_pref_schema();
 
   $schema['drop_ticket_import'] = array(
     'description' => 'Tracks batches of tickets imported from external sources (e.g. CSV import).',
@@ -407,7 +407,7 @@ function droptickets_schema() {
     ),
   );
 
-  $schema['droptickets_comment_read'] = array(
+  $schema['drop_tickets_comment_read'] = array(
     'description' => 'Tracks when each user last read a ticket, for unread comment highlighting.',
     'fields' => array(
       'uid' => array(
@@ -487,7 +487,7 @@ function droptickets_schema() {
 /**
  * Add drop_ticket_event table for activity log.
  */
-function droptickets_update_1023() {
+function drop_tickets_update_1023() {
   if (!db_table_exists('drop_ticket_event')) {
     db_create_table('drop_ticket_event', array(
       'description' => 'Activity log for ticket events (status changes, assignments, etc.).',
@@ -533,7 +533,7 @@ function droptickets_update_1023() {
  * Ensures the shared drop_tags vocabulary, field base, and drop_ticket
  * field instance all exist. Safe to call on fresh installs and updates.
  */
-function _droptickets_ensure_tags_field() {
+function _drop_tickets_ensure_tags_field() {
   // Vocabulary.
   $vocab = taxonomy_vocabulary_machine_name_load('drop_tags');
   if (!$vocab) {
@@ -588,7 +588,7 @@ function _droptickets_ensure_tags_field() {
  * Creates the drop_boards vocabulary, default "General" term, and
  * field_drop_board field + instance on drop_ticket if they don't exist.
  */
-function _droptickets_ensure_boards_field() {
+function _drop_tickets_ensure_boards_field() {
   if (!taxonomy_vocabulary_load('drop_boards')) {
     $vocab = new TaxonomyVocabulary(array(
       'machine_name' => 'drop_boards',
@@ -598,7 +598,7 @@ function _droptickets_ensure_boards_field() {
     taxonomy_vocabulary_save($vocab);
 
     // Seed the special "All" board — the unscoped view that shows every
-    // ticket. Its tid is cached in droptickets.settings.all_board_tid so the
+    // ticket. Its tid is cached in drop_tickets.settings.all_board_tid so the
     // kanban page can recognize it without name matching.
     $term = new TaxonomyTerm(array(
       'name'        => 'All',
@@ -608,7 +608,7 @@ function _droptickets_ensure_boards_field() {
     ));
     taxonomy_term_save($term);
 
-    $config = config('droptickets.settings');
+    $config = config('drop_tickets.settings');
     $config->set('all_board_tid', (int) $term->tid);
     if (!$config->get('default_board_tid')) {
       $config->set('default_board_tid', (int) $term->tid);
@@ -665,9 +665,9 @@ function _droptickets_ensure_boards_field() {
  *                                   inside the chip
  *
  * Requires the colorfield contrib module — declared as a dependency in
- * droptickets.info so fresh installs pull it in automatically.
+ * drop_tickets.info so fresh installs pull it in automatically.
  */
-function _droptickets_ensure_flag_types_vocabulary() {
+function _drop_tickets_ensure_flag_types_vocabulary() {
   // 1. Vocabulary.
   if (!taxonomy_vocabulary_load('ticket_flag_types')) {
     $vocab = new TaxonomyVocabulary(array(
@@ -774,10 +774,10 @@ function _droptickets_ensure_flag_types_vocabulary() {
  * and a flag type a Site Architect already chose (or turned off by saving
  * "None") is left alone once the setting exists.
  */
-function _droptickets_ensure_new_flag_type() {
-  _droptickets_ensure_flag_types_vocabulary();
+function _drop_tickets_ensure_new_flag_type() {
+  _drop_tickets_ensure_flag_types_vocabulary();
 
-  $config = config('droptickets.settings');
+  $config = config('drop_tickets.settings');
   if ($config->get('new_flag_tid') !== NULL) {
     return;
   }
@@ -808,11 +808,21 @@ function _droptickets_ensure_new_flag_type() {
 /**
  * Implements hook_requirements().
  */
-function droptickets_requirements($phase) {
+function drop_tickets_requirements($phase) {
   $requirements = array();
+  // A site that still has the old droptickets module moves over through its
+  // database update. Enabling this module as well would start it off empty.
+  if ($phase === 'install' && backdrop_get_installed_schema_version('droptickets', TRUE) != SCHEMA_UNINSTALLED) {
+    $t = get_t();
+    $requirements['drop_tickets_old_module'] = array(
+      'title' => $t('Drop Tickets'),
+      'description' => $t('This site used the older "droptickets" module. Run <a href="@url">database updates</a> to move it to Drop Tickets instead of enabling this module.', array('@url' => base_path() . 'core/update.php')),
+      'severity' => REQUIREMENT_ERROR,
+    );
+  }
   if ($phase === 'runtime' && !config_get('system.core', 'file_private_path')) {
     $t = get_t();
-    $requirements['droptickets_private_files'] = array(
+    $requirements['drop_tickets_private_files'] = array(
       'title' => $t('Drop Tickets attachments'),
       'value' => $t('No private files folder'),
       'description' => $t('Ticket file attachments are stored as private files, so they are turned off until a private files folder is set on the <a href="@url">File system</a> page.', array('@url' => url('admin/config/media/file-system'))),
@@ -828,10 +838,10 @@ function droptickets_requirements($phase) {
  * Adds prefix and ticket_counter columns to drop_project, and creates the
  * Team Member role.
  */
-function droptickets_install() {
-  _droptickets_ensure_rich_comment_format();
+function drop_tickets_install() {
+  _drop_tickets_ensure_rich_comment_format();
   // FULLTEXT indexes for ticket search (tables already exist at this point).
-  _droptickets_ensure_search_indexes();
+  _drop_tickets_ensure_search_indexes();
 
   // Add prefix column to drop_project (may already exist if drop_crm installed).
   if (!db_field_exists('drop_project', 'prefix')) {
@@ -857,24 +867,24 @@ function droptickets_install() {
 
   // Ensure the shared drop_tags vocabulary and field_drop_tags field exist,
   // then attach the field to drop_ticket entities.
-  _droptickets_ensure_tags_field();
+  _drop_tickets_ensure_tags_field();
 
   // Create the Kanban boards vocabulary, default "General" term, and field.
-  _droptickets_ensure_boards_field();
+  _drop_tickets_ensure_boards_field();
 
   // Create the ticket_flag_types vocabulary, the color/icon term fields,
   // and seed a Priority term.
-  _droptickets_ensure_flag_types_vocabulary();
+  _drop_tickets_ensure_flag_types_vocabulary();
 
   // Seed the "New" flag type for unassigned new tickets and select it.
-  _droptickets_ensure_new_flag_type();
+  _drop_tickets_ensure_new_flag_type();
 
   // Create the private attachments field on drop_ticket so fresh installs
   // have it without waiting for update 1008.
-  _droptickets_ensure_ticket_files_field();
+  _drop_tickets_ensure_ticket_files_field();
 
   // Create the Documents (links to Google Docs and other web pages) field.
-  _droptickets_ensure_documents_field();
+  _drop_tickets_ensure_documents_field();
 
   // Create the Team Member role if it doesn't already exist.
   $role = user_role_load_by_name('team_member');
@@ -896,7 +906,7 @@ function droptickets_install() {
   //     ones. Filter to defined permissions before calling.
   if ($role) {
     $wanted = array(
-      'access droptickets',
+      'access drop_tickets',
       'access droptasks',
       'access droptime',
       'access dropbridge',
@@ -908,14 +918,14 @@ function droptickets_install() {
     }
   }
 
-  drop_suite_grant_admin_permissions('droptickets');
+  drop_suite_grant_admin_permissions('drop_tickets');
 
-  // Align the mentions module's input syntax with how droptickets inserts
-  // @mentions. See _droptickets_ensure_mentions_plain_syntax() for why.
-  _droptickets_ensure_mentions_plain_syntax();
+  // Align the mentions module's input syntax with how drop_tickets inserts
+  // @mentions. See _drop_tickets_ensure_mentions_plain_syntax() for why.
+  _drop_tickets_ensure_mentions_plain_syntax();
 
   // Seed age-badge defaults so fresh installs match what update 1031 does.
-  $config = config('droptickets.statuses');
+  $config = config('drop_tickets.statuses');
   if ($config->get('age_badge_threshold_days') === NULL) {
     $config->set('age_badge_threshold_days', 3);
   }
@@ -932,7 +942,7 @@ function droptickets_install() {
 /**
  * Add drop_ticket_relationship table for related tickets.
  */
-function droptickets_update_1002() {
+function drop_tickets_update_1002() {
   if (!db_table_exists('drop_ticket_relationship')) {
     $schema = array(
       'description' => 'Relationships between tickets.',
@@ -975,7 +985,7 @@ function droptickets_update_1002() {
 /**
  * Add watcher and notification tables.
  */
-function droptickets_update_1003() {
+function drop_tickets_update_1003() {
   if (!db_table_exists('drop_ticket_watcher')) {
     $schema = array(
       'description' => 'Users watching a ticket for notifications.',
@@ -1014,7 +1024,7 @@ function droptickets_update_1003() {
 /**
  * Make drop_ticket entities fieldable (EntityPlus).
  */
-function droptickets_update_1001() {
+function drop_tickets_update_1001() {
   // No schema changes required — fieldability is declared in hook_entity_info().
   // Flush caches so the updated entity info and Field UI paths are registered.
   backdrop_flush_all_caches();
@@ -1023,7 +1033,7 @@ function droptickets_update_1001() {
 /**
  * Add owner_uid and assignee_mode columns to drop_ticket.
  */
-function droptickets_update_1004() {
+function drop_tickets_update_1004() {
   if (!db_field_exists('drop_ticket', 'owner_uid')) {
     db_add_field('drop_ticket', 'owner_uid', array(
       'type'        => 'int',
@@ -1048,7 +1058,7 @@ function droptickets_update_1004() {
 /**
  * Add drop_ticket_flag table for shared team priority flags.
  */
-function droptickets_update_1007() {
+function drop_tickets_update_1007() {
   if (!db_table_exists('drop_ticket_flag')) {
     $schema = array(
       'description' => 'Tickets flagged as current team priorities.',
@@ -1065,7 +1075,7 @@ function droptickets_update_1007() {
 /**
  * Add external_link column to drop_ticket.
  */
-function droptickets_update_1006() {
+function drop_tickets_update_1006() {
   if (!db_field_exists('drop_ticket', 'external_link')) {
     db_add_field('drop_ticket', 'external_link', array(
       'type'     => 'varchar',
@@ -1080,7 +1090,7 @@ function droptickets_update_1006() {
 /**
  * Add import_id column to drop_ticket and create drop_ticket_import table.
  */
-function droptickets_update_1005() {
+function drop_tickets_update_1005() {
   if (!db_field_exists('drop_ticket', 'import_id')) {
     db_add_field('drop_ticket', 'import_id', array(
       'type'     => 'varchar',
@@ -1112,7 +1122,7 @@ function droptickets_update_1005() {
  * Creates the field_ticket_files managed-file field and instance on
  * drop_ticket. Idempotent — safe to call from update hooks and hook_install.
  */
-function _droptickets_ensure_ticket_files_field() {
+function _drop_tickets_ensure_ticket_files_field() {
   if (!field_info_field('field_ticket_files')) {
     $field = array(
       'field_name'  => 'field_ticket_files',
@@ -1167,7 +1177,7 @@ function _droptickets_ensure_ticket_files_field() {
  * field is named for Drop Suite, not for tickets, so other entities can share
  * it later. Idempotent: safe from hook_install() and update hooks.
  */
-function _droptickets_ensure_documents_field() {
+function _drop_tickets_ensure_documents_field() {
   if (!field_info_field('field_drop_documents')) {
     field_create_field(array(
       'field_name'  => 'field_drop_documents',
@@ -1204,7 +1214,7 @@ function _droptickets_ensure_documents_field() {
       'display'     => array(
         'default' => array(
           'label'  => 'above',
-          'type'   => 'droptickets_documents',
+          'type'   => 'drop_tickets_documents',
           'weight' => 20,
         ),
       ),
@@ -1215,8 +1225,8 @@ function _droptickets_ensure_documents_field() {
 /**
  * Add field_ticket_files managed-file field to drop_ticket entities.
  */
-function droptickets_update_1008() {
-  _droptickets_ensure_ticket_files_field();
+function drop_tickets_update_1008() {
+  _drop_tickets_ensure_ticket_files_field();
 }
 
 /**
@@ -1227,7 +1237,7 @@ function droptickets_update_1008() {
  * formatter is used as a fallback; our custom views render tags manually anyway.
  */
 /**
- * Create the project_manager role and grant it flag droptickets permission.
+ * Create the project_manager role and grant it flag drop_tickets permission.
  */
 /**
  * Migrate priority values from 3-level (0=low,1=normal,2=high) to
@@ -1239,7 +1249,7 @@ function droptickets_update_1008() {
  * Must update in descending order to avoid value collisions.
  */
 /**
- * Grant flag/close/delete droptickets permissions to the administrator role.
+ * Grant flag/close/delete drop_tickets permissions to the administrator role.
  */
 /**
  * Add parent_tid column to drop_ticket for one-level parent/child hierarchy.
@@ -1248,11 +1258,11 @@ function droptickets_update_1008() {
  * Add goal_id column to drop_ticket to link tickets to strategic goals.
  */
 /**
- * Create the droptickets_comment_read table for unread comment tracking.
+ * Create the drop_tickets_comment_read table for unread comment tracking.
  */
-function droptickets_update_1022() {
-  if (!db_table_exists('droptickets_comment_read')) {
-    db_create_table('droptickets_comment_read', array(
+function drop_tickets_update_1022() {
+  if (!db_table_exists('drop_tickets_comment_read')) {
+    db_create_table('drop_tickets_comment_read', array(
       'description' => 'Tracks when each user last read a ticket, for unread comment highlighting.',
       'fields' => array(
         'uid' => array(
@@ -1282,7 +1292,7 @@ function droptickets_update_1022() {
   }
 }
 
-function droptickets_update_1021() {
+function drop_tickets_update_1021() {
   if (!db_field_exists('drop_ticket', 'goal_id')) {
     db_add_field('drop_ticket', 'goal_id', array(
       'type'        => 'int',
@@ -1295,7 +1305,7 @@ function droptickets_update_1021() {
   }
 }
 
-function droptickets_update_1020() {
+function drop_tickets_update_1020() {
   if (!db_field_exists('drop_ticket', 'parent_tid')) {
     db_add_field('drop_ticket', 'parent_tid', array(
       'type'        => 'int',
@@ -1309,15 +1319,15 @@ function droptickets_update_1020() {
 }
 
 /**
- * Grant 'done droptickets' permission to authenticated users so team members
+ * Grant 'done drop_tickets' permission to authenticated users so team members
  * can mark tickets Done independently of the Close (PM-only) action.
  */
-function droptickets_update_1019() {
-  user_role_grant_permissions('authenticated', array('done droptickets'));
-  user_role_grant_permissions('administrator', array('done droptickets'));
+function drop_tickets_update_1019() {
+  user_role_grant_permissions('authenticated', array('done drop_tickets'));
+  user_role_grant_permissions('administrator', array('done drop_tickets'));
 }
 
-function droptickets_update_1018() {
+function drop_tickets_update_1018() {
   // Create the drop_boards vocabulary (Kanban board definitions).
   if (!taxonomy_vocabulary_load('drop_boards')) {
     $vocab = new TaxonomyVocabulary(array(
@@ -1373,21 +1383,21 @@ function droptickets_update_1018() {
   }
 }
 
-function droptickets_update_1017() {
+function drop_tickets_update_1017() {
   user_role_grant_permissions('administrator', array(
-    'flag droptickets',
-    'close droptickets',
-    'delete droptickets',
+    'flag drop_tickets',
+    'close drop_tickets',
+    'delete drop_tickets',
   ));
 }
 
-function droptickets_update_1016() {
+function drop_tickets_update_1016() {
   db_update('drop_ticket')->fields(array('priority' => 3))->condition('priority', 2)->execute();
   db_update('drop_ticket')->fields(array('priority' => 2))->condition('priority', 1)->execute();
   db_update('drop_ticket')->fields(array('priority' => 1))->condition('priority', 0)->execute();
 }
 
-function droptickets_update_1015() {
+function drop_tickets_update_1015() {
   if (!user_role_load('project_manager')) {
     $role        = new stdClass();
     $role->name  = 'project_manager';
@@ -1396,22 +1406,22 @@ function droptickets_update_1015() {
     user_role_save($role);
   }
   user_role_grant_permissions('project_manager', array(
-    'access droptickets',
-    'flag droptickets',
+    'access drop_tickets',
+    'flag drop_tickets',
   ));
 }
 
 /**
  * Revert reaction table to utf8mb3 — store ASCII codes, not emoji characters.
  */
-function droptickets_update_1014() {
+function drop_tickets_update_1014() {
   db_query('ALTER TABLE {drop_ticket_reaction} CONVERT TO CHARACTER SET utf8 COLLATE utf8_general_ci');
 }
 
 /**
  * Add inbound_email and is_verified columns to drop_ticket.
  */
-function droptickets_update_1024() {
+function drop_tickets_update_1024() {
   if (!db_field_exists('drop_ticket', 'inbound_email')) {
     db_add_field('drop_ticket', 'inbound_email', array(
       'type'     => 'varchar',
@@ -1437,7 +1447,7 @@ function droptickets_update_1024() {
 /**
  * Add source column to drop_ticket_comment for email thread integration.
  */
-function droptickets_update_1025() {
+function drop_tickets_update_1025() {
   if (!db_field_exists('drop_ticket_comment', 'source')) {
     db_add_field('drop_ticket_comment', 'source', array(
       'type'        => 'varchar',
@@ -1452,7 +1462,7 @@ function droptickets_update_1025() {
 /**
  * Ensure the default "General" term exists in the drop_boards vocabulary.
  */
-function droptickets_update_1026() {
+function drop_tickets_update_1026() {
   $vocab = taxonomy_vocabulary_load('drop_boards');
   if (!$vocab) {
     return t('drop_boards vocabulary not found.');
@@ -1478,7 +1488,7 @@ function droptickets_update_1026() {
 /**
  * Create field_drop_board field and instance if missing.
  */
-function droptickets_update_1027() {
+function drop_tickets_update_1027() {
   if (!field_info_field('field_drop_board')) {
     field_create_field(array(
       'field_name'  => 'field_drop_board',
@@ -1521,14 +1531,14 @@ function droptickets_update_1027() {
  * Convert drop_ticket_reaction.emoji column to utf8mb4 for emoji support.
  * (Superseded by 1014 which reverts to ASCII codes instead.)
  */
-function droptickets_update_1013() {
+function drop_tickets_update_1013() {
   db_query('ALTER TABLE {drop_ticket_reaction} CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
 }
 
 /**
  * Add drop_ticket_reaction table and reactions_enabled config.
  */
-function droptickets_update_1012() {
+function drop_tickets_update_1012() {
   if (!db_table_exists('drop_ticket_reaction')) {
     db_create_table('drop_ticket_reaction', array(
       'description' => 'Emoji reactions on tickets and comments.',
@@ -1549,14 +1559,14 @@ function droptickets_update_1012() {
       ),
     ));
   }
-  $config = config('droptickets.settings');
+  $config = config('drop_tickets.settings');
   if ($config->get('reactions_enabled') === NULL) {
     $config->set('reactions_enabled', TRUE);
     $config->save();
   }
 }
 
-function droptickets_update_1011() {
+function drop_tickets_update_1011() {
   foreach (array('drop_ticket', 'drop_task') as $entity_type) {
     $instance = field_info_instance($entity_type, 'field_drop_tags', $entity_type);
     if ($instance) {
@@ -1569,7 +1579,7 @@ function droptickets_update_1011() {
 /**
  * Add .md to the allowed file extensions for ticket attachments.
  */
-function droptickets_update_1010() {
+function drop_tickets_update_1010() {
   $instance = field_info_instance('drop_ticket', 'field_ticket_files', 'drop_ticket');
   if ($instance) {
     $exts = $instance['settings']['file_extensions'];
@@ -1583,7 +1593,7 @@ function droptickets_update_1010() {
 /**
  * Attach the shared field_drop_tags field to drop_ticket entities.
  */
-function droptickets_update_1009() {
+function drop_tickets_update_1009() {
   if (!field_info_instance('drop_ticket', 'field_drop_tags', 'drop_ticket')) {
     field_create_instance(array(
       'field_name'  => 'field_drop_tags',
@@ -1614,10 +1624,10 @@ function droptickets_update_1009() {
  * creates the ticket_flag_types vocabulary with a Priority term, and
  * migrates every existing flag row to point at that Priority term.
  */
-function droptickets_update_1028() {
+function drop_tickets_update_1028() {
   // Create the vocab + term fields + Priority seed term first so we have
   // something to migrate existing rows into.
-  _droptickets_ensure_flag_types_vocabulary();
+  _drop_tickets_ensure_flag_types_vocabulary();
 
   $priority_terms = taxonomy_term_load_multiple(array(), array(
     'name'       => 'Priority',
@@ -1690,7 +1700,7 @@ function droptickets_update_1028() {
  * set it as the default board. Existing ticket→board tag assignments are
  * untouched; only the term name and description change.
  */
-function droptickets_update_1029() {
+function drop_tickets_update_1029() {
   // Find the existing General term, if any.
   $general = db_query(
     "SELECT tid FROM {taxonomy_term_data} WHERE vocabulary = :v AND LOWER(name) = 'general' LIMIT 1",
@@ -1730,7 +1740,7 @@ function droptickets_update_1029() {
   }
 
   // Cache the tid in config and default the default-board setting to it.
-  $config = config('droptickets.settings');
+  $config = config('drop_tickets.settings');
   $config->set('all_board_tid', $all_tid);
   if (!$config->get('default_board_tid')) {
     $config->set('default_board_tid', $all_tid);
@@ -1745,7 +1755,7 @@ function droptickets_update_1029() {
 /**
  * Implements hook_uninstall().
  */
-function droptickets_uninstall() {
+function drop_tickets_uninstall() {
   if (db_field_exists('drop_project', 'prefix')) {
     db_drop_field('drop_project', 'prefix');
   }
@@ -1773,12 +1783,12 @@ function droptickets_uninstall() {
  * Add per-type soft limit field to ticket_flag_types vocabulary and remove
  * the global flag_soft_limit config setting.
  */
-function droptickets_update_1030() {
+function drop_tickets_update_1030() {
   // Re-run the vocab helper which now includes the field_flag_limit field.
-  _droptickets_ensure_flag_types_vocabulary();
+  _drop_tickets_ensure_flag_types_vocabulary();
 
   // Migrate the old global limit as the default for existing flag types.
-  $old_limit = (int) config_get('droptickets.settings', 'flag_soft_limit');
+  $old_limit = (int) config_get('drop_tickets.settings', 'flag_soft_limit');
   if ($old_limit > 0) {
     $terms = entity_load('taxonomy_term', FALSE, array('vocabulary' => 'ticket_flag_types'));
     foreach ($terms as $term) {
@@ -1790,18 +1800,18 @@ function droptickets_update_1030() {
   }
 
   // Remove the now-unused global setting.
-  $config = config('droptickets.settings');
+  $config = config('drop_tickets.settings');
   $config->clear('flag_soft_limit');
   $config->save();
 }
 
 /**
- * Add active_since column and age-badge config defaults (tid 550).
+ * Add active_since column and age-badge config defaults.
  *
  * Back-fills active_since = changed for tickets currently in a counting status
  * so the badge has something reasonable to show on existing data.
  */
-function droptickets_update_1031() {
+function drop_tickets_update_1031() {
   if (!db_field_exists('drop_ticket', 'active_since')) {
     db_add_field('drop_ticket', 'active_since', array(
       'type'     => 'int',
@@ -1812,7 +1822,7 @@ function droptickets_update_1031() {
     ));
   }
 
-  $config = config('droptickets.statuses');
+  $config = config('drop_tickets.statuses');
   if ($config->get('age_badge_threshold_days') === NULL) {
     $config->set('age_badge_threshold_days', 3);
   }
@@ -1848,25 +1858,25 @@ function droptickets_update_1031() {
 }
 
 /**
- * Re-grant team_member permissions that silently failed on fresh installs (tid 564).
+ * Re-grant team_member permissions that silently failed on fresh installs.
  *
- * droptickets_install() passed $role->rid to user_role_grant_permissions(),
+ * drop_tickets_install() passed $role->rid to user_role_grant_permissions(),
  * which takes a role machine name — the grant no-op'd without error. Result:
  * team_member role existed but had no permissions, so assignee/watcher
  * dropdowns only showed admin. Idempotent.
  *
  * NOTE: This first version had a second bug — if any permission in the list
  * was undefined (module not enabled), Backdrop silently drops the whole list,
- * including the valid ones. Superseded by droptickets_update_1033 which
+ * including the valid ones. Superseded by drop_tickets_update_1033 which
  * filters to defined permissions before granting. This hook is left in place
  * so schema bookkeeping stays monotonic on sites that already ran it.
  */
-function droptickets_update_1032() {
+function drop_tickets_update_1032() {
   if (!user_role_load_by_name('team_member')) {
     return;
   }
   user_role_grant_permissions('team_member', array(
-    'access droptickets',
+    'access drop_tickets',
     'access droptasks',
     'access droptime',
     'access dropbridge',
@@ -1874,20 +1884,20 @@ function droptickets_update_1032() {
 }
 
 /**
- * Re-grant team_member permissions with defined-permission filter (tid 564).
+ * Re-grant team_member permissions with defined-permission filter.
  *
  * Supersedes update 1032. `user_role_grant_permissions()` silently drops the
  * entire list if any permission in it is undefined by an enabled module, so
- * on a site with only droptickets enabled (not droptasks/droptime/dropbridge)
+ * on a site with only drop_tickets enabled (not droptasks/droptime/dropbridge)
  * the 1032 grant produced zero permissions. Filter to currently-defined
  * permissions and grant only those.
  */
-function droptickets_update_1033() {
+function drop_tickets_update_1033() {
   if (!user_role_load_by_name('team_member')) {
     return;
   }
   $wanted = array(
-    'access droptickets',
+    'access drop_tickets',
     'access droptasks',
     'access droptime',
     'access dropbridge',
@@ -1902,14 +1912,14 @@ function droptickets_update_1033() {
 /**
  * Grandfather the CSV importer: on sites already using it, keep it visible.
  *
- * The importer UI is now gated on droptickets.settings:import_enabled (off by
+ * The importer UI is now gated on drop_tickets.settings:import_enabled (off by
  * default) and toggled via Drop Labs. On existing sites that have either
  * imported tickets before or configured a JIRA base URL, we flip the flag ON
  * so nothing disappears at update time. Fresh installs get FALSE via
- * config/droptickets.settings.json.
+ * config/drop_tickets.settings.json.
  */
-function droptickets_update_1034() {
-  $config = config('droptickets.settings');
+function drop_tickets_update_1034() {
+  $config = config('drop_tickets.settings');
   if ($config->get('import_enabled') !== NULL) {
     return;
   }
@@ -1927,34 +1937,34 @@ function droptickets_update_1034() {
 }
 
 /**
- * Align the mentions module's input syntax with how droptickets inserts
+ * Align the mentions module's input syntax with how drop_tickets inserts
  * @mentions (plain @username instead of the default [@username]).
  *
- * Without this, mentions_get_mentions() never matches droptickets-generated
+ * Without this, mentions_get_mentions() never matches drop-tickets-generated
  * text, and no 'mentioned' notifications have ever been created on this
- * site — verified against drop_notification history. Ships as part of tid 528.
+ * site — verified against drop_notification history.
  */
-function droptickets_update_1035() {
-  _droptickets_ensure_mentions_plain_syntax();
+function drop_tickets_update_1035() {
+  _drop_tickets_ensure_mentions_plain_syntax();
 }
 
 /**
  * Re-run the mentions config helper: sets mentions.textcomplete under the
  * 'mentions' key (silences the undefined-key warning) and flips it to FALSE
- * (droptickets attaches its own mention JS; contrib's auto-attach would
+ * (drop_tickets attaches its own mention JS; contrib's auto-attach would
  * double-bind on the ticket form).
  */
-function droptickets_update_1036() {
-  _droptickets_ensure_mentions_plain_syntax();
+function drop_tickets_update_1036() {
+  _drop_tickets_ensure_mentions_plain_syntax();
 }
 
 /**
  * Ensures mentions.settings uses plain @username syntax (no bracket
- * wrapping) so droptickets-generated text matches the mentions regex.
+ * wrapping) so drop-tickets-generated text matches the mentions regex.
  * Idempotent — only overwrites the bracketed default or an empty value,
  * never a custom non-default syntax a site has deliberately set.
  */
-function _droptickets_ensure_mentions_plain_syntax() {
+function _drop_tickets_ensure_mentions_plain_syntax() {
   if (!module_exists('mentions')) {
     return;
   }
@@ -1995,7 +2005,7 @@ function _droptickets_ensure_mentions_plain_syntax() {
   // from the 'mentions' subkey, but the module ships the flag at the top
   // level of mentions.settings. The mismatch causes an undefined-key warning
   // on every text_format render once a filter_mentions format is available.
-  // Set it where the code actually looks AND turn it off: droptickets
+  // Set it where the code actually looks AND turn it off: drop_tickets
   // attaches its own mentions JS deliberately on the forms that need it
   // (ticket form + comment form), so the contrib auto-attach path would
   // only produce a double-bind.
@@ -2006,11 +2016,11 @@ function _droptickets_ensure_mentions_plain_syntax() {
 }
 
 /**
- * Seed default_type and default_assignee on droptickets.settings for existing
+ * Seed default_type and default_assignee on drop_tickets.settings for existing
  * sites. Fresh installs get these via the config JSON template.
  */
-function droptickets_update_1037() {
-  $config = config('droptickets.settings');
+function drop_tickets_update_1037() {
+  $config = config('drop_tickets.settings');
   if ($config->get('default_type') === NULL) {
     $config->set('default_type', 'task');
   }
@@ -2018,27 +2028,27 @@ function droptickets_update_1037() {
     $config->set('default_assignee', '');
   }
   $config->save();
-  return t('Seeded default_type and default_assignee on droptickets.settings.');
+  return t('Seeded default_type and default_assignee on drop_tickets.settings.');
 }
 
 /**
- * Seed default_status on droptickets.settings for existing sites. Fresh
+ * Seed default_status on drop_tickets.settings for existing sites. Fresh
  * installs get this via the config JSON template.
  */
-function droptickets_update_1038() {
-  $config = config('droptickets.settings');
+function drop_tickets_update_1038() {
+  $config = config('drop_tickets.settings');
   if ($config->get('default_status') === NULL) {
     $config->set('default_status', 'open');
     $config->save();
   }
-  return t('Seeded default_status on droptickets.settings.');
+  return t('Seeded default_status on drop_tickets.settings.');
 }
 
 /**
  * Add a "New" flag type that is applied to unassigned new tickets.
  */
-function droptickets_update_1039() {
-  _droptickets_ensure_new_flag_type();
+function drop_tickets_update_1039() {
+  _drop_tickets_ensure_new_flag_type();
   return t('Added the "New" flag for unassigned new tickets.');
 }
 
@@ -2048,8 +2058,8 @@ function droptickets_update_1039() {
  * The "New" flag now marks tickets with no project or in the triage
  * project. The triage project starts as the inbound email default project.
  */
-function droptickets_update_1040() {
-  $config = config('droptickets.settings');
+function drop_tickets_update_1040() {
+  $config = config('drop_tickets.settings');
   if ($config->get('triage_pid') === NULL) {
     $pid = module_exists('dropbridge') ? (int) config_get('dropbridge.inbound', 'default_pid') : 0;
     $config->set('triage_pid', $pid);
@@ -2061,7 +2071,7 @@ function droptickets_update_1040() {
 /**
  * Remove flags left behind by deleted tickets.
  */
-function droptickets_update_1041() {
+function drop_tickets_update_1041() {
   $orphans = db_query('SELECT f.tid FROM {drop_ticket_flag} f LEFT JOIN {drop_ticket} t ON t.tid = f.tid WHERE t.tid IS NULL')->fetchCol();
   if ($orphans) {
     db_delete('drop_ticket_flag')
@@ -2074,15 +2084,15 @@ function droptickets_update_1041() {
 /**
  * Add FULLTEXT indexes so ticket search covers titles, bodies and comments.
  */
-function droptickets_update_1042() {
-  _droptickets_ensure_search_indexes();
+function drop_tickets_update_1042() {
+  _drop_tickets_ensure_search_indexes();
   return t('Added FULLTEXT search indexes on tickets and ticket comments.');
 }
 
 /**
  * Add machine-readable types to ticket activity events.
  */
-function droptickets_update_1043() {
+function drop_tickets_update_1043() {
   if (!db_field_exists('drop_ticket_event', 'event_type')) {
     db_add_field('drop_ticket_event', 'event_type', array(
       'type' => 'varchar',
@@ -2096,7 +2106,7 @@ function droptickets_update_1043() {
 /**
  * Defines the link from a merged ticket to its destination.
  */
-function _droptickets_merged_into_field() {
+function _drop_tickets_merged_into_field() {
   return array(
     'type' => 'int',
     'unsigned' => TRUE,
@@ -2109,9 +2119,9 @@ function _droptickets_merged_into_field() {
 /**
  * Track merged tickets and their destinations.
  */
-function droptickets_update_1044() {
+function drop_tickets_update_1044() {
   if (!db_field_exists('drop_ticket', 'merged_into_tid')) {
-    db_add_field('drop_ticket', 'merged_into_tid', _droptickets_merged_into_field(), array(
+    db_add_field('drop_ticket', 'merged_into_tid', _drop_tickets_merged_into_field(), array(
       'indexes' => array('merged_into_tid' => array('merged_into_tid')),
     ));
   }
@@ -2124,8 +2134,8 @@ function droptickets_update_1044() {
  * an existing format or profile (possibly changed by a Site Architect) is left
  * alone. The format is usable by roles that can already post comments.
  */
-function _droptickets_ensure_rich_comment_format() {
-  $path = backdrop_get_path('module', 'droptickets') . '/config';
+function _drop_tickets_ensure_rich_comment_format() {
+  $path = backdrop_get_path('module', 'drop_tickets') . '/config';
   foreach (array('filter.format.drop_comment_rich', 'tinymce.profiles.drop_comment') as $name) {
     $config = config($name);
     if (!$config->isNew()) {
@@ -2147,31 +2157,31 @@ function _droptickets_ensure_rich_comment_format() {
 /**
  * Adds the rich comment text format and TinyMCE profile (off by default).
  */
-function droptickets_update_1045() {
-  _droptickets_ensure_rich_comment_format();
-  if (config_get('droptickets.settings', 'rich_comments') === NULL) {
-    config_set('droptickets.settings', 'rich_comments', FALSE);
+function drop_tickets_update_1045() {
+  _drop_tickets_ensure_rich_comment_format();
+  if (config_get('drop_tickets.settings', 'rich_comments') === NULL) {
+    config_set('drop_tickets.settings', 'rich_comments', FALSE);
   }
 }
 
 /**
  * Adds the Project Mode setting, kept on for existing sites.
  */
-function droptickets_update_1046() {
-  if (config_get('droptickets.settings', 'project_mode_enabled') === NULL) {
-    config_set('droptickets.settings', 'project_mode_enabled', TRUE);
+function drop_tickets_update_1046() {
+  if (config_get('drop_tickets.settings', 'project_mode_enabled') === NULL) {
+    config_set('drop_tickets.settings', 'project_mode_enabled', TRUE);
   }
 }
 
 /**
  * Adds the Documents field (links to Google Docs and other web pages).
  */
-function droptickets_update_1047() {
+function drop_tickets_update_1047() {
   // The Link module is core; existing sites may not have it turned on.
   if (!module_exists('link')) {
     module_enable(array('link'));
   }
-  _droptickets_ensure_documents_field();
+  _drop_tickets_ensure_documents_field();
 }
 
 /**
@@ -2180,14 +2190,14 @@ function droptickets_update_1047() {
  * The site setting starts off; existing sites keep their notifications in the
  * bell until a Site Architect turns email on in the Drop Tickets settings.
  */
-function droptickets_update_1048() {
+function drop_tickets_update_1048() {
   if (!db_field_exists('drop_notification', 'emailed')) {
-    db_add_field('drop_notification', 'emailed', _droptickets_notification_emailed_field());
+    db_add_field('drop_notification', 'emailed', _drop_tickets_notification_emailed_field());
   }
   if (!db_table_exists('drop_ticket_email_pref')) {
-    db_create_table('drop_ticket_email_pref', _droptickets_email_pref_schema());
+    db_create_table('drop_ticket_email_pref', _drop_tickets_email_pref_schema());
   }
-  $config = config('droptickets.settings');
+  $config = config('drop_tickets.settings');
   if ($config->get('email_notifications') === NULL) {
     $config->set('email_notifications', FALSE);
     $config->save();
@@ -2197,7 +2207,7 @@ function droptickets_update_1048() {
 /**
  * Schema for drop_notification.emailed (hook_schema() and update 1048).
  */
-function _droptickets_notification_emailed_field() {
+function _drop_tickets_notification_emailed_field() {
   return array(
     'type' => 'int',
     'not null' => TRUE,
@@ -2209,7 +2219,7 @@ function _droptickets_notification_emailed_field() {
 /**
  * Schema for drop_ticket_email_pref (hook_schema() and update 1048).
  */
-function _droptickets_email_pref_schema() {
+function _drop_tickets_email_pref_schema() {
   return array(
     'description' => 'How each person wants ticket notifications emailed.',
     'fields' => array(

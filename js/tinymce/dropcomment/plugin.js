@@ -4,11 +4,11 @@
  *
  * - @mention autocomplete, using the Mentions module's autocomplete route.
  * - Pasting a screenshot uploads it and inserts an image, the same as the
- *   plain comment box does (droptickets.comment-paste.js).
+ *   plain comment box does (drop_tickets.comment-paste.js).
  *
  * Both use TinyMCE's own API (autocompleter and paste events), so nothing
  * here needs a licence key. The URLs come from the format's editor options,
- * set by droptickets_tinymce_external_plugins().
+ * set by drop_tickets_tinymce_external_plugins().
  */
 (function () {
   'use strict';

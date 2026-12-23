@@ -4,13 +4,13 @@
   /**
    * Kanban ticket modals — view/edit existing tickets and quick-add new ones.
    */
-  Backdrop.behaviors.dropticketsModal = {
+  Backdrop.behaviors.dropTicketsModal = {
     attach: function (context, settings) {
-      var board = context.querySelector('.droptickets-kanban');
+      var board = context.querySelector('.drop-tickets-kanban');
       if (!board || board.dataset.modalInit) return;
       board.dataset.modalInit = 'true';
 
-      var cfg       = settings.droptickets || {};
+      var cfg       = settings.drop_tickets || {};
       var baseUrl   = cfg.kanbanStatusUrl || '';
       var token     = cfg.kanbanToken || '';
       var assignees = cfg.modalAssignees || [];
@@ -33,7 +33,7 @@
 
       // --- View/edit modal: open on card title click ---
       board.addEventListener('click', function (e) {
-        var link = e.target.closest('.droptickets-modal-open');
+        var link = e.target.closest('.drop-tickets-modal-open');
         if (!link) return;
         e.preventDefault();
         var tid = link.dataset.tid;
@@ -43,7 +43,7 @@
 
       // --- Quick-add: open on "+" button click ---
       board.addEventListener('click', function (e) {
-        var btn = e.target.closest('.droptickets-kanban-quick-add');
+        var btn = e.target.closest('.drop-tickets-kanban-quick-add');
         if (!btn) return;
         e.preventDefault();
         var status = btn.dataset.status;
@@ -55,16 +55,16 @@
       // =====================================================================
 
       function _openViewModal(tid) {
-        var modal = overlay.querySelector('.droptickets-modal');
+        var modal = overlay.querySelector('.drop-tickets-modal');
         modal.dataset.tid = tid;
 
         // Show loading state.
-        overlay.querySelector('.droptickets-modal-title').textContent = Backdrop.t('Loading…');
-        overlay.querySelector('.droptickets-modal-body-content').innerHTML = '';
-        overlay.querySelector('.droptickets-modal-body-edit').style.display = 'none';
-        overlay.querySelector('.droptickets-modal-body-view').style.display = 'block';
-        overlay.querySelector('.droptickets-modal-sidebar').innerHTML = '';
-        overlay.querySelector('.droptickets-modal-footer').innerHTML = '';
+        overlay.querySelector('.drop-tickets-modal-title').textContent = Backdrop.t('Loading…');
+        overlay.querySelector('.drop-tickets-modal-body-content').innerHTML = '';
+        overlay.querySelector('.drop-tickets-modal-body-edit').style.display = 'none';
+        overlay.querySelector('.drop-tickets-modal-body-view').style.display = 'block';
+        overlay.querySelector('.drop-tickets-modal-sidebar').innerHTML = '';
+        overlay.querySelector('.drop-tickets-modal-footer').innerHTML = '';
         overlay.classList.add('is-open');
         document.body.style.overflow = 'hidden';
 
@@ -83,81 +83,81 @@
       }
 
       function _renderViewModal(data) {
-        var modal = overlay.querySelector('.droptickets-modal');
+        var modal = overlay.querySelector('.drop-tickets-modal');
 
         // Title.
-        overlay.querySelector('.droptickets-modal-label').textContent = data.label;
-        overlay.querySelector('.droptickets-modal-title').textContent = data.title;
+        overlay.querySelector('.drop-tickets-modal-label').textContent = data.label;
+        overlay.querySelector('.drop-tickets-modal-title').textContent = data.title;
 
         // Body.
-        var bodyView = overlay.querySelector('.droptickets-modal-body-view');
-        var bodyContent = overlay.querySelector('.droptickets-modal-body-content');
-        var bodyEdit = overlay.querySelector('.droptickets-modal-body-edit');
-        var bodyTextarea = overlay.querySelector('.droptickets-modal-body-textarea');
+        var bodyView = overlay.querySelector('.drop-tickets-modal-body-view');
+        var bodyContent = overlay.querySelector('.drop-tickets-modal-body-content');
+        var bodyEdit = overlay.querySelector('.drop-tickets-modal-body-edit');
+        var bodyTextarea = overlay.querySelector('.drop-tickets-modal-body-textarea');
 
         if (data.body_html) {
           bodyContent.innerHTML = data.body_html;
         }
         else {
-          bodyContent.innerHTML = '<p class="droptickets-modal-empty">' + Backdrop.t('No description.') + '</p>';
+          bodyContent.innerHTML = '<p class="drop-tickets-modal-empty">' + Backdrop.t('No description.') + '</p>';
         }
         bodyView.style.display = 'block';
         bodyEdit.style.display = 'none';
         bodyTextarea.value = data.body_raw || '';
 
         // Edit button for description.
-        var editBtn = overlay.querySelector('.droptickets-modal-body-edit-btn');
+        var editBtn = overlay.querySelector('.drop-tickets-modal-body-edit-btn');
         editBtn.style.display = data.can_edit ? '' : 'none';
 
         // Sidebar: assignee + priority selects (or labels if read-only).
-        var sidebar = overlay.querySelector('.droptickets-modal-sidebar');
+        var sidebar = overlay.querySelector('.drop-tickets-modal-sidebar');
         sidebar.innerHTML = '';
 
         if (data.can_edit) {
           // Status select.
-          sidebar.innerHTML += '<div class="droptickets-modal-field">'
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field">'
             + '<label>' + Backdrop.t('Status') + '</label>'
-            + _buildStatusSelect(data.status, data.status_options || {}, 'droptickets-modal-status-select')
+            + _buildStatusSelect(data.status, data.status_options || {}, 'drop-tickets-modal-status-select')
             + '</div>';
 
           // Assignee select.
-          sidebar.innerHTML += '<div class="droptickets-modal-field">'
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field">'
             + '<label>' + Backdrop.t('Assignee') + '</label>'
-            + _buildAssigneeSelect(data.assignee, 'droptickets-modal-assignee-select')
+            + _buildAssigneeSelect(data.assignee, 'drop-tickets-modal-assignee-select')
             + '</div>';
 
           // Priority select.
-          sidebar.innerHTML += '<div class="droptickets-modal-field">'
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field">'
             + '<label>' + Backdrop.t('Priority') + '</label>'
-            + _buildPrioritySelect(data.priority, 'droptickets-modal-priority-select')
+            + _buildPrioritySelect(data.priority, 'drop-tickets-modal-priority-select')
             + '</div>';
 
           // Boards checkboxes.
           if (boards.length > 0) {
-            sidebar.innerHTML += '<div class="droptickets-modal-field">'
+            sidebar.innerHTML += '<div class="drop-tickets-modal-field">'
               + '<label>' + Backdrop.t('Boards') + '</label>'
-              + _buildBoardCheckboxes(data.boards || [], 'droptickets-modal-boards')
+              + _buildBoardCheckboxes(data.boards || [], 'drop-tickets-modal-boards')
               + '</div>';
           }
 
           // Bind change events.
-          var statusSel = sidebar.querySelector('.droptickets-modal-status-select');
+          var statusSel = sidebar.querySelector('.drop-tickets-modal-status-select');
           statusSel.addEventListener('change', function () {
             var newStatus = this.value;
             _postInline(baseUrl + data.tid + '/inline-status', 'status', newStatus, tokenStatus);
             _moveCardToStatus(data.tid, newStatus);
           });
-          var assigneeSel = sidebar.querySelector('.droptickets-modal-assignee-select');
+          var assigneeSel = sidebar.querySelector('.drop-tickets-modal-assignee-select');
           assigneeSel.addEventListener('change', function () {
             _postInline(baseUrl + data.tid + '/inline-assignee', 'assignee', this.value, tokenAssignee);
           });
-          var prioritySel = sidebar.querySelector('.droptickets-modal-priority-select');
+          var prioritySel = sidebar.querySelector('.drop-tickets-modal-priority-select');
           prioritySel.addEventListener('change', function () {
             _postInline(baseUrl + data.tid + '/inline-priority', 'priority', this.value, tokenPriority);
           });
 
           // Board checkbox changes.
-          var boardContainer = sidebar.querySelector('.droptickets-modal-boards');
+          var boardContainer = sidebar.querySelector('.drop-tickets-modal-boards');
           if (boardContainer) {
             boardContainer.addEventListener('change', function () {
               var checked = boardContainer.querySelectorAll('input:checked');
@@ -172,9 +172,9 @@
           var statusLabel = statusOpts[data.status] || data.status || '—';
           var assigneeLabel = _assigneeLabel(data.assignee);
           var prioLabel = priorities[data.priority] || '—';
-          sidebar.innerHTML += '<div class="droptickets-modal-field"><label>' + Backdrop.t('Status') + '</label><span>' + Backdrop.checkPlain(statusLabel) + '</span></div>';
-          sidebar.innerHTML += '<div class="droptickets-modal-field"><label>' + Backdrop.t('Assignee') + '</label><span>' + Backdrop.checkPlain(assigneeLabel) + '</span></div>';
-          sidebar.innerHTML += '<div class="droptickets-modal-field"><label>' + Backdrop.t('Priority') + '</label><span>' + Backdrop.checkPlain(prioLabel) + '</span></div>';
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field"><label>' + Backdrop.t('Status') + '</label><span>' + Backdrop.checkPlain(statusLabel) + '</span></div>';
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field"><label>' + Backdrop.t('Assignee') + '</label><span>' + Backdrop.checkPlain(assigneeLabel) + '</span></div>';
+          sidebar.innerHTML += '<div class="drop-tickets-modal-field"><label>' + Backdrop.t('Priority') + '</label><span>' + Backdrop.checkPlain(prioLabel) + '</span></div>';
           // Boards (read-only).
           if (boards.length > 0 && data.boards && data.boards.length > 0) {
             var boardNames = [];
@@ -184,25 +184,25 @@
               }
             }
             if (boardNames.length > 0) {
-              sidebar.innerHTML += '<div class="droptickets-modal-field"><label>' + Backdrop.t('Boards') + '</label><span>' + boardNames.join(', ') + '</span></div>';
+              sidebar.innerHTML += '<div class="drop-tickets-modal-field"><label>' + Backdrop.t('Boards') + '</label><span>' + boardNames.join(', ') + '</span></div>';
             }
           }
         }
 
         // Footer: comment count + latest comment date + popover + link.
-        var footer = overlay.querySelector('.droptickets-modal-footer');
-        var footerHtml = '<span class="droptickets-modal-comments">'
+        var footer = overlay.querySelector('.drop-tickets-modal-footer');
+        var footerHtml = '<span class="drop-tickets-modal-comments">'
           + Backdrop.t('@count comments', {'@count': data.comment_count})
           + '</span>';
         if (data.comment_count > 0 && data.last_comment_when) {
-          footerHtml += ' <span class="droptickets-modal-last-comment has-popover"'
+          footerHtml += ' <span class="drop-tickets-modal-last-comment has-popover"'
             + ' data-popover-body="' + Backdrop.checkPlain(data.last_comment_body) + '"'
             + ' data-popover-meta="' + Backdrop.checkPlain(data.last_comment_author + ' — ' + data.last_comment_abs) + '"'
             + ' data-popover-count="">'
             + Backdrop.t('last: @when', {'@when': data.last_comment_when})
             + '</span>';
         }
-        footerHtml += ' <a href="' + data.view_url + '" class="droptickets-modal-view-link">'
+        footerHtml += ' <a href="' + data.view_url + '" class="drop-tickets-modal-view-link">'
           + Backdrop.t('View full ticket') + ' →</a>';
         footer.innerHTML = footerHtml;
         // Re-attach Backdrop behaviors so the comment popover binds to the
@@ -216,23 +216,23 @@
 
       overlay.addEventListener('click', function (e) {
         // Edit button.
-        if (e.target.closest('.droptickets-modal-body-edit-btn')) {
-          overlay.querySelector('.droptickets-modal-body-view').style.display = 'none';
-          overlay.querySelector('.droptickets-modal-body-edit').style.display = 'block';
-          overlay.querySelector('.droptickets-modal-body-textarea').focus();
+        if (e.target.closest('.drop-tickets-modal-body-edit-btn')) {
+          overlay.querySelector('.drop-tickets-modal-body-view').style.display = 'none';
+          overlay.querySelector('.drop-tickets-modal-body-edit').style.display = 'block';
+          overlay.querySelector('.drop-tickets-modal-body-textarea').focus();
           return;
         }
         // Cancel edit.
-        if (e.target.closest('.droptickets-modal-body-cancel')) {
-          overlay.querySelector('.droptickets-modal-body-edit').style.display = 'none';
-          overlay.querySelector('.droptickets-modal-body-view').style.display = 'block';
+        if (e.target.closest('.drop-tickets-modal-body-cancel')) {
+          overlay.querySelector('.drop-tickets-modal-body-edit').style.display = 'none';
+          overlay.querySelector('.drop-tickets-modal-body-view').style.display = 'block';
           return;
         }
         // Save edit.
-        if (e.target.closest('.droptickets-modal-body-save')) {
-          var tid = overlay.querySelector('.droptickets-modal').dataset.tid;
-          var body = overlay.querySelector('.droptickets-modal-body-textarea').value;
-          var saveBtn = overlay.querySelector('.droptickets-modal-body-save');
+        if (e.target.closest('.drop-tickets-modal-body-save')) {
+          var tid = overlay.querySelector('.drop-tickets-modal').dataset.tid;
+          var body = overlay.querySelector('.drop-tickets-modal-body-textarea').value;
+          var saveBtn = overlay.querySelector('.drop-tickets-modal-body-save');
           saveBtn.disabled = true;
           saveBtn.textContent = Backdrop.t('Saving…');
 
@@ -245,15 +245,15 @@
             try {
               var resp = JSON.parse(xhr.responseText);
               if (resp.ok) {
-                var bodyContent = overlay.querySelector('.droptickets-modal-body-content');
+                var bodyContent = overlay.querySelector('.drop-tickets-modal-body-content');
                 if (resp.body_html) {
                   bodyContent.innerHTML = resp.body_html;
                 }
                 else {
-                  bodyContent.innerHTML = '<p class="droptickets-modal-empty">' + Backdrop.t('No description.') + '</p>';
+                  bodyContent.innerHTML = '<p class="drop-tickets-modal-empty">' + Backdrop.t('No description.') + '</p>';
                 }
-                overlay.querySelector('.droptickets-modal-body-edit').style.display = 'none';
-                overlay.querySelector('.droptickets-modal-body-view').style.display = 'block';
+                overlay.querySelector('.drop-tickets-modal-body-edit').style.display = 'none';
+                overlay.querySelector('.drop-tickets-modal-body-view').style.display = 'block';
               }
             }
             catch (err) { /* ignore */ }
@@ -265,7 +265,7 @@
 
       // --- Close view modal ---
       overlay.addEventListener('click', function (e) {
-        if (e.target === overlay || e.target.closest('.droptickets-modal-close')) {
+        if (e.target === overlay || e.target.closest('.drop-tickets-modal-close')) {
           _closeViewModal();
         }
       });
@@ -283,46 +283,46 @@
       // =====================================================================
 
       function _openAddModal(status) {
-        addOverlay.querySelector('.droptickets-add-status').value = status;
-        addOverlay.querySelector('.droptickets-add-title').value = '';
-        addOverlay.querySelector('.droptickets-add-body').value = '';
-        addOverlay.querySelectorAll('.droptickets-add-boards input').forEach(function (cb) { cb.checked = false; });
-        addOverlay.querySelector('.droptickets-add-error').textContent = '';
+        addOverlay.querySelector('.drop-tickets-add-status').value = status;
+        addOverlay.querySelector('.drop-tickets-add-title').value = '';
+        addOverlay.querySelector('.drop-tickets-add-body').value = '';
+        addOverlay.querySelectorAll('.drop-tickets-add-boards input').forEach(function (cb) { cb.checked = false; });
+        addOverlay.querySelector('.drop-tickets-add-error').textContent = '';
         addOverlay.classList.add('is-open');
         document.body.style.overflow = 'hidden';
         // Focus the title field after a short delay for the modal to render.
         setTimeout(function () {
-          addOverlay.querySelector('.droptickets-add-title').focus();
+          addOverlay.querySelector('.drop-tickets-add-title').focus();
         }, 50);
       }
 
       // Submit quick-add.
       addOverlay.addEventListener('click', function (e) {
-        if (e.target.closest('.droptickets-add-submit')) {
+        if (e.target.closest('.drop-tickets-add-submit')) {
           _submitQuickAdd();
         }
       });
 
       // Submit on Enter in the title field.
       addOverlay.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target.classList.contains('droptickets-add-title')) {
+        if (e.key === 'Enter' && e.target.classList.contains('drop-tickets-add-title')) {
           e.preventDefault();
           _submitQuickAdd();
         }
       });
 
       function _submitQuickAdd() {
-        var title    = addOverlay.querySelector('.droptickets-add-title').value.trim();
-        var body     = addOverlay.querySelector('.droptickets-add-body').value;
-        var status   = addOverlay.querySelector('.droptickets-add-status').value;
-        var pid      = addOverlay.querySelector('.droptickets-add-project').value;
-        var type     = addOverlay.querySelector('.droptickets-add-type').value;
-        var assignee = addOverlay.querySelector('.droptickets-add-assignee').value;
-        var priority = addOverlay.querySelector('.droptickets-add-priority').value;
-        var boardChecks = addOverlay.querySelectorAll('.droptickets-add-boards input:checked');
+        var title    = addOverlay.querySelector('.drop-tickets-add-title').value.trim();
+        var body     = addOverlay.querySelector('.drop-tickets-add-body').value;
+        var status   = addOverlay.querySelector('.drop-tickets-add-status').value;
+        var pid      = addOverlay.querySelector('.drop-tickets-add-project').value;
+        var type     = addOverlay.querySelector('.drop-tickets-add-type').value;
+        var assignee = addOverlay.querySelector('.drop-tickets-add-assignee').value;
+        var priority = addOverlay.querySelector('.drop-tickets-add-priority').value;
+        var boardChecks = addOverlay.querySelectorAll('.drop-tickets-add-boards input:checked');
         var boardVals = [];
         boardChecks.forEach(function (cb) { boardVals.push(cb.value); });
-        var errorEl  = addOverlay.querySelector('.droptickets-add-error');
+        var errorEl  = addOverlay.querySelector('.drop-tickets-add-error');
 
         if (!title) {
           errorEl.textContent = Backdrop.t('Title is required.');
@@ -330,7 +330,7 @@
         }
         errorEl.textContent = '';
 
-        var submitBtn = addOverlay.querySelector('.droptickets-add-submit');
+        var submitBtn = addOverlay.querySelector('.drop-tickets-add-submit');
         submitBtn.disabled = true;
         submitBtn.textContent = Backdrop.t('Creating…');
 
@@ -373,39 +373,39 @@
       }
 
       function _insertCard(resp, status) {
-        var col = board.querySelector('.droptickets-kanban-col[data-status="' + status + '"]');
+        var col = board.querySelector('.drop-tickets-kanban-col[data-status="' + status + '"]');
         if (!col) return;
 
-        var cards = col.querySelector('.droptickets-kanban-cards');
-        var empty = cards.querySelector('.droptickets-kanban-empty');
+        var cards = col.querySelector('.drop-tickets-kanban-cards');
+        var empty = cards.querySelector('.drop-tickets-kanban-empty');
         if (empty) empty.remove();
 
         var priorityClass = 'drop-priority-' + _priorityClass(resp.priority);
         var card = document.createElement('div');
-        card.className = 'droptickets-kanban-card ' + priorityClass;
+        card.className = 'drop-tickets-kanban-card ' + priorityClass;
         card.draggable = true;
         card.dataset.tid = resp.tid;
 
-        card.innerHTML = '<div class="droptickets-kanban-card-id"><span class="droptickets-ticket-id">' + Backdrop.checkPlain(resp.label) + '</span></div>'
-          + '<div class="droptickets-kanban-card-title"><a href="' + resp.view_url + '" class="droptickets-modal-open" data-tid="' + resp.tid + '">' + Backdrop.checkPlain(resp.title) + '</a></div>'
-          + '<div class="droptickets-kanban-card-meta">'
-          + '<span class="droptickets-type droptickets-type--' + Backdrop.checkPlain(resp.type) + '">' + Backdrop.checkPlain(resp.type_label) + '</span>'
-          + '<span class="droptickets-kanban-assignee">' + Backdrop.checkPlain(resp.assignee_name) + '</span>'
+        card.innerHTML = '<div class="drop-tickets-kanban-card-id"><span class="drop-tickets-ticket-id">' + Backdrop.checkPlain(resp.label) + '</span></div>'
+          + '<div class="drop-tickets-kanban-card-title"><a href="' + resp.view_url + '" class="drop-tickets-modal-open" data-tid="' + resp.tid + '">' + Backdrop.checkPlain(resp.title) + '</a></div>'
+          + '<div class="drop-tickets-kanban-card-meta">'
+          + '<span class="drop-tickets-type drop-tickets-type--' + Backdrop.checkPlain(resp.type) + '">' + Backdrop.checkPlain(resp.type_label) + '</span>'
+          + '<span class="drop-tickets-kanban-assignee">' + Backdrop.checkPlain(resp.assignee_name) + '</span>'
           + '</div>';
 
         cards.appendChild(card);
 
         // Update column count.
-        var counter = col.querySelector('.droptickets-kanban-col-count');
+        var counter = col.querySelector('.drop-tickets-kanban-col-count');
         if (counter) {
-          var n = col.querySelectorAll('.droptickets-kanban-card').length;
+          var n = col.querySelectorAll('.drop-tickets-kanban-card').length;
           counter.textContent = n;
         }
       }
 
       // Close quick-add modal.
       addOverlay.addEventListener('click', function (e) {
-        if (e.target === addOverlay || e.target.closest('.droptickets-modal-close')) {
+        if (e.target === addOverlay || e.target.closest('.drop-tickets-modal-close')) {
           _closeAddModal();
         }
       });
@@ -424,45 +424,45 @@
 
       function _buildOverlay() {
         var el = document.createElement('div');
-        el.className = 'droptickets-modal-overlay';
+        el.className = 'drop-tickets-modal-overlay';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'true');
         el.setAttribute('tabindex', '-1');
-        el.innerHTML = '<div class="droptickets-modal">'
-          + '<div class="droptickets-modal-header">'
-          + '<div class="droptickets-modal-header-left">'
-          + '<span class="droptickets-modal-label"></span>'
-          + '<h2 class="droptickets-modal-title"></h2>'
+        el.innerHTML = '<div class="drop-tickets-modal">'
+          + '<div class="drop-tickets-modal-header">'
+          + '<div class="drop-tickets-modal-header-left">'
+          + '<span class="drop-tickets-modal-label"></span>'
+          + '<h2 class="drop-tickets-modal-title"></h2>'
           + '</div>'
-          + '<button type="button" class="droptickets-modal-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>'
+          + '<button type="button" class="drop-tickets-modal-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>'
           + '</div>'
-          + '<div class="droptickets-modal-content">'
-          + '<div class="droptickets-modal-main">'
-          + '<div class="droptickets-modal-body-view">'
-          + '<div class="droptickets-modal-body-header">'
+          + '<div class="drop-tickets-modal-content">'
+          + '<div class="drop-tickets-modal-main">'
+          + '<div class="drop-tickets-modal-body-view">'
+          + '<div class="drop-tickets-modal-body-header">'
           + '<h3>' + Backdrop.t('Description') + '</h3>'
-          + '<button type="button" class="droptickets-modal-body-edit-btn">' + Backdrop.t('Edit') + '</button>'
+          + '<button type="button" class="drop-tickets-modal-body-edit-btn">' + Backdrop.t('Edit') + '</button>'
           + '</div>'
-          + '<div class="droptickets-modal-body-content"></div>'
+          + '<div class="drop-tickets-modal-body-content"></div>'
           + '</div>'
-          + '<div class="droptickets-modal-body-edit" style="display:none">'
-          + '<textarea class="droptickets-modal-body-textarea" rows="10"></textarea>'
-          + '<div class="droptickets-modal-body-actions">'
-          + '<button type="button" class="droptickets-modal-body-save">' + Backdrop.t('Save') + '</button>'
-          + '<button type="button" class="droptickets-modal-body-cancel">' + Backdrop.t('Cancel') + '</button>'
+          + '<div class="drop-tickets-modal-body-edit" style="display:none">'
+          + '<textarea class="drop-tickets-modal-body-textarea" rows="10"></textarea>'
+          + '<div class="drop-tickets-modal-body-actions">'
+          + '<button type="button" class="drop-tickets-modal-body-save">' + Backdrop.t('Save') + '</button>'
+          + '<button type="button" class="drop-tickets-modal-body-cancel">' + Backdrop.t('Cancel') + '</button>'
           + '</div>'
           + '</div>'
           + '</div>'
-          + '<div class="droptickets-modal-sidebar"></div>'
+          + '<div class="drop-tickets-modal-sidebar"></div>'
           + '</div>'
-          + '<div class="droptickets-modal-footer"></div>'
+          + '<div class="drop-tickets-modal-footer"></div>'
           + '</div>';
         return el;
       }
 
       function _buildAddOverlay() {
         var el = document.createElement('div');
-        el.className = 'droptickets-modal-overlay droptickets-add-overlay';
+        el.className = 'drop-tickets-modal-overlay drop-tickets-add-overlay';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'true');
         el.setAttribute('tabindex', '-1');
@@ -480,51 +480,51 @@
           }
         }
 
-        el.innerHTML = '<div class="droptickets-modal droptickets-modal--add">'
-          + '<div class="droptickets-modal-header">'
-          + '<h2 class="droptickets-modal-title">' + Backdrop.t('Quick add ticket') + '</h2>'
-          + '<button type="button" class="droptickets-modal-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>'
+        el.innerHTML = '<div class="drop-tickets-modal drop-tickets-modal--add">'
+          + '<div class="drop-tickets-modal-header">'
+          + '<h2 class="drop-tickets-modal-title">' + Backdrop.t('Quick add ticket') + '</h2>'
+          + '<button type="button" class="drop-tickets-modal-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>'
           + '</div>'
-          + '<div class="droptickets-modal-content droptickets-add-content">'
-          + '<input type="hidden" class="droptickets-add-status" value="">'
-          + '<div class="droptickets-modal-field">'
+          + '<div class="drop-tickets-modal-content drop-tickets-add-content">'
+          + '<input type="hidden" class="drop-tickets-add-status" value="">'
+          + '<div class="drop-tickets-modal-field">'
           + '<label>' + Backdrop.t('Title') + ' <span class="form-required">*</span></label>'
-          + '<input type="text" class="droptickets-add-title" maxlength="255" placeholder="' + Backdrop.t('Ticket title…') + '">'
+          + '<input type="text" class="drop-tickets-add-title" maxlength="255" placeholder="' + Backdrop.t('Ticket title…') + '">'
           + '</div>'
-          + '<div class="droptickets-modal-field">'
+          + '<div class="drop-tickets-modal-field">'
           + '<label>' + Backdrop.t('Description') + '</label>'
-          + '<textarea class="droptickets-add-body" rows="4" placeholder="' + Backdrop.t('Optional description…') + '"></textarea>'
+          + '<textarea class="drop-tickets-add-body" rows="4" placeholder="' + Backdrop.t('Optional description…') + '"></textarea>'
           + '</div>'
-          + '<div class="droptickets-add-row">'
-          + '<div class="droptickets-modal-field droptickets-add-field-half">'
+          + '<div class="drop-tickets-add-row">'
+          + '<div class="drop-tickets-modal-field drop-tickets-add-field-half">'
           + '<label>' + Backdrop.t('Project') + '</label>'
-          + '<select class="droptickets-add-project">' + projectOpts + '</select>'
+          + '<select class="drop-tickets-add-project">' + projectOpts + '</select>'
           + '</div>'
-          + '<div class="droptickets-modal-field droptickets-add-field-half">'
+          + '<div class="drop-tickets-modal-field drop-tickets-add-field-half">'
           + '<label>' + Backdrop.t('Type') + '</label>'
-          + '<select class="droptickets-add-type">' + typeOpts + '</select>'
+          + '<select class="drop-tickets-add-type">' + typeOpts + '</select>'
           + '</div>'
           + '</div>'
-          + '<div class="droptickets-add-row">'
-          + '<div class="droptickets-modal-field droptickets-add-field-half">'
+          + '<div class="drop-tickets-add-row">'
+          + '<div class="drop-tickets-modal-field drop-tickets-add-field-half">'
           + '<label>' + Backdrop.t('Assignee') + '</label>'
-          + _buildAssigneeSelect('', 'droptickets-add-assignee')
+          + _buildAssigneeSelect('', 'drop-tickets-add-assignee')
           + '</div>'
-          + '<div class="droptickets-modal-field droptickets-add-field-half">'
+          + '<div class="drop-tickets-modal-field drop-tickets-add-field-half">'
           + '<label>' + Backdrop.t('Priority') + '</label>'
-          + _buildPrioritySelect(1, 'droptickets-add-priority')
+          + _buildPrioritySelect(1, 'drop-tickets-add-priority')
           + '</div>'
           + '</div>'
           + (boards.length > 0
-            ? '<div class="droptickets-modal-field">'
+            ? '<div class="drop-tickets-modal-field">'
               + '<label>' + Backdrop.t('Boards') + '</label>'
-              + _buildBoardCheckboxes([], 'droptickets-add-boards')
+              + _buildBoardCheckboxes([], 'drop-tickets-add-boards')
               + '</div>'
             : '')
-          + '<div class="droptickets-add-error"></div>'
+          + '<div class="drop-tickets-add-error"></div>'
           + '</div>'
-          + '<div class="droptickets-modal-footer droptickets-add-footer">'
-          + '<button type="button" class="droptickets-add-submit">' + Backdrop.t('Create ticket') + '</button>'
+          + '<div class="drop-tickets-modal-footer drop-tickets-add-footer">'
+          + '<button type="button" class="drop-tickets-add-submit">' + Backdrop.t('Create ticket') + '</button>'
           + '</div>'
           + '</div>';
 
@@ -582,7 +582,7 @@
         var html = '<div class="' + className + '">';
         for (var i = 0; i < boards.length; i++) {
           var checked = (currentVals.indexOf(boards[i].value) !== -1) ? ' checked' : '';
-          html += '<label class="droptickets-modal-board-label">'
+          html += '<label class="drop-tickets-modal-board-label">'
             + '<input type="checkbox" value="' + Backdrop.checkPlain(boards[i].value) + '"' + checked + '> '
             + Backdrop.checkPlain(boards[i].label)
             + '</label>';
@@ -592,27 +592,27 @@
       }
 
       function _moveCardToStatus(tid, newStatus) {
-        var card = board.querySelector('.droptickets-kanban-card[data-tid="' + tid + '"]');
+        var card = board.querySelector('.drop-tickets-kanban-card[data-tid="' + tid + '"]');
         if (!card) return;
-        var fromCol = card.closest('.droptickets-kanban-col');
-        var toCol = board.querySelector('.droptickets-kanban-col[data-status="' + newStatus + '"]');
+        var fromCol = card.closest('.drop-tickets-kanban-col');
+        var toCol = board.querySelector('.drop-tickets-kanban-col[data-status="' + newStatus + '"]');
         if (!toCol || fromCol === toCol) return;
-        var toCards = toCol.querySelector('.droptickets-kanban-cards');
-        var toEmpty = toCards.querySelector('.droptickets-kanban-empty');
+        var toCards = toCol.querySelector('.drop-tickets-kanban-cards');
+        var toEmpty = toCards.querySelector('.drop-tickets-kanban-empty');
         if (toEmpty) toEmpty.remove();
         toCards.appendChild(card);
         _updateColCount(fromCol);
         _updateColCount(toCol);
-        var fromCards = fromCol.querySelector('.droptickets-kanban-cards');
-        if (!fromCards.querySelector('.droptickets-kanban-card')) {
-          fromCards.innerHTML = '<div class="droptickets-kanban-empty">' + Backdrop.t('No tickets') + '</div>';
+        var fromCards = fromCol.querySelector('.drop-tickets-kanban-cards');
+        if (!fromCards.querySelector('.drop-tickets-kanban-card')) {
+          fromCards.innerHTML = '<div class="drop-tickets-kanban-empty">' + Backdrop.t('No tickets') + '</div>';
         }
       }
 
       function _updateColCount(col) {
-        var counter = col.querySelector('.droptickets-kanban-col-count');
+        var counter = col.querySelector('.drop-tickets-kanban-col-count');
         if (!counter) return;
-        counter.textContent = col.querySelectorAll('.droptickets-kanban-card').length;
+        counter.textContent = col.querySelectorAll('.drop-tickets-kanban-card').length;
       }
 
       function _postInline(url, fieldName, value, inlineToken) {

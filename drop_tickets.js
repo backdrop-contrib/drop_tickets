@@ -1,14 +1,14 @@
 /**
  * @file
- * DropTickets — datepicker, body toggle, inline status, activity log.
+ * Drop Tickets — datepicker, body toggle, inline status, activity log.
  * Emoji reactions are handled by the shared drop_suite.reactions.js behavior.
  */
 
 (function ($) {
-  Backdrop.behaviors.dropticketsDatpicker = {
+  Backdrop.behaviors.dropTicketsDatpicker = {
     attach: function (context, settings) {
       if (!$.fn.datepicker) { return; }
-      $('.droptickets-datepicker', context).once('droptickets-datepicker').datepicker({
+      $('.drop-tickets-datepicker', context).once('drop-tickets-datepicker').datepicker({
         dateFormat: 'yy-mm-dd',
         changeMonth: true,
         changeYear: true
@@ -20,15 +20,15 @@
 (function ($) {
   Backdrop.behaviors.dropticketBodyToggle = {
     attach: function (context, settings) {
-      $('.droptickets-body--collapsible', context).once('body-toggle').each(function () {
+      $('.drop-tickets-body--collapsible', context).once('body-toggle').each(function () {
         var $card  = $(this);
-        var $inner = $card.find('.droptickets-body-inner');
-        var $btn   = $card.find('.droptickets-body-toggle');
+        var $inner = $card.find('.drop-tickets-body-inner');
+        var $btn   = $card.find('.drop-tickets-body-toggle');
 
         // If content is short enough, hide the toggle and fade entirely.
         if ($inner[0].scrollHeight <= 400) {
           $btn.hide();
-          $card.find('.droptickets-body-fade').hide();
+          $card.find('.drop-tickets-body-fade').hide();
           $inner.css('max-height', 'none');
           return;
         }
@@ -51,9 +51,9 @@
    * On change, POSTs the new status to the inline-status endpoint.
    * Updates the select's color class on success; reverts on failure.
    */
-  Backdrop.behaviors.dropticketsInlineStatus = {
+  Backdrop.behaviors.dropTicketsInlineStatus = {
     attach: function (context, settings) {
-      $('.droptickets-status-select', context).once('droptickets-inline-status').on('change', function () {
+      $('.drop-tickets-status-select', context).once('drop-tickets-inline-status').on('change', function () {
         var $select   = $(this);
         var newStatus = $select.val();
         var oldStatus = $select.data('current-status') || $select.find('option[selected]').val();
@@ -66,7 +66,7 @@
         }
         var prevStatus = $select.data('current-status');
 
-        $select.prop('disabled', true).addClass('droptickets-status-saving');
+        $select.prop('disabled', true).addClass('drop-tickets-status-saving');
 
         $.ajax({
           url:  endpoint,
@@ -77,9 +77,9 @@
             if (resp.ok) {
               // Update color class to match new status.
               $select.removeClass(function (i, cls) {
-                return (cls.match(/droptickets-status--\S+/) || []).join(' ');
+                return (cls.match(/drop-tickets-status--\S+/) || []).join(' ');
               });
-              $select.addClass('droptickets-status--' + newStatus);
+              $select.addClass('drop-tickets-status--' + newStatus);
               $select.data('current-status', newStatus);
             }
             else {
@@ -94,7 +94,7 @@
             $select.val(prevStatus);
           },
           complete: function () {
-            $select.prop('disabled', false).removeClass('droptickets-status-saving');
+            $select.prop('disabled', false).removeClass('drop-tickets-status-saving');
           }
         });
       });
@@ -107,16 +107,16 @@
    * On change, POSTs the new assignee value to the inline-assignee endpoint.
    * Reverts on failure.
    */
-  Backdrop.behaviors.dropticketsInlineAssignee = {
+  Backdrop.behaviors.dropTicketsInlineAssignee = {
     attach: function (context, settings) {
-      $('.droptickets-assignee-select', context).once('droptickets-inline-assignee').on('change', function () {
+      $('.drop-tickets-assignee-select', context).once('drop-tickets-inline-assignee').on('change', function () {
         var $select  = $(this);
         var newVal   = $select.val();
         var prevVal  = $select.data('current');
         var endpoint = $select.data('endpoint');
         var token    = $select.data('token');
 
-        $select.prop('disabled', true).addClass('droptickets-saving');
+        $select.prop('disabled', true).addClass('drop-tickets-saving');
 
         $.ajax({
           url:      endpoint,
@@ -136,7 +136,7 @@
             $select.val(prevVal);
           },
           complete: function () {
-            $select.prop('disabled', false).removeClass('droptickets-saving');
+            $select.prop('disabled', false).removeClass('drop-tickets-saving');
           }
         });
       });
@@ -149,16 +149,16 @@
    * On change, POSTs the new priority to the inline-priority endpoint.
    * Updates the color class on success; reverts on failure.
    */
-  Backdrop.behaviors.dropticketsInlinePriority = {
+  Backdrop.behaviors.dropTicketsInlinePriority = {
     attach: function (context, settings) {
-      $('.droptickets-priority-select', context).once('droptickets-inline-priority').on('change', function () {
+      $('.drop-tickets-priority-select', context).once('drop-tickets-inline-priority').on('change', function () {
         var $select  = $(this);
         var newVal   = $select.val();
         var prevVal  = $select.data('current');
         var endpoint = $select.data('endpoint');
         var token    = $select.data('token');
 
-        $select.prop('disabled', true).addClass('droptickets-saving');
+        $select.prop('disabled', true).addClass('drop-tickets-saving');
 
         $.ajax({
           url:      endpoint,
@@ -186,7 +186,7 @@
             $select.val(prevVal);
           },
           complete: function () {
-            $select.prop('disabled', false).removeClass('droptickets-saving');
+            $select.prop('disabled', false).removeClass('drop-tickets-saving');
           }
         });
       });
@@ -199,16 +199,16 @@
    * Picking an existing tag (datalist) and pressing Enter or leaving the
    * field adds it; the x on a chip removes it. Established tags only.
    */
-  Backdrop.behaviors.dropticketsInlineTags = {
+  Backdrop.behaviors.dropTicketsInlineTags = {
     attach: function (context, settings) {
-      $('.droptickets-tags-editor', context).once('droptickets-inline-tags').each(function () {
+      $('.drop-tickets-tags-editor', context).once('drop-tickets-inline-tags').each(function () {
         var $editor = $(this);
-        var $chips  = $editor.find('.droptickets-tags');
-        var $input  = $editor.find('.droptickets-tags-input');
-        var $msg    = $editor.find('.droptickets-tags-message');
+        var $chips  = $editor.find('.drop-tickets-tags');
+        var $input  = $editor.find('.drop-tickets-tags-input');
+        var $msg    = $editor.find('.drop-tickets-tags-message');
 
         function send(data) {
-          $editor.addClass('droptickets-saving');
+          $editor.addClass('drop-tickets-saving');
           $msg.text('');
           data.token = $editor.data('token');
           $.ajax({
@@ -229,7 +229,7 @@
               $msg.text(Backdrop.t('Could not save the tags. Reload the page and try again.'));
             },
             complete: function () {
-              $editor.removeClass('droptickets-saving');
+              $editor.removeClass('drop-tickets-saving');
             }
           });
         }
@@ -250,9 +250,9 @@
         // Fires when a datalist option is picked or the field loses focus.
         $input.on('change', addFromInput);
 
-        $chips.on('click', '.droptickets-tag-remove', function (e) {
+        $chips.on('click', '.drop-tickets-tag-remove', function (e) {
           e.preventDefault();
-          send({op: 'remove', tid: $(this).closest('.droptickets-tag').data('tid')});
+          send({op: 'remove', tid: $(this).closest('.drop-tickets-tag').data('tid')});
         });
       });
     }
@@ -266,16 +266,16 @@
    * stays open for the next link, Escape or Done closes it. The x on a row
    * removes the link (the document itself is untouched).
    */
-  Backdrop.behaviors.dropticketsInlineDocuments = {
+  Backdrop.behaviors.dropTicketsInlineDocuments = {
     attach: function (context, settings) {
-      $('.droptickets-documents-card[data-endpoint]', context).once('droptickets-inline-documents').each(function () {
+      $('.drop-tickets-documents-card[data-endpoint]', context).once('drop-tickets-inline-documents').each(function () {
         var $card   = $(this);
-        var $panel  = $card.find('.droptickets-documents-add');
-        var $toggle = $card.find('.droptickets-documents-toggle');
-        var $url    = $card.find('.droptickets-documents-url');
-        var $name   = $card.find('.droptickets-documents-name');
-        var $msg    = $card.find('.droptickets-documents-message');
-        var $undo   = $card.find('.droptickets-documents-undo');
+        var $panel  = $card.find('.drop-tickets-documents-add');
+        var $toggle = $card.find('.drop-tickets-documents-toggle');
+        var $url    = $card.find('.drop-tickets-documents-url');
+        var $name   = $card.find('.drop-tickets-documents-name');
+        var $msg    = $card.find('.drop-tickets-documents-message');
+        var $undo   = $card.find('.drop-tickets-documents-undo');
         var removed = [];
         var undoTimer = null;
 
@@ -287,7 +287,7 @@
             : Backdrop.t('Removed') + ' ' + removed.length + ' ' + Backdrop.t('links') + '.';
           $undo.empty()
             .append($('<span></span>').text(label + ' '))
-            .append($('<button type="button" class="droptickets-documents-undo-button"></button>').text(Backdrop.t('Undo')))
+            .append($('<button type="button" class="drop-tickets-documents-undo-button"></button>').text(Backdrop.t('Undo')))
             .prop('hidden', false);
           clearTimeout(undoTimer);
           undoTimer = setTimeout(hideUndo, 10000);
@@ -312,7 +312,7 @@
         }
 
         function send(data, onDone, onFail) {
-          $card.addClass('droptickets-saving');
+          $card.addClass('drop-tickets-saving');
           $msg.text('');
           data.token = $card.data('token');
           $.ajax({
@@ -322,8 +322,8 @@
             dataType: 'json',
             success: function (resp) {
               if (resp.ok) {
-                $card.find('.droptickets-documents-body').html(resp.html);
-                $card.find('.droptickets-documents-count').text('(' + resp.count + ')');
+                $card.find('.drop-tickets-documents-body').html(resp.html);
+                $card.find('.drop-tickets-documents-count').text('(' + resp.count + ')');
                 if (onDone) { onDone(); }
               }
               else {
@@ -336,7 +336,7 @@
               if (onFail) { onFail(); }
             },
             complete: function () {
-              $card.removeClass('droptickets-saving');
+              $card.removeClass('drop-tickets-saving');
             }
           });
         }
@@ -358,8 +358,8 @@
         $toggle.on('click', function () {
           if ($panel.prop('hidden')) { openPanel(); } else { closePanel(); }
         });
-        $card.find('.droptickets-documents-close').on('click', closePanel);
-        $card.find('.droptickets-documents-save').on('click', add);
+        $card.find('.drop-tickets-documents-close').on('click', closePanel);
+        $card.find('.drop-tickets-documents-save').on('click', add);
         $panel.on('keydown', 'input', function (e) {
           if (e.which === 13) {
             e.preventDefault();
@@ -374,13 +374,13 @@
         // The list is replaced after every save, so listen on the body.
         // A removal can be undone for a few seconds: Undo adds the links
         // back (at the end of the list) with the titles they had.
-        $card.find('.droptickets-documents-body').on('click', '.droptickets-document-remove', function (e) {
+        $card.find('.drop-tickets-documents-body').on('click', '.drop-tickets-document-remove', function (e) {
           e.preventDefault();
-          var $row = $(this).closest('.droptickets-document');
+          var $row = $(this).closest('.drop-tickets-document');
           var gone = {
             url:   $row.attr('data-url'),
             title: $row.attr('data-title') || '',
-            shown: $row.find('.droptickets-document-title').text()
+            shown: $row.find('.drop-tickets-document-title').text()
           };
           send({op: 'remove', url: gone.url}, function () {
             removed.push(gone);
@@ -388,7 +388,7 @@
           });
         });
 
-        $undo.on('click', '.droptickets-documents-undo-button', function () {
+        $undo.on('click', '.drop-tickets-documents-undo-button', function () {
           var queue = removed.slice();
           hideUndo();
           (function restore() {
@@ -410,7 +410,7 @@
    */
   Backdrop.behaviors.dropticketReview = {
     attach: function (context, settings) {
-      $('.droptickets-review-btn', context).once('droptickets-review').on('click', function () {
+      $('.drop-tickets-review-btn', context).once('drop-tickets-review').on('click', function () {
         var $btn = $(this);
         var $row = $btn.closest('tr');
         var url  = $btn.data('url');
@@ -419,14 +419,14 @@
 
         $.post(url, function (data) {
           if (data.reviewed) {
-            $btn.addClass('droptickets-review-btn--done')
+            $btn.addClass('drop-tickets-review-btn--done')
                 .attr('title', Backdrop.t('Reviewed \u2014 click to unmark'));
-            $row.addClass('droptickets-review-row--done');
+            $row.addClass('drop-tickets-review-row--done');
           }
           else {
-            $btn.removeClass('droptickets-review-btn--done')
+            $btn.removeClass('drop-tickets-review-btn--done')
                 .attr('title', Backdrop.t('Mark as reviewed'));
-            $row.removeClass('droptickets-review-row--done');
+            $row.removeClass('drop-tickets-review-row--done');
           }
         }, 'json').always(function () {
           $btn.prop('disabled', false);
@@ -441,18 +441,18 @@
   /**
    * Toggle activity events in the ticket timeline.
    */
-  Backdrop.behaviors.dropticketsActivityToggle = {
+  Backdrop.behaviors.dropTicketsActivityToggle = {
     attach: function (context, settings) {
-      $('.droptickets-toggle-events', context).once('activity-toggle').on('click', function () {
+      $('.drop-tickets-toggle-events', context).once('activity-toggle').on('click', function () {
         var $btn      = $(this);
-        var $timeline = $btn.closest('.droptickets-view-main');
-        var hidden    = $timeline.hasClass('droptickets-events-hidden');
+        var $timeline = $btn.closest('.drop-tickets-view-main');
+        var hidden    = $timeline.hasClass('drop-tickets-events-hidden');
         if (hidden) {
-          $timeline.removeClass('droptickets-events-hidden');
+          $timeline.removeClass('drop-tickets-events-hidden');
           $btn.text($btn.data('label-hide'));
         }
         else {
-          $timeline.addClass('droptickets-events-hidden');
+          $timeline.addClass('drop-tickets-events-hidden');
           $btn.text($btn.data('label-show'));
         }
       });
@@ -464,25 +464,25 @@
   /**
    * Image lightbox for ticket body and comment images.
    *
-   * Clicking any image inside .droptickets-body-inner or
-   * .droptickets-comment-body opens it in a fullscreen overlay.
+   * Clicking any image inside .drop-tickets-body-inner or
+   * .drop-tickets-comment-body opens it in a fullscreen overlay.
    * Zoom in/out via +/- buttons, mouse wheel, or +/- keyboard keys.
    * Close by clicking the overlay background, the × button, or pressing Escape.
    */
   Backdrop.behaviors.dropticketImageLightbox = {
     attach: function (context, settings) {
       // Build the lightbox DOM once, on first attach.
-      if (!$('#droptickets-lightbox').length) {
+      if (!$('#drop-tickets-lightbox').length) {
         var $lb = $(
-          '<div id="droptickets-lightbox" class="droptickets-lightbox" role="dialog" aria-modal="true">' +
-            '<div class="droptickets-lightbox-toolbar">' +
-              '<button class="droptickets-lightbox-zoom-out" aria-label="' + Backdrop.t('Zoom out') + '">&#8722;</button>' +
-              '<span class="droptickets-lightbox-zoom-level">100%</span>' +
-              '<button class="droptickets-lightbox-zoom-in"  aria-label="' + Backdrop.t('Zoom in') + '">&#43;</button>' +
-              '<button class="droptickets-lightbox-zoom-reset" aria-label="' + Backdrop.t('Reset zoom') + '">' + Backdrop.t('Reset') + '</button>' +
-              '<button class="droptickets-lightbox-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>' +
+          '<div id="drop-tickets-lightbox" class="drop-tickets-lightbox" role="dialog" aria-modal="true">' +
+            '<div class="drop-tickets-lightbox-toolbar">' +
+              '<button class="drop-tickets-lightbox-zoom-out" aria-label="' + Backdrop.t('Zoom out') + '">&#8722;</button>' +
+              '<span class="drop-tickets-lightbox-zoom-level">100%</span>' +
+              '<button class="drop-tickets-lightbox-zoom-in"  aria-label="' + Backdrop.t('Zoom in') + '">&#43;</button>' +
+              '<button class="drop-tickets-lightbox-zoom-reset" aria-label="' + Backdrop.t('Reset zoom') + '">' + Backdrop.t('Reset') + '</button>' +
+              '<button class="drop-tickets-lightbox-close" aria-label="' + Backdrop.t('Close') + '">&times;</button>' +
             '</div>' +
-            '<div class="droptickets-lightbox-stage">' +
+            '<div class="drop-tickets-lightbox-stage">' +
               '<img src="" alt="" />' +
             '</div>' +
           '</div>'
@@ -495,8 +495,8 @@
         var MAX_SCALE = 4;
 
         function applyZoom() {
-          $lb.find('.droptickets-lightbox-stage img').css('transform', 'scale(' + scale + ')');
-          $lb.find('.droptickets-lightbox-zoom-level').text(Math.round(scale * 100) + '%');
+          $lb.find('.drop-tickets-lightbox-stage img').css('transform', 'scale(' + scale + ')');
+          $lb.find('.drop-tickets-lightbox-zoom-level').text(Math.round(scale * 100) + '%');
         }
 
         function zoomIn() {
@@ -516,7 +516,7 @@
 
         function openLightbox(src, alt) {
           resetZoom();
-          $lb.find('.droptickets-lightbox-stage img').attr({ src: src, alt: alt });
+          $lb.find('.drop-tickets-lightbox-stage img').attr({ src: src, alt: alt });
           $lb.addClass('is-open');
         }
 
@@ -525,28 +525,28 @@
         }
 
         // Zoom buttons.
-        $lb.find('.droptickets-lightbox-zoom-in').on('click', function (e) {
+        $lb.find('.drop-tickets-lightbox-zoom-in').on('click', function (e) {
           e.stopPropagation();
           zoomIn();
         });
-        $lb.find('.droptickets-lightbox-zoom-out').on('click', function (e) {
+        $lb.find('.drop-tickets-lightbox-zoom-out').on('click', function (e) {
           e.stopPropagation();
           zoomOut();
         });
-        $lb.find('.droptickets-lightbox-zoom-reset').on('click', function (e) {
+        $lb.find('.drop-tickets-lightbox-zoom-reset').on('click', function (e) {
           e.stopPropagation();
           resetZoom();
         });
 
         // Close button.
-        $lb.find('.droptickets-lightbox-close').on('click', function (e) {
+        $lb.find('.drop-tickets-lightbox-close').on('click', function (e) {
           e.stopPropagation();
           closeLightbox();
         });
 
         // Close on overlay background click (not toolbar, not image).
         $lb.on('click', function (e) {
-          if ($(e.target).is('#droptickets-lightbox, .droptickets-lightbox-stage')) {
+          if ($(e.target).is('#drop-tickets-lightbox, .drop-tickets-lightbox-stage')) {
             closeLightbox();
           }
         });
@@ -572,11 +572,11 @@
       }
 
       // Attach click handler to images in body and comment areas.
-      $('.droptickets-body-inner img, .droptickets-comment-body img', context)
+      $('.drop-tickets-body-inner img, .drop-tickets-comment-body img', context)
         .once('dropticket-lightbox')
         .on('click', function () {
           var $img = $(this);
-          $('#droptickets-lightbox').data('open')($img.attr('src'), $img.attr('alt') || '');
+          $('#drop-tickets-lightbox').data('open')($img.attr('src'), $img.attr('alt') || '');
         });
     }
   };
@@ -592,10 +592,10 @@
 
   function ensurePopover() {
     if ($pop) { return $pop; }
-    $pop = $('<div class="droptickets-popover" role="tooltip" aria-hidden="true">'
-      + '<div class="droptickets-popover-count"></div>'
-      + '<div class="droptickets-popover-body"></div>'
-      + '<div class="droptickets-popover-meta"></div>'
+    $pop = $('<div class="drop-tickets-popover" role="tooltip" aria-hidden="true">'
+      + '<div class="drop-tickets-popover-count"></div>'
+      + '<div class="drop-tickets-popover-body"></div>'
+      + '<div class="drop-tickets-popover-meta"></div>'
       + '</div>');
     $('body').append($pop);
     return $pop;
@@ -609,9 +609,9 @@
     if (!body) { return; }
 
     var $p = ensurePopover();
-    $p.find('.droptickets-popover-count').text(count).toggle(!!count);
-    $p.find('.droptickets-popover-body').text(body);
-    $p.find('.droptickets-popover-meta').text(meta).toggle(!!meta);
+    $p.find('.drop-tickets-popover-count').text(count).toggle(!!count);
+    $p.find('.drop-tickets-popover-body').text(body);
+    $p.find('.drop-tickets-popover-meta').text(meta).toggle(!!meta);
 
     // Position above the trigger, clamped to viewport.
     var rect = el.getBoundingClientRect();
@@ -628,10 +628,10 @@
     // Flip below if no room above.
     if (top < window.pageYOffset + margin) {
       top = rect.bottom + window.pageYOffset + margin;
-      $p.addClass('droptickets-popover--below');
+      $p.addClass('drop-tickets-popover--below');
     }
     else {
-      $p.removeClass('droptickets-popover--below');
+      $p.removeClass('drop-tickets-popover--below');
     }
     $p.css({ left: left + 'px', top: top + 'px', visibility: 'visible' });
     $p.attr('aria-hidden', 'false');
@@ -642,9 +642,9 @@
     $pop.hide().attr('aria-hidden', 'true');
   }
 
-  Backdrop.behaviors.dropticketsCommentPopover = {
+  Backdrop.behaviors.dropTicketsCommentPopover = {
     attach: function (context, settings) {
-      $('.has-popover', context).once('droptickets-popover').each(function () {
+      $('.has-popover', context).once('drop-tickets-popover').each(function () {
         var el = this;
         $(el).on('mouseenter focus', function () { showPopover(el); });
         $(el).on('mouseleave blur',  function () { hidePopover(); });
@@ -661,18 +661,18 @@
   'use strict';
 
   function setOpen($menu, open) {
-    var $button = $menu.find('.droptickets-display-menu__button');
+    var $button = $menu.find('.drop-tickets-display-menu__button');
     $button.attr('aria-expanded', open ? 'true' : 'false');
-    $menu.find('.droptickets-display-menu__list').prop('hidden', !open);
+    $menu.find('.drop-tickets-display-menu__list').prop('hidden', !open);
   }
 
-  Backdrop.behaviors.dropticketsDisplayMenu = {
+  Backdrop.behaviors.dropTicketsDisplayMenu = {
     attach: function (context) {
-      $('.droptickets-display-menu', context).once('droptickets-display-menu').each(function () {
+      $('.drop-tickets-display-menu', context).once('drop-tickets-display-menu').each(function () {
         var $menu = $(this);
         $menu.addClass('is-js');
         setOpen($menu, false);
-        $menu.find('.droptickets-display-menu__button').on('click', function (event) {
+        $menu.find('.drop-tickets-display-menu__button').on('click', function (event) {
           event.stopPropagation();
           setOpen($menu, $(this).attr('aria-expanded') !== 'true');
         });
@@ -683,14 +683,14 @@
     }
   };
 
-  $(document).on('click.dropticketsDisplay', function () {
-    $('.droptickets-display-menu.is-js').each(function () {
+  $(document).on('click.dropTicketsDisplay', function () {
+    $('.drop-tickets-display-menu.is-js').each(function () {
       setOpen($(this), false);
     });
   });
-  $(document).on('keydown.dropticketsDisplay', function (event) {
+  $(document).on('keydown.dropTicketsDisplay', function (event) {
     if (event.which === 27) {
-      $('.droptickets-display-menu.is-js').each(function () {
+      $('.drop-tickets-display-menu.is-js').each(function () {
         setOpen($(this), false);
       });
     }
@@ -705,14 +705,14 @@
    * the badge, the page tint and other type-dependent parts, so the page
    * reloads on success; reverts on failure.
    */
-  Backdrop.behaviors.dropticketsInlineType = {
+  Backdrop.behaviors.dropTicketsInlineType = {
     attach: function (context, settings) {
-      $('.droptickets-type-inline-select', context).once('droptickets-inline-type').on('change', function () {
+      $('.drop-tickets-type-inline-select', context).once('drop-tickets-inline-type').on('change', function () {
         var $select = $(this);
         var newVal  = $select.val();
         var prevVal = $select.data('current');
 
-        $select.prop('disabled', true).addClass('droptickets-saving');
+        $select.prop('disabled', true).addClass('drop-tickets-saving');
 
         $.ajax({
           url:      $select.data('endpoint'),
@@ -731,7 +731,7 @@
             $select.val(prevVal);
           },
           complete: function () {
-            $select.prop('disabled', false).removeClass('droptickets-saving');
+            $select.prop('disabled', false).removeClass('drop-tickets-saving');
           }
         });
       });
@@ -744,14 +744,14 @@
    * On change, POSTs the date (or an empty value to clear it) to the
    * inline-due endpoint; reverts on failure.
    */
-  Backdrop.behaviors.dropticketsInlineDue = {
+  Backdrop.behaviors.dropTicketsInlineDue = {
     attach: function (context, settings) {
-      $('.droptickets-due-input', context).once('droptickets-inline-due').on('change', function () {
+      $('.drop-tickets-due-input', context).once('drop-tickets-inline-due').on('change', function () {
         var $input  = $(this);
         var newVal  = $input.val();
         var prevVal = $input.data('current');
 
-        $input.prop('disabled', true).addClass('droptickets-saving');
+        $input.prop('disabled', true).addClass('drop-tickets-saving');
 
         $.ajax({
           url:      $input.data('endpoint'),
@@ -771,7 +771,7 @@
             $input.val(prevVal);
           },
           complete: function () {
-            $input.prop('disabled', false).removeClass('droptickets-saving');
+            $input.prop('disabled', false).removeClass('drop-tickets-saving');
           }
         });
       });

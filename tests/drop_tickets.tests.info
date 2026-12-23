@@ -1,191 +1,197 @@
 [DropTicketsCRUDTest]
-name = DropTickets CRUD
+name = Drop Tickets CRUD
 description = Create, view, edit, and delete tickets via the UI.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsAccessTest]
-name = DropTickets Access Control
+name = Drop Tickets Access Control
 description = Verifies that permissions gate ticket view, edit, and delete.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsCommentsTest]
-name = DropTickets Comments
+name = Drop Tickets Comments
 description = Comment creation, display, editing, ordering, and per-author access.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsWorkflowTest]
-name = DropTickets Workflow
+name = Drop Tickets Workflow
 description = Status transitions, close route, Kanban column rules, and cron auto-close.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsListFilterTest]
-name = DropTickets List Filters
+name = Drop Tickets List Filters
 description = Status tabs, project filter, and text search on the ticket list.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsDisplayTest]
-name = DropTickets Display
+name = Drop Tickets Display
 description = Comment count badges, ticket label formatting, and priority ordering.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsReactionsTest]
-name = DropTickets Emoji Reactions
+name = Drop Tickets Emoji Reactions
 description = Emoji reactions can be added and removed via the correct AJAX endpoint.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsDiscussionTest]
-name = DropTickets Discussion Type
+name = Drop Tickets Discussion Type
 description = Discussion tickets: no project required, default status, status labels.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsKindFormsTest]
-name = DropTickets milestone and discussion forms
+name = Drop Tickets milestone and discussion forms
 description = Milestones and discussions have their own Add links and forms, and keep values their form does not show.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsNotificationsTest]
-name = DropTickets Notifications
+name = Drop Tickets Notifications
 description = Notification count reflects distinct tickets; last-used project persists.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsInlinePriorityTest]
-name = DropTickets Inline Priority
+name = Drop Tickets Inline Priority
 description = Changing priority from the ticket view page saves correctly via AJAX.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsInlineTypeDueTest]
-name = DropTickets Inline Type and Due
+name = Drop Tickets Inline Type and Due
 description = Changing type and due date from the ticket view page saves via AJAX, with validation and access checks.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsActivityLogTest]
-name = DropTickets Activity Log
+name = Drop Tickets Activity Log
 description = Verifies that activity events are recorded on ticket create and field changes.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsReadUnreadTest]
-name = DropTickets Read/Unread Comments
+name = Drop Tickets Read/Unread Comments
 description = Verifies that comments posted after a user's last visit are marked as unread.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsFileAccessTest]
-name = DropTickets File Download Access
+name = Drop Tickets File Download Access
 description = Private ticket attachments are downloadable by anyone who can view the parent ticket.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsFlagRedirectTest]
-name = DropTickets flag redirect
+name = Drop Tickets flag redirect
 description = Flagging or unflagging a ticket from its view page returns the person to that page.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsImportedExclusionTest]
-name = DropTickets imported exclusion
+name = Drop Tickets imported exclusion
 description = Imported tickets are hidden from Review, Recent, and Stale pages by default and visible with the Imported filter.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsSortTest]
-name = DropTickets list sort
+name = Drop Tickets list sort
 description = All tickets sorts by recent activity (default) or priority, old Recent links redirect, and the triage count moved to the list.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsStaleFilterRoundTripTest]
-name = DropTickets Stale filter round-trip
+name = Drop Tickets Stale filter round-trip
 description = The Stale report filter form submits to a URL that resolves (not 404).
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsTriageFlagTest]
-name = DropTickets triage (New) flag
+name = Drop Tickets triage (New) flag
 description = New tickets with no project or in the triage project get the New flag; moving them to a real project removes it.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsFlagCountTest]
-name = DropTickets flag counts
+name = Drop Tickets flag counts
 description = Flag counts count existing tickets once each, and deleting a ticket removes its flags.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsAgeTest]
-name = DropTickets age clock
+name = Drop Tickets age clock
 description = The clock restarts only when a ticket leaves Closed; Done keeps counting; back-fill; chip and hover dates in lists.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsRichCommentTest]
-name = DropTickets Rich Comments
+name = Drop Tickets Rich Comments
 description = The TinyMCE comment box: off by default, one locked format, filtered HTML, old comments stay plain.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsHelpTest]
-name = DropTickets Help
+name = Drop Tickets Help
 description = Drop Help panels, "?" icons and guide pages for Drop Tickets.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsDocumentsTest]
-name = DropTickets Documents
+name = Drop Tickets Documents
 description = Links to Google Docs and other web pages on a ticket.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsMilestoneTest]
-name = DropTickets milestones and overview
+name = Drop Tickets milestones and overview
 description = Milestone progress (Done and Closed count), the milestone page, list filters, the finished notice, and the overview counts.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsMeetingAgendaTest]
-name = DropTickets Meeting agenda
+name = Drop Tickets Meeting agenda
 description = Tickets tagged Meeting are grouped by project and can be filtered to one project.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsEmailTest]
-name = DropTickets Email Notifications
+name = Drop Tickets Email Notifications
 description = Notifications are emailed when the site setting is on: every notification, a daily digest or none, never read ones or reactions.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsProjectActiveListTest]
-name = DropTickets project All active list
+name = Drop Tickets project All active list
 description = The project page's default list includes discussions that are not concluded.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsPersonalGoalTest]
-name = DropTickets: personal goals
+name = Drop Tickets: personal goals
 description = The ticket page and form don't show someone else's personal goal, and saving keeps the link.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsReturnAfterActionTest]
-name = DropTickets: return after an action
+name = Drop Tickets: return after an action
 description = Ticket edit, child add, comments, Cancel and the kanban board return people to where they started.
-group = DropTickets
-file = droptickets.test
+group = Drop Tickets
+file = drop_tickets.test
 
 [DropTicketsProfilesTest]
-name = DropTickets: profiles
+name = Drop Tickets: profiles
 description = Names in tickets link to colleague profiles, and a profile lists only projects the viewer can see.
-group = DropTickets
-file = droptickets_profiles.test
+group = Drop Tickets
+file = drop_tickets_profiles.test
+
+[DropTicketsUpgradeTest]
+name = Drop Tickets: upgrade from droptickets
+description = Moves a site from the old droptickets module to drop_tickets.
+group = Drop Tickets
+file = drop_tickets_upgrade.test

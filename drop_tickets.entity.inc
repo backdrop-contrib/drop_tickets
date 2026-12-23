@@ -1,7 +1,7 @@
 <?php
 /**
  * @file
- * Entity classes for DropTickets.
+ * Entity classes for Drop Tickets.
  */
 
 // ---------------------------------------------------------------------------
@@ -89,8 +89,8 @@ class DropTicketController extends EntityPlusController {
       }
       else {
         // No project assigned — use a global counter via state API.
-        $next = (int) state_get('droptickets_unassigned_counter', 0) + 1;
-        state_set('droptickets_unassigned_counter', $next);
+        $next = (int) state_get('drop_tickets_unassigned_counter', 0) + 1;
+        state_set('drop_tickets_unassigned_counter', $next);
         $entity->ticket_number = $next;
       }
     }

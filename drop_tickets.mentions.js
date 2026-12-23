@@ -1,18 +1,18 @@
 /**
  * @file
- * Attaches @mention autocomplete to DropTickets comment textareas.
+ * Attaches @mention autocomplete to Drop Tickets comment textareas.
  *
  * Requires jquery.textcomplete (bundled with the Mentions module) and the
  * drop_comment text format (which enables the Mentions filter).
  */
 (function ($) {
-  Backdrop.behaviors.dropticketsMentions = {
+  Backdrop.behaviors.dropTicketsMentions = {
     attach: function (context, settings) {
       if (typeof $.fn.textcomplete === 'undefined') {
         return;
       }
 
-      $('textarea.droptickets-comment-body', context).once('droptickets-mentions').textcomplete([{
+      $('textarea.drop-tickets-comment-body', context).once('drop-tickets-mentions').textcomplete([{
         // Trigger on @ followed by word characters at end of typed string.
         match: /\B@(\w*)$/,
 

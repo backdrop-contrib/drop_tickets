@@ -10,7 +10,7 @@
  * @return array
  *   Help items keyed by id.
  */
-function _droptickets_help_items() {
+function _drop_tickets_help_items() {
   // Discussions is the ticket list with ?type=discussion (or the older
   // ?status=discussions), and panels match on the path only, so pick the
   // panel for the list being shown.
@@ -18,81 +18,81 @@ function _droptickets_help_items() {
     && ((isset($_GET['type']) && $_GET['type'] === 'discussion') || (isset($_GET['status']) && $_GET['status'] === 'discussions'));
   $list_paths = array('drop/tickets', 'drop/tickets/all');
 
-  $items['droptickets.list'] = array(
+  $items['drop_tickets.list'] = array(
     'type' => 'page',
     'title' => t('Tickets'),
     'text' => t('Open tickets for all projects, with the most recently active first (the latest change or comment). Choose <em>Priority</em> in the sort list to see the most urgent first instead. Use the other filters to narrow the list by status, type, project or tag, or search by title or number. Finished tickets are hidden: choose <em>Any status</em> in the status filter to see them. Discussions are listed separately, under the Discussions tab or <em>Discussion</em> in the type filter; <em>All types</em> shows everything together.')
-    . _droptickets_help_settings_link(t('Choose which features show on these pages in the Drop Tickets settings.')),
+    . _drop_tickets_help_settings_link(t('Choose which features show on these pages in the Drop Tickets settings.')),
     'paths' => $on_discussions ? array() : $list_paths,
     'guide' => 'tickets',
   );
-  $items['droptickets.flagged'] = array(
+  $items['drop_tickets.flagged'] = array(
     'type' => 'page',
     'title' => t('Flagged tickets'),
     'text' => t('Tickets a project manager has flagged as a priority for everyone. Flags can also mark new tickets that need sorting into a project. Only people allowed to flag tickets can add or clear flags.')
-    . _droptickets_help_settings_link(t('Automatic flags for new tickets are set under "Defaults for new tickets" in the Drop Tickets settings.')),
+    . _drop_tickets_help_settings_link(t('Automatic flags for new tickets are set under "Defaults for new tickets" in the Drop Tickets settings.')),
     'paths' => array('drop/tickets/flagged'),
     'guide' => 'tickets-reports',
   );
-  $items['droptickets.kanban'] = array(
+  $items['drop_tickets.kanban'] = array(
     'type' => 'page',
     'title' => t('Kanban'),
     'text' => t('Active tickets as cards in columns, one column per status. Drag a card to another column to change its status. Choose a board above the columns to see only the tickets on that board.')
-    . _droptickets_help_settings_link(t('Choose the columns on the Manage statuses page.'), 'drop/tickets/settings/statuses'),
+    . _drop_tickets_help_settings_link(t('Choose the columns on the Manage statuses page.'), 'drop/tickets/settings/statuses'),
     'paths' => array('drop/tickets/kanban'),
     'guide' => 'tickets-kanban',
   );
-  $items['droptickets.overview'] = array(
+  $items['drop_tickets.overview'] = array(
     'type' => 'page',
     'title' => t('Overview'),
-    'text' => t('How the work is going: open milestones, open tickets, tickets finished in the last @days days and overdue work. Click a number to see those tickets. A milestone is a ticket of the type <em>Milestone</em> with the work as its child tickets; its bar counts the children marked Done or Closed. Site Architects can place both parts as blocks on other pages.', array('@days' => DROPTICKETS_FINISHED_RECENT_DAYS)),
+    'text' => t('How the work is going: open milestones, open tickets, tickets finished in the last @days days and overdue work. Click a number to see those tickets. A milestone is a ticket of the type <em>Milestone</em> with the work as its child tickets; its bar counts the children marked Done or Closed. Site Architects can place both parts as blocks on other pages.', array('@days' => DROP_TICKETS_FINISHED_RECENT_DAYS)),
     'paths' => array('drop/tickets/overview'),
   );
-  $items['droptickets.stale'] = array(
+  $items['drop_tickets.stale'] = array(
     'type' => 'page',
     'title' => t('Stale tickets'),
     'text' => t('Open tickets that nobody has changed or commented on for a while, oldest first. Use it to find work that has stalled: close what is no longer needed, or comment to move it along.')
-    . _droptickets_help_settings_link(t('Set the number of days under "Automation" in the Drop Tickets settings.')),
+    . _drop_tickets_help_settings_link(t('Set the number of days under "Automation" in the Drop Tickets settings.')),
     'paths' => array('drop/tickets/reports/stale', 'drop/tickets/reports'),
     'guide' => 'tickets-reports',
   );
-  $items['droptickets.review'] = array(
+  $items['drop_tickets.review'] = array(
     'type' => 'page',
     'title' => t('Review'),
     'text' => t('Your own checklist for going through every active ticket, for example in a weekly review. Mark each ticket as reviewed; reviewed tickets move to the bottom until you clear the list. Only you see your marks.')
-    . _droptickets_help_settings_link(t('Review can be switched off under "Review mode" in the Drop Tickets settings.')),
+    . _drop_tickets_help_settings_link(t('Review can be switched off under "Review mode" in the Drop Tickets settings.')),
     'paths' => array('drop/tickets/review'),
     'guide' => 'tickets-reports',
   );
-  $items['droptickets.settings'] = array(
+  $items['drop_tickets.settings'] = array(
     'type' => 'page',
     'title' => t('Drop Tickets settings'),
     'text' => t('Open a section to change it. Features that only some sites need, such as Review mode, Project Mode, emoji reactions and Kanban card pop-ups, can be switched off here to keep the ticket pages simple.'),
     'paths' => array('drop/tickets/settings'),
-    'permission' => 'administer droptickets',
+    'permission' => 'administer drop_tickets',
     'guide' => 'tickets',
   );
-  $items['droptickets.type'] = array(
+  $items['drop_tickets.type'] = array(
     'type' => 'item',
     'text' => t('What kind of work this is. For a goal with several tickets, add a <em>Milestone</em> instead. For a conversation that should end in a decision, add a <em>Discussion</em>. Both are in the Add menu.'),
     'form' => array(
-      'form_id' => 'droptickets_ticket_form',
+      'form_id' => 'drop_tickets_ticket_form',
       'element' => 'type',
     ),
     'guide' => 'tickets-discussions',
   );
-  $items['droptickets.discussions'] = array(
+  $items['drop_tickets.discussions'] = array(
     'type' => 'page',
     'title' => t('Discussions'),
     'text' => t('Tickets for talking something through and reaching a decision, rather than for doing a piece of work. Each discussion has a facilitator, who keeps it moving, and a "decision by" date. When the decision is made, write it in a comment and set the status to Concluded. To start one, choose <em>Discussion</em> in the Add menu or behind the arrow of the "Add ticket" button.'),
     'paths' => $on_discussions ? $list_paths : array(),
     'guide' => 'tickets-discussions',
   );
-  $items['droptickets.project_mode'] = array(
+  $items['drop_tickets.project_mode'] = array(
     'type' => 'item',
     'text' => t('Project Mode helps one person work through a filtered list: it remembers the filters and shows a "Back to" link on each ticket. Most sites can leave it off.'),
     'form' => array(
-      'form_id' => 'droptickets_settings_form',
+      'form_id' => 'drop_tickets_settings_form',
       'element' => 'project_mode_enabled',
     ),
     'guide' => 'tickets-reports',
@@ -113,8 +113,8 @@ function _droptickets_help_items() {
  *
  * @return string
  */
-function _droptickets_help_settings_link($sentence, $path = 'drop/tickets/settings') {
-  if (!user_access('administer droptickets')) {
+function _drop_tickets_help_settings_link($sentence, $path = 'drop/tickets/settings') {
+  if (!user_access('administer drop_tickets')) {
     return '';
   }
   return ' ' . l($sentence, $path);
@@ -126,7 +126,7 @@ function _droptickets_help_settings_link($sentence, $path = 'drop/tickets/settin
  * @return array
  *   Guide pages keyed by id.
  */
-function _droptickets_help_guide_pages() {
+function _drop_tickets_help_guide_pages() {
   $pages['tickets'] = array(
     'title' => t('Drop Tickets'),
     'body' => 'help/tickets.html',

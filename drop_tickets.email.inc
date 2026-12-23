@@ -17,9 +17,9 @@
 /**
  * Email modes a person can choose.
  */
-define('DROPTICKETS_EMAIL_EACH', 'each');
-define('DROPTICKETS_EMAIL_DIGEST', 'digest');
-define('DROPTICKETS_EMAIL_OFF', 'off');
+define('DROP_TICKETS_EMAIL_EACH', 'each');
+define('DROP_TICKETS_EMAIL_DIGEST', 'digest');
+define('DROP_TICKETS_EMAIL_OFF', 'off');
 
 /**
  * Tells whether ticket notification emails are on for this site.
@@ -27,8 +27,8 @@ define('DROPTICKETS_EMAIL_OFF', 'off');
  * @return bool
  *   TRUE when the Drop Tickets setting "Email notifications" is on.
  */
-function droptickets_email_enabled() {
-  return (bool) config_get('droptickets.settings', 'email_notifications');
+function drop_tickets_email_enabled() {
+  return (bool) config_get('drop_tickets.settings', 'email_notifications');
 }
 
 /**
@@ -37,11 +37,11 @@ function droptickets_email_enabled() {
  * @return array
  *   Mode => label.
  */
-function droptickets_email_mode_options() {
+function drop_tickets_email_mode_options() {
   return array(
-    DROPTICKETS_EMAIL_EACH => t('Email me about each notification'),
-    DROPTICKETS_EMAIL_DIGEST => t('One email a day with what I missed'),
-    DROPTICKETS_EMAIL_OFF => t('No email (notifications stay in the bell)'),
+    DROP_TICKETS_EMAIL_EACH => t('Email me about each notification'),
+    DROP_TICKETS_EMAIL_DIGEST => t('One email a day with what I missed'),
+    DROP_TICKETS_EMAIL_OFF => t('No email (notifications stay in the bell)'),
   );
 }
 
@@ -52,14 +52,14 @@ function droptickets_email_mode_options() {
  *   Account ID.
  *
  * @return string
- *   One of the DROPTICKETS_EMAIL_* modes. People who never chose get every
+ *   One of the DROP_TICKETS_EMAIL_* modes. People who never chose get every
  *   notification.
  */
-function droptickets_email_mode($uid) {
+function drop_tickets_email_mode($uid) {
   $modes = &backdrop_static(__FUNCTION__, array());
   if (!isset($modes[$uid])) {
     $mode = db_query('SELECT mode FROM {drop_ticket_email_pref} WHERE uid = :uid', array(':uid' => $uid))->fetchField();
-    $modes[$uid] = ($mode && array_key_exists($mode, droptickets_email_mode_options())) ? $mode : DROPTICKETS_EMAIL_EACH;
+    $modes[$uid] = ($mode && array_key_exists($mode, drop_tickets_email_mode_options())) ? $mode : DROP_TICKETS_EMAIL_EACH;
   }
   return $modes[$uid];
 }
@@ -70,17 +70,17 @@ function droptickets_email_mode($uid) {
  * @param int $uid
  *   Account ID.
  * @param string $mode
- *   One of the DROPTICKETS_EMAIL_* modes.
+ *   One of the DROP_TICKETS_EMAIL_* modes.
  */
-function droptickets_email_set_mode($uid, $mode) {
-  if (!array_key_exists($mode, droptickets_email_mode_options())) {
+function drop_tickets_email_set_mode($uid, $mode) {
+  if (!array_key_exists($mode, drop_tickets_email_mode_options())) {
     return;
   }
   db_merge('drop_ticket_email_pref')
     ->key(array('uid' => $uid))
     ->fields(array('mode' => $mode))
     ->execute();
-  backdrop_static_reset('droptickets_email_mode');
+  backdrop_static_reset('drop_tickets_email_mode');
 }
 
 /**
@@ -89,7 +89,7 @@ function droptickets_email_set_mode($uid, $mode) {
  * @return string[]
  *   Notification types.
  */
-function droptickets_email_types() {
+function drop_tickets_email_types() {
   return array('assigned', 'mentioned', 'commented', 'updated', 'created');
 }
 
@@ -106,16 +106,16 @@ function droptickets_email_types() {
  * @param string $type
  *   The notification type.
  */
-function droptickets_email_notification_created($notification_id, $uid, $type) {
-  if (!droptickets_email_enabled() || !in_array($type, droptickets_email_types(), TRUE)) {
+function drop_tickets_email_notification_created($notification_id, $uid, $type) {
+  if (!drop_tickets_email_enabled() || !in_array($type, drop_tickets_email_types(), TRUE)) {
     return;
   }
-  if (droptickets_email_mode($uid) !== DROPTICKETS_EMAIL_EACH) {
+  if (drop_tickets_email_mode($uid) !== DROP_TICKETS_EMAIL_EACH) {
     return;
   }
-  $pending = &backdrop_static('droptickets_email_pending', array());
+  $pending = &backdrop_static('drop_tickets_email_pending', array());
   if (!$pending) {
-    backdrop_register_shutdown_function('droptickets_email_send_pending');
+    backdrop_register_shutdown_function('drop_tickets_email_send_pending');
   }
   $pending[] = (int) $notification_id;
 }
@@ -123,10 +123,10 @@ function droptickets_email_notification_created($notification_id, $uid, $type) {
 /**
  * Shutdown function: emails the notifications made during this request.
  */
-function droptickets_email_send_pending() {
-  $pending = &backdrop_static('droptickets_email_pending', array());
+function drop_tickets_email_send_pending() {
+  $pending = &backdrop_static('drop_tickets_email_pending', array());
   foreach (array_unique($pending) as $notification_id) {
-    droptickets_email_send_notification($notification_id);
+    drop_tickets_email_send_notification($notification_id);
   }
   $pending = array();
 }
@@ -140,29 +140,29 @@ function droptickets_email_send_pending() {
  * @return bool
  *   TRUE when an email was sent.
  */
-function droptickets_email_send_notification($notification_id) {
+function drop_tickets_email_send_notification($notification_id) {
   $n = db_query('SELECT * FROM {drop_notification} WHERE nid = :nid', array(':nid' => $notification_id))->fetchObject();
   if (!$n || $n->emailed || $n->is_read) {
     return FALSE;
   }
   $account = user_load($n->uid);
-  $item = $account ? droptickets_email_item($n, $account) : NULL;
+  $item = $account ? drop_tickets_email_item($n, $account) : NULL;
   if (!$item) {
     // Nothing to send (blocked account, no address, ticket gone or hidden):
     // mark it so cron doesn't try again.
-    droptickets_email_mark_sent(array($n->nid));
+    drop_tickets_email_mark_sent(array($n->nid));
     return FALSE;
   }
 
-  $result = backdrop_mail('droptickets', 'notification', $account->mail, user_preferred_language($account), array(
+  $result = backdrop_mail('drop_tickets', 'notification', $account->mail, user_preferred_language($account), array(
     'account' => $account,
     'item' => $item,
   ));
   if (!empty($result['result'])) {
-    droptickets_email_mark_sent(array($n->nid));
+    drop_tickets_email_mark_sent(array($n->nid));
     return TRUE;
   }
-  watchdog('droptickets', 'Could not email notification @nid to @name.', array('@nid' => $n->nid, '@name' => $account->name), WATCHDOG_WARNING);
+  watchdog('drop_tickets', 'Could not email notification @nid to @name.', array('@nid' => $n->nid, '@name' => $account->name), WATCHDOG_WARNING);
   return FALSE;
 }
 
@@ -179,13 +179,13 @@ function droptickets_email_send_notification($notification_id) {
  *   sent: blocked account, no email address, ticket deleted or hidden from
  *   the person.
  */
-function droptickets_email_item($n, $account) {
+function drop_tickets_email_item($n, $account) {
   if (empty($account->status) || empty($account->mail)) {
     return NULL;
   }
   $tickets = entity_load('drop_ticket', array($n->tid));
   $ticket = $tickets ? reset($tickets) : NULL;
-  if (!$ticket || droptickets_ticket_hidden($ticket, $account)) {
+  if (!$ticket || drop_tickets_ticket_hidden($ticket, $account)) {
     return NULL;
   }
 
@@ -214,12 +214,12 @@ function droptickets_email_item($n, $account) {
   }
 
   return array(
-    'label' => droptickets_ticket_label($ticket),
+    'label' => drop_tickets_ticket_label($ticket),
     'title' => $ticket->title,
     'url' => url('drop/tickets/' . $ticket->tid, array('absolute' => TRUE)),
     'message' => isset($messages[$n->type]) ? $messages[$n->type] : $n->type,
-    'excerpt' => droptickets_email_excerpt($html),
-    'reason' => droptickets_email_reason($n->type),
+    'excerpt' => drop_tickets_email_excerpt($html),
+    'reason' => drop_tickets_email_reason($n->type),
   );
 }
 
@@ -235,7 +235,7 @@ function droptickets_email_item($n, $account) {
  * @return string
  *   A short sentence fragment such as "you were mentioned".
  */
-function droptickets_email_reason($type) {
+function drop_tickets_email_reason($type) {
   switch ($type) {
     case 'mentioned':
       return t('you were mentioned');
@@ -262,7 +262,7 @@ function droptickets_email_reason($type) {
  * @return string
  *   Up to 600 characters of plain text.
  */
-function droptickets_email_excerpt($html) {
+function drop_tickets_email_excerpt($html) {
   if (trim((string) $html) === '') {
     return '';
   }
@@ -281,7 +281,7 @@ function droptickets_email_excerpt($html) {
  * @param int[] $notification_ids
  *   drop_notification row IDs.
  */
-function droptickets_email_mark_sent(array $notification_ids) {
+function drop_tickets_email_mark_sent(array $notification_ids) {
   if ($notification_ids) {
     db_update('drop_notification')
       ->fields(array('emailed' => REQUEST_TIME))
@@ -293,8 +293,8 @@ function droptickets_email_mark_sent(array $notification_ids) {
 /**
  * Cron: sends leftover every-notification emails and the daily digests.
  */
-function droptickets_email_cron() {
-  if (!droptickets_email_enabled()) {
+function drop_tickets_email_cron() {
+  if (!drop_tickets_email_enabled()) {
     return;
   }
 
@@ -304,7 +304,7 @@ function droptickets_email_cron() {
     ->fields('n', array('nid', 'uid'))
     ->condition('n.emailed', 0)
     ->condition('n.is_read', 0)
-    ->condition('n.type', droptickets_email_types(), 'IN')
+    ->condition('n.type', drop_tickets_email_types(), 'IN')
     ->condition('n.created', REQUEST_TIME - 86400, '>=')
     ->condition('n.created', REQUEST_TIME - 300, '<')
     ->orderBy('n.nid')
@@ -312,20 +312,20 @@ function droptickets_email_cron() {
     ->execute()
     ->fetchAll();
   foreach ($rows as $row) {
-    if (droptickets_email_mode($row->uid) === DROPTICKETS_EMAIL_EACH) {
-      droptickets_email_send_notification($row->nid);
+    if (drop_tickets_email_mode($row->uid) === DROP_TICKETS_EMAIL_EACH) {
+      drop_tickets_email_send_notification($row->nid);
     }
   }
 
   // Digests: people who chose one, last sent a day or more ago.
   $uids = db_select('drop_ticket_email_pref', 'p')
     ->fields('p', array('uid'))
-    ->condition('p.mode', DROPTICKETS_EMAIL_DIGEST)
+    ->condition('p.mode', DROP_TICKETS_EMAIL_DIGEST)
     ->condition('p.digest_sent', REQUEST_TIME - 86400, '<=')
     ->execute()
     ->fetchCol();
   foreach ($uids as $uid) {
-    droptickets_email_send_digest($uid);
+    drop_tickets_email_send_digest($uid);
   }
 }
 
@@ -338,7 +338,7 @@ function droptickets_email_cron() {
  * @return bool
  *   TRUE when a digest was sent.
  */
-function droptickets_email_send_digest($uid) {
+function drop_tickets_email_send_digest($uid) {
   $account = user_load($uid);
   if (!$account) {
     return FALSE;
@@ -349,7 +349,7 @@ function droptickets_email_send_digest($uid) {
     ->condition('n.uid', $uid)
     ->condition('n.emailed', 0)
     ->condition('n.is_read', 0)
-    ->condition('n.type', droptickets_email_types(), 'IN')
+    ->condition('n.type', drop_tickets_email_types(), 'IN')
     ->condition('n.created', REQUEST_TIME - 7 * 86400, '>=')
     ->orderBy('n.nid')
     ->execute()
@@ -362,25 +362,25 @@ function droptickets_email_send_digest($uid) {
   $nids = array();
   foreach ($rows as $n) {
     $nids[] = $n->nid;
-    $item = droptickets_email_item($n, $account);
+    $item = drop_tickets_email_item($n, $account);
     if ($item) {
       $items[] = $item;
     }
   }
   if (!$items) {
-    droptickets_email_mark_sent($nids);
+    drop_tickets_email_mark_sent($nids);
     return FALSE;
   }
 
-  $result = backdrop_mail('droptickets', 'digest', $account->mail, user_preferred_language($account), array(
+  $result = backdrop_mail('drop_tickets', 'digest', $account->mail, user_preferred_language($account), array(
     'account' => $account,
     'items' => $items,
   ));
   if (empty($result['result'])) {
-    watchdog('droptickets', 'Could not email the ticket digest to @name.', array('@name' => $account->name), WATCHDOG_WARNING);
+    watchdog('drop_tickets', 'Could not email the ticket digest to @name.', array('@name' => $account->name), WATCHDOG_WARNING);
     return FALSE;
   }
-  droptickets_email_mark_sent($nids);
+  drop_tickets_email_mark_sent($nids);
   db_update('drop_ticket_email_pref')
     ->fields(array('digest_sent' => REQUEST_TIME))
     ->condition('uid', $uid)
@@ -389,7 +389,7 @@ function droptickets_email_send_digest($uid) {
 }
 
 /**
- * Builds the notification and digest emails (called from droptickets_mail()).
+ * Builds the notification and digest emails (called from drop_tickets_mail()).
  *
  * @param string $key
  *   'notification' or 'digest'.
@@ -398,7 +398,7 @@ function droptickets_email_send_digest($uid) {
  * @param array $params
  *   'account' plus 'item' (notification) or 'items' (digest).
  */
-function droptickets_email_build($key, array &$message, array $params) {
+function drop_tickets_email_build($key, array &$message, array $params) {
   $options = array('langcode' => $message['language']->langcode);
   $site = config_get('system.core', 'site_name');
   $account = $params['account'];

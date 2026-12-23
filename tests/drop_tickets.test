@@ -1,7 +1,7 @@
 <?php
 /**
  * @file
- * Tests for the DropTickets module.
+ * Tests for the Drop Tickets module.
  */
 
 /**
@@ -96,18 +96,18 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets CRUD',
+      'name'        => 'Drop Tickets CRUD',
       'description' => 'Create, view, edit, and delete tickets via entity API and UI.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
-      'delete droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
+      'delete drop_tickets',
     ));
   }
 
@@ -202,7 +202,7 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
     $other = $this->createTestTicket($project, array('title' => 'Other ticket'));
     $this->backdropLogin($this->adminUser);
 
-    $this->assertEqual(droptickets_descendant_tids($parent->tid), array((int) $child->tid, (int) $grandchild->tid), 'Subtasks are found at every level.');
+    $this->assertEqual(drop_tickets_descendant_tids($parent->tid), array((int) $child->tid, (int) $grandchild->tid), 'Subtasks are found at every level.');
 
     $this->backdropPost('drop/tickets/' . $parent->tid . '/edit', array('parent_tid' => 'X: Parent ticket [' . $parent->tid . ']'), t('Update ticket'));
     $this->assertText('A ticket cannot be its own parent.', 'Choosing the ticket itself is refused.');
@@ -252,7 +252,7 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
     $target = $this->createTestTicket($other_project, array('title' => 'Prep for archive'));
     $this->backdropLogin($this->adminUser);
 
-    $reference = droptickets_ticket_label($target) . ': ' . $target->title . ' [' . $target->tid . ']';
+    $reference = drop_tickets_ticket_label($target) . ': ' . $target->title . ' [' . $target->tid . ']';
     foreach (array('Prep for archiv', (string) $target->tid, '#' . $target->ticket_number) as $search) {
       $response = $this->curlExec(array(
         CURLOPT_HTTPGET => TRUE,
@@ -279,14 +279,14 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
     $destination_title = str_pad('Destination ticket with a long email subject ', 255, 'x');
     $destination = $this->createTestTicket($project, array('title' => $destination_title, 'status' => 'in_progress'));
     $source = $this->createTestTicket($project, array('title' => 'Duplicate email', 'body' => 'Original email body.'));
-    $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
+    $manager = $this->backdropCreateUser(array('access drop_tickets', 'close drop_tickets'));
     $comment = $this->createTestComment($source, $this->adminUser->uid, 'Follow-up from the duplicate.');
     $source_path = 'drop/tickets/' . $source->tid;
     $destination_path = 'drop/tickets/' . $destination->tid;
     $this->backdropLogin($manager);
 
     $this->backdropPost($source_path . '/merge', array(
-      'ticket_ref' => droptickets_ticket_label($destination, $project) . ': ' . $destination->title . ' [' . $destination->tid . ']',
+      'ticket_ref' => drop_tickets_ticket_label($destination, $project) . ': ' . $destination->title . ' [' . $destination->tid . ']',
     ), t('Review merge'));
     $this->assertText('1 existing comment will move with its author and date.');
     $this->backdropPost(NULL, array(), t('Merge tickets'));
@@ -321,23 +321,23 @@ class DropTicketsCRUDTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'all_tickets')));
 
     $this->assertText('Comment count ticket', 'Ticket appears in the list.');
-    $this->assertRaw('droptickets-comment-count', 'Comment count badge element is present in the HTML.');
+    $this->assertRaw('drop-tickets-comment-count', 'Comment count badge element is present in the HTML.');
   }
 
   /**
    * Tests that the 'closed' status exists and is available as an option.
    */
   public function testClosedStatusExists() {
-    $options = droptickets_status_options();
-    $this->assertTrue(isset($options['closed']), '"closed" key exists in droptickets_status_options().');
-    $this->assertTrue(isset($options['done']), '"done" key exists in droptickets_status_options().');
+    $options = drop_tickets_status_options();
+    $this->assertTrue(isset($options['closed']), '"closed" key exists in drop_tickets_status_options().');
+    $this->assertTrue(isset($options['done']), '"done" key exists in drop_tickets_status_options().');
   }
 
   /**
    * Tests that 'closed' is not shown on the Kanban board.
    */
   public function testClosedNotOnKanban() {
-    $kanban = droptickets_kanban_statuses();
+    $kanban = drop_tickets_kanban_statuses();
     $this->assertFalse(isset($kanban['closed']), '"closed" status is not included in Kanban columns.');
   }
 
@@ -381,30 +381,30 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Access Control',
+      'name'        => 'Drop Tickets Access Control',
       'description' => 'Verifies that permissions gate ticket view, edit, and delete.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
 
     // A regular team member: can view and edit any ticket, cannot delete.
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
 
     // A user with explicit delete permission.
     $this->deleter = $this->backdropCreateUser(array(
-      'access droptickets',
-      'delete droptickets',
+      'access drop_tickets',
+      'delete drop_tickets',
     ));
 
     // Full administrator.
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -520,7 +520,7 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
   }
 
   /**
-   * Tests that a user with 'delete droptickets' + 'access droptickets' can delete.
+   * Tests that a user with 'delete drop_tickets' + 'access drop_tickets' can delete.
    */
   public function testExplicitDeletePermission() {
     $project = $this->createTestProject();
@@ -528,7 +528,7 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
     $this->backdropLogin($this->deleter);
 
     $this->backdropGet('drop/tickets/' . $ticket->tid . '/delete');
-    $this->assertResponse(200, 'User with "delete droptickets" can reach the delete page.');
+    $this->assertResponse(200, 'User with "delete drop_tickets" can reach the delete page.');
 
     $this->backdropPost(
       'drop/tickets/' . $ticket->tid . '/delete',
@@ -537,12 +537,12 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
     );
 
     $gone = entity_load('drop_ticket', array($ticket->tid), array(), TRUE);
-    $this->assertTrue(empty($gone), 'Ticket was deleted by user with explicit "delete droptickets" permission.');
+    $this->assertTrue(empty($gone), 'Ticket was deleted by user with explicit "delete drop_tickets" permission.');
   }
 
   /**
-   * Tests that plain 'access droptickets' alone cannot delete — guards the bug
-   * we fixed where team members needed 'administer droptickets' to edit, which
+   * Tests that plain 'access drop_tickets' alone cannot delete — guards the bug
+   * we fixed where team members needed 'administer drop_tickets' to edit, which
    * also granted them delete access.
    */
   public function testAccessAloneCannotDelete() {
@@ -552,7 +552,7 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
 
     $this->backdropGet('drop/tickets/' . $ticket->tid . '/delete');
     $this->assertResponse(403,
-      '"access droptickets" alone cannot reach the delete page — guards regression from permission fix.');
+      '"access drop_tickets" alone cannot reach the delete page — guards regression from permission fix.');
   }
 }
 
@@ -567,20 +567,20 @@ class DropTicketsCommentsTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Comments',
+      'name'        => 'Drop Tickets Comments',
       'description' => 'Comment creation, display, editing, ordering, and per-author access.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
   }
 
@@ -657,7 +657,7 @@ class DropTicketsCommentsTest extends DropTicketsTestBase {
    * Tests that comments are displayed oldest-first when order is set to ascending.
    */
   public function testCommentOrderAscending() {
-    config_set('droptickets.settings', 'comment_order', 'asc');
+    config_set('drop_tickets.settings', 'comment_order', 'asc');
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
@@ -692,7 +692,7 @@ class DropTicketsCommentsTest extends DropTicketsTestBase {
    * Tests that comments are displayed newest-first when order is set to descending.
    */
   public function testCommentOrderDescending() {
-    config_set('droptickets.settings', 'comment_order', 'desc');
+    config_set('drop_tickets.settings', 'comment_order', 'desc');
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
@@ -784,19 +784,19 @@ class DropTicketsReactionsTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Emoji Reactions',
+      'name'        => 'Drop Tickets Emoji Reactions',
       'description' => 'Emoji reactions can be added and removed via the correct AJAX endpoint.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
-    config_set('droptickets.settings', 'reactions_enabled', TRUE);
+    config_set('drop_tickets.settings', 'reactions_enabled', TRUE);
   }
 
   /**
@@ -857,9 +857,9 @@ class DropTicketsReactionsTest extends DropTicketsTestBase {
     $GLOBALS['user'] = $this->adminUser;
     $_POST['emoji'] = 'thumbsup';
     $_SERVER['REQUEST_METHOD'] = 'POST';
-    module_load_include('inc', 'droptickets', 'droptickets.pages');
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.pages');
     ob_start();
-    droptickets_react_ajax('ticket', $ticket->tid);
+    drop_tickets_react_ajax('ticket', $ticket->tid);
     ob_end_clean();
 
     $count = db_select('drop_ticket_reaction', 'r')
@@ -883,15 +883,15 @@ class DropTicketsReactionsTest extends DropTicketsTestBase {
     $GLOBALS['user'] = $this->adminUser;
     $_POST['emoji'] = 'thumbsup';
     $_SERVER['REQUEST_METHOD'] = 'POST';
-    module_load_include('inc', 'droptickets', 'droptickets.pages');
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.pages');
 
     // First call — add.
     ob_start();
-    droptickets_react_ajax('ticket', $ticket->tid);
+    drop_tickets_react_ajax('ticket', $ticket->tid);
     ob_end_clean();
     // Second call — remove.
     ob_start();
-    droptickets_react_ajax('ticket', $ticket->tid);
+    drop_tickets_react_ajax('ticket', $ticket->tid);
     ob_end_clean();
 
     $count = db_select('drop_ticket_reaction', 'r')
@@ -944,22 +944,22 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Workflow',
+      'name'        => 'Drop Tickets Workflow',
       'description' => 'Status transitions, close route, Kanban column rules, and cron auto-close.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
-    // Admin needs 'close droptickets' to set status to 'done' via the edit form.
+    parent::setUp('drop_tickets');
+    // Admin needs 'close drop_tickets' to set status to 'done' via the edit form.
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
-      'close droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
+      'close drop_tickets',
     ));
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
   }
 
@@ -987,7 +987,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
   }
 
   /**
-   * Tests that the 'done' option is not rendered for users without 'close droptickets'.
+   * Tests that the 'done' option is not rendered for users without 'close drop_tickets'.
    */
   public function testDoneOptionHiddenWithoutClosePermission() {
     $project = $this->createTestProject();
@@ -998,7 +998,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
     $this->assertResponse(200, 'Team member can access the edit form.');
 
     $done_option = $this->xpath('//select[@name="status"]/option[@value="done"]');
-    $this->assertTrue(empty($done_option), '"done" is not an option in the status select for users without "close droptickets".');
+    $this->assertTrue(empty($done_option), '"done" is not an option in the status select for users without "close drop_tickets".');
   }
 
   /**
@@ -1039,7 +1039,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that "closed" is not included in the Kanban board statuses.
    */
   public function testClosedExcludedFromKanban() {
-    $kanban = droptickets_kanban_statuses();
+    $kanban = drop_tickets_kanban_statuses();
     $this->assertFalse(isset($kanban['closed']), '"closed" status is not a Kanban column.');
   }
 
@@ -1047,18 +1047,18 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that "icebox" is not included in the Kanban board statuses.
    */
   public function testIceboxExcludedFromKanban() {
-    $kanban = droptickets_kanban_statuses();
+    $kanban = drop_tickets_kanban_statuses();
     $this->assertFalse(isset($kanban['icebox']), '"icebox" status is not a Kanban column.');
   }
 
   /**
-   * Tests that all expected statuses are present in droptickets_status_options().
+   * Tests that all expected statuses are present in drop_tickets_status_options().
    */
   public function testAllStatusOptionsPresent() {
-    $options  = droptickets_status_options();
+    $options  = drop_tickets_status_options();
     $expected = array('icebox', 'open', 'todo', 'in_progress', 'in_review', 'blocked', 'done', 'closed');
     foreach ($expected as $key) {
-      $this->assertTrue(isset($options[$key]), '"' . $key . '" is present in droptickets_status_options().');
+      $this->assertTrue(isset($options[$key]), '"' . $key . '" is present in drop_tickets_status_options().');
     }
   }
 
@@ -1066,9 +1066,9 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that cron auto-closes Done tickets older than the configured threshold.
    */
   public function testCronAutoClosesOldDoneTickets() {
-    config_set('droptickets.settings', 'auto_close_days', 7);
-    config_set('droptickets.settings', 'auto_close_from', 'done');
-    config_set('droptickets.settings', 'auto_close_to', 'closed');
+    config_set('drop_tickets.settings', 'auto_close_days', 7);
+    config_set('drop_tickets.settings', 'auto_close_from', 'done');
+    config_set('drop_tickets.settings', 'auto_close_to', 'closed');
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project, array('status' => 'done'));
@@ -1080,7 +1080,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
       ->condition('tid', $ticket->tid)
       ->execute();
 
-    droptickets_cron();
+    drop_tickets_cron();
 
     $saved = db_select('drop_ticket', 't')
       ->fields('t', array('status'))
@@ -1089,7 +1089,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
     $this->assertEqual('closed', $saved, 'Cron auto-closes a Done ticket whose changed time is beyond the threshold.');
 
     // A second run must not duplicate the event.
-    droptickets_cron();
+    drop_tickets_cron();
     $events = db_select('drop_ticket_event', 'e')
       ->fields('e', array('uid', 'message'))
       ->condition('tid', $ticket->tid)
@@ -1106,15 +1106,15 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that cron does NOT auto-close Done tickets newer than the threshold.
    */
   public function testCronDoesNotCloseRecentDoneTickets() {
-    config_set('droptickets.settings', 'auto_close_days', 7);
-    config_set('droptickets.settings', 'auto_close_from', 'done');
-    config_set('droptickets.settings', 'auto_close_to', 'closed');
+    config_set('drop_tickets.settings', 'auto_close_days', 7);
+    config_set('drop_tickets.settings', 'auto_close_from', 'done');
+    config_set('drop_tickets.settings', 'auto_close_to', 'closed');
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project, array('status' => 'done'));
 
     // The ticket's changed time defaults to REQUEST_TIME — well within 7 days.
-    droptickets_cron();
+    drop_tickets_cron();
 
     $saved = db_select('drop_ticket', 't')
       ->fields('t', array('status'))
@@ -1127,7 +1127,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that cron does not touch tickets that are already closed.
    */
   public function testCronDoesNotRecloseClosedTickets() {
-    config_set('droptickets.settings', 'auto_close_days', 7);
+    config_set('drop_tickets.settings', 'auto_close_days', 7);
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project, array('status' => 'closed'));
@@ -1138,7 +1138,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
       ->condition('tid', $ticket->tid)
       ->execute();
 
-    droptickets_cron();
+    drop_tickets_cron();
 
     $saved = db_select('drop_ticket', 't')
       ->fields('t', array('status'))
@@ -1151,7 +1151,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
    * Tests that cron does nothing when auto_close_days is set to 0 (disabled).
    */
   public function testCronDisabledWhenZero() {
-    config_set('droptickets.settings', 'auto_close_days', 0);
+    config_set('drop_tickets.settings', 'auto_close_days', 0);
 
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project, array('status' => 'done'));
@@ -1161,7 +1161,7 @@ class DropTicketsWorkflowTest extends DropTicketsTestBase {
       ->condition('tid', $ticket->tid)
       ->execute();
 
-    droptickets_cron();
+    drop_tickets_cron();
 
     $saved = db_select('drop_ticket', 't')
       ->fields('t', array('status'))
@@ -1182,17 +1182,17 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets List Filters',
+      'name'        => 'Drop Tickets List Filters',
       'description' => 'Status tabs, project filter, and text search on the ticket list.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -1278,7 +1278,7 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
    */
   public function testMyTicketsTab() {
     $project = $this->createTestProject();
-    $other = $this->backdropCreateUser(array('access droptickets'));
+    $other = $this->backdropCreateUser(array('access drop_tickets'));
     $this->createTestTicket($project, array('title' => 'Mine ticket', 'assignee_uid' => $this->adminUser->uid));
     $this->createTestTicket($project, array('title' => 'Their ticket', 'assignee_uid' => $other->uid));
     $this->backdropLogin($this->adminUser);
@@ -1298,7 +1298,7 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
    */
   public function testAssigneeNameFilters() {
     $project = $this->createTestProject();
-    $other = $this->backdropCreateUser(array('access droptickets'));
+    $other = $this->backdropCreateUser(array('access drop_tickets'));
     $this->createTestTicket($project, array('title' => 'Mine ticket', 'assignee_uid' => $this->adminUser->uid));
     $this->createTestTicket($project, array('title' => 'Their ticket', 'assignee_uid' => $other->uid));
     $this->backdropLogin($this->adminUser);
@@ -1319,18 +1319,18 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $parent = $this->createTestTicket($project, array('title' => 'Parent ticket'));
     $this->createTestTicket($project, array('title' => 'Child ticket', 'parent_tid' => $parent->tid));
     $this->backdropLogin($this->adminUser);
-    config_set('droptickets.settings', 'project_mode_enabled', TRUE);
+    config_set('drop_tickets.settings', 'project_mode_enabled', TRUE);
 
     $this->backdropGet('drop/tickets');
-    $this->assertRaw('droptickets-display-menu', 'The Display menu is on the page.');
-    $this->assertNoRaw('<details class="droptickets-display-menu"', 'The Display menu is not a details element (themes restyle those).');
+    $this->assertRaw('drop-tickets-display-menu', 'The Display menu is on the page.');
+    $this->assertNoRaw('<details class="drop-tickets-display-menu"', 'The Display menu is not a details element (themes restyle those).');
     $this->assertNoRaw('type="checkbox" name="show_children"', 'Show subtasks is no longer a checkbox in the filters.');
     $this->assertText('Child ticket', 'Subtasks show by default.');
-    $this->assertNoRaw('droptickets-hidden-notice', 'No hidden-subtasks notice while subtasks show.');
+    $this->assertNoRaw('drop-tickets-hidden-notice', 'No hidden-subtasks notice while subtasks show.');
 
-    $in_filters = $this->xpath('//div[contains(@class, "droptickets-filter-row")]//a[contains(@class, "droptickets-project-mode-btn")]');
+    $in_filters = $this->xpath('//div[contains(@class, "drop-tickets-filter-row")]//a[contains(@class, "drop-tickets-project-mode-btn")]');
     $this->assertEqual(count($in_filters), 1, 'Project Mode is in the filter row.');
-    $in_nav = $this->xpath('//div[contains(@class, "drop-snav__extras")]//a[contains(@class, "droptickets-project-mode-btn")]');
+    $in_nav = $this->xpath('//div[contains(@class, "drop-snav__extras")]//a[contains(@class, "drop-tickets-project-mode-btn")]');
     $this->assertEqual(count($in_nav), 0, 'Project Mode is not in the tabs row.');
 
     $this->clickLink(t('Hide subtasks'));
@@ -1340,7 +1340,7 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
 
     $this->clickLink(t('Show subtasks'));
     $this->assertText('Child ticket', 'The notice link shows the subtasks again.');
-    $this->assertNoRaw('droptickets-hidden-notice', 'The notice is gone once subtasks show.');
+    $this->assertNoRaw('drop-tickets-hidden-notice', 'The notice is gone once subtasks show.');
 
     // Old links that asked for subtasks still show them.
     $this->backdropGet('drop/tickets', array('query' => array('show_children' => 1)));
@@ -1355,26 +1355,26 @@ class DropTicketsListFilterTest extends DropTicketsTestBase {
     $ticket = $this->createTestTicket($project, array('title' => 'Mode ticket'));
     $this->backdropLogin($this->adminUser);
 
-    $this->assertFalse(config_get('droptickets.settings', 'project_mode_enabled'), 'Project Mode is off on a new site.');
+    $this->assertFalse(config_get('drop_tickets.settings', 'project_mode_enabled'), 'Project Mode is off on a new site.');
     foreach (array('drop/tickets', 'drop/tickets/reports/stale') as $path) {
       $this->backdropGet($path);
-      $this->assertNoRaw('droptickets-project-mode-btn', format_string('No Project Mode button on @path when it is off.', array('@path' => $path)));
+      $this->assertNoRaw('drop-tickets-project-mode-btn', format_string('No Project Mode button on @path when it is off.', array('@path' => $path)));
     }
     $this->backdropGet('drop/tickets', array('query' => array('enter_mode' => 1, 'pid' => $project->pid)));
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $this->assertNoRaw('droptickets-project-mode-label', 'No Project Mode bar on a ticket when it is off.');
+    $this->assertNoRaw('drop-tickets-project-mode-label', 'No Project Mode bar on a ticket when it is off.');
 
     $this->backdropPost('drop/tickets/settings', array('project_mode_enabled' => TRUE), t('Save configuration'));
     $this->backdropGet('drop/tickets');
-    $this->assertRaw('droptickets-project-mode-btn', 'The button shows once Project Mode is switched on.');
+    $this->assertRaw('drop-tickets-project-mode-btn', 'The button shows once Project Mode is switched on.');
     $this->backdropGet('drop/tickets', array('query' => array('enter_mode' => 1, 'pid' => $project->pid)));
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $this->assertRaw('droptickets-project-mode-label', 'The Project Mode bar shows on a ticket once entered.');
+    $this->assertRaw('drop-tickets-project-mode-label', 'The Project Mode bar shows on a ticket once entered.');
 
     // Switching it off again hides the saved state as well.
     $this->backdropPost('drop/tickets/settings', array('project_mode_enabled' => FALSE), t('Save configuration'));
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $this->assertNoRaw('droptickets-project-mode-label', 'The bar goes away when Project Mode is switched off.');
+    $this->assertNoRaw('drop-tickets-project-mode-label', 'The bar goes away when Project Mode is switched off.');
   }
 
   /**
@@ -1461,17 +1461,17 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Display',
+      'name'        => 'Drop Tickets Display',
       'description' => 'Comment count badges, ticket label formatting, and priority ordering.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -1488,7 +1488,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'all_tickets')));
-    $this->assertRaw('droptickets-comment-count--none', 'Zero-comment badge element is present on the list.');
+    $this->assertRaw('drop-tickets-comment-count--none', 'Zero-comment badge element is present on the list.');
   }
 
   /**
@@ -1503,7 +1503,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'all_tickets')));
-    $this->assertRaw('<span class="droptickets-comment-count">3</span>', 'Comment count badge shows "3" for a ticket with three comments.');
+    $this->assertRaw('<span class="drop-tickets-comment-count">3</span>', 'Comment count badge shows "3" for a ticket with three comments.');
   }
 
   /**
@@ -1516,11 +1516,11 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'all_tickets')));
-    $this->assertRaw('<span class="droptickets-comment-count">1</span>', 'Count shows 1 before adding second comment.');
+    $this->assertRaw('<span class="drop-tickets-comment-count">1</span>', 'Count shows 1 before adding second comment.');
 
     $this->createTestComment($ticket, $this->adminUser->uid, 'Second comment.');
     $this->backdropGet('drop/tickets', array('query' => array('status' => 'all_tickets')));
-    $this->assertRaw('<span class="droptickets-comment-count">2</span>', 'Count shows 2 after adding second comment.');
+    $this->assertRaw('<span class="drop-tickets-comment-count">2</span>', 'Count shows 2 after adding second comment.');
   }
 
   // -------------------------------------------------------------------------
@@ -1539,7 +1539,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $project->save();
 
     $ticket = $this->createTestTicket($project);
-    $label  = droptickets_ticket_label($ticket, $project);
+    $label  = drop_tickets_ticket_label($ticket, $project);
 
     $this->assertTrue((bool) preg_match('/^PROJ-\d+$/', $label), 'Label with prefix follows PREFIX-N format (got: ' . $label . ').');
   }
@@ -1556,7 +1556,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $project->save();
 
     $ticket = $this->createTestTicket($project);
-    $label  = droptickets_ticket_label($ticket, $project);
+    $label  = drop_tickets_ticket_label($ticket, $project);
 
     $this->assertTrue((bool) preg_match('/^#\d+$/', $label), 'Label without prefix follows #N format (got: ' . $label . ').');
   }
@@ -1576,7 +1576,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $label = droptickets_ticket_label($ticket, $project);
+    $label = drop_tickets_ticket_label($ticket, $project);
     $this->assertText($label, 'Ticket label "' . $label . '" appears on the view page.');
   }
 
@@ -1595,7 +1595,7 @@ class DropTicketsDisplayTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
 
     $this->backdropGet('drop/tickets');
-    $label = droptickets_ticket_label($ticket, $project);
+    $label = drop_tickets_ticket_label($ticket, $project);
     $this->assertText($label, 'Ticket label "' . $label . '" appears on the list page.');
   }
 
@@ -1665,25 +1665,25 @@ class DropTicketsActivityLogTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Activity Log',
+      'name'        => 'Drop Tickets Activity Log',
       'description' => 'Verifies that activity events are recorded on ticket create and field changes.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'drop_tickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
-      'administer droptickets',
-      'access droptickets',
+      'administer drop_tickets',
+      'access drop_tickets',
     ));
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
     $this->deleter = $this->backdropCreateUser(array(
-      'access droptickets',
-      'delete droptickets',
+      'access drop_tickets',
+      'delete drop_tickets',
     ));
   }
 
@@ -1780,8 +1780,8 @@ class DropTicketsActivityLogTest extends DropTicketsTestBase {
     $this->backdropPost($path . '/edit', array('status' => 'open'), t('Update ticket'));
     $this->backdropGet($path);
 
-    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "droptickets-event--closed")]')), 'Closing adds one divider.');
-    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "droptickets-event--reopened")]')), 'Reopening adds one divider.');
+    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "drop-tickets-event--closed")]')), 'Closing adds one divider.');
+    $this->assertEqual(1, count($this->xpath('//div[contains(@class, "drop-tickets-event--reopened")]')), 'Reopening adds one divider.');
     $this->assertText('reopened 1×', 'The header counts the logged reopen.');
   }
 
@@ -1823,25 +1823,25 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Read/Unread Comments',
+      'name'        => 'Drop Tickets Read/Unread Comments',
       'description' => 'Verifies that comments posted after a user\'s last visit are marked as unread.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'droptickets');
+    parent::setUp('drop_suite', 'drop_crm', 'entity_plus', 'drop_tickets');
 
     $this->adminUser = $this->backdropCreateUser(array(
-      'administer droptickets',
-      'access droptickets',
+      'administer drop_tickets',
+      'access drop_tickets',
     ));
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
     $this->deleter = $this->backdropCreateUser(array(
-      'access droptickets',
-      'delete droptickets',
+      'access drop_tickets',
+      'delete drop_tickets',
     ));
   }
 
@@ -1851,11 +1851,11 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
   public function testUnreadCommentShowsNewBadge() {
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
-    $reader  = $this->backdropCreateUser(array('access droptickets'));
+    $reader  = $this->backdropCreateUser(array('access drop_tickets'));
     $past    = REQUEST_TIME - 3600;
 
     // Simulate that the reader last visited the ticket one hour ago.
-    db_merge('droptickets_comment_read')
+    db_merge('drop_tickets_comment_read')
       ->key(array('uid' => $reader->uid, 'tid' => $ticket->tid))
       ->fields(array('last_read' => $past))
       ->execute();
@@ -1872,7 +1872,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
     $this->backdropLogin($reader);
     $this->backdropGet('drop/tickets/' . $ticket->tid);
 
-    $this->assertRaw('droptickets-comment--unread', 'Unread comment has the unread CSS class.');
+    $this->assertRaw('drop-tickets-comment--unread', 'Unread comment has the unread CSS class.');
     $this->assertText('New', '"New" badge appears for the unread comment.');
   }
 
@@ -1882,7 +1882,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
   public function testReadCommentHasNoNewBadge() {
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
-    $reader  = $this->backdropCreateUser(array('access droptickets'));
+    $reader  = $this->backdropCreateUser(array('access drop_tickets'));
     $past    = REQUEST_TIME - 3600;
 
     // Insert a comment from one hour ago.
@@ -1895,7 +1895,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
     $comment->save();
 
     // Simulate that the reader last visited 30 minutes ago (after the comment).
-    db_merge('droptickets_comment_read')
+    db_merge('drop_tickets_comment_read')
       ->key(array('uid' => $reader->uid, 'tid' => $ticket->tid))
       ->fields(array('last_read' => $past + 1800))
       ->execute();
@@ -1903,7 +1903,7 @@ class DropTicketsReadUnreadTest extends DropTicketsTestBase {
     $this->backdropLogin($reader);
     $this->backdropGet('drop/tickets/' . $ticket->tid);
 
-    $this->assertNoRaw('droptickets-comment--unread', 'Comment read before last visit has no unread class.');
+    $this->assertNoRaw('drop-tickets-comment--unread', 'Comment read before last visit has no unread class.');
   }
 }
 
@@ -1918,17 +1918,17 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Discussion Type',
+      'name'        => 'Drop Tickets Discussion Type',
       'description' => 'Discussion tickets: no project required, default status, status labels.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -1989,10 +1989,10 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
   }
 
   /**
-   * droptickets_all_status_options() includes disc_* keys alongside regular ones.
+   * drop_tickets_all_status_options() includes disc_* keys alongside regular ones.
    */
   public function testAllStatusOptionsIncludesDiscussionStatuses() {
-    $options = droptickets_all_status_options();
+    $options = drop_tickets_all_status_options();
     $this->assertTrue(isset($options['disc_open']),      'disc_open is in all_status_options.');
     $this->assertTrue(isset($options['disc_active']),    'disc_active is in all_status_options.');
     $this->assertTrue(isset($options['disc_concluded']), 'disc_concluded is in all_status_options.');
@@ -2014,7 +2014,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
     }
 
     $this->backdropLogin($this->adminUser);
-    $links = droptickets_drop_section_links('tickets');
+    $links = drop_tickets_drop_section_links('tickets');
     $this->assertTrue(isset($links['discussions']), 'Discussions section link is present.');
     $this->assertEqual(2, $links['discussions']['badge'], 'Badge counts disc_open + disc_active but excludes disc_concluded.');
   }
@@ -2047,7 +2047,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
 
     // Grab a valid CSRF token by visiting any page first.
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $token = backdrop_get_token('droptickets_inline_status');
+    $token = backdrop_get_token('drop_tickets_inline_status');
 
     $response = $this->rawPost('drop/tickets/' . $ticket->tid . '/inline-status', array(
       'status' => 'icebox',
@@ -2076,7 +2076,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
     ));
 
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $token = backdrop_get_token('droptickets_inline_status');
+    $token = backdrop_get_token('drop_tickets_inline_status');
 
     $response = $this->rawPost('drop/tickets/' . $ticket->tid . '/inline-status', array(
       'status' => 'disc_active',
@@ -2113,7 +2113,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
 
   /**
    * The ticket list's Type filter, and the note about discussions it leaves
-   * out (TeamTriplo/drop_suites_lab#7).
+   * out.
    */
   public function testListTypeFilter() {
     $project = $this->createTestProject();
@@ -2127,7 +2127,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
     $this->assertText('Work item', 'All work lists ordinary tickets.');
     $this->assertNoText('Open talk', 'All work leaves discussions out.');
     $this->assertText('1 open discussion is not shown here.', 'The list says it leaves a discussion out.');
-    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "droptickets-hidden-notice")]/a[text()="Show discussions" and contains(@href, "type=discussion")]'), 'The note links to the discussions.');
+    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "drop-tickets-hidden-notice")]/a[text()="Show discussions" and contains(@href, "type=discussion")]'), 'The note links to the discussions.');
     $this->assertTrue((bool) $this->xpath('//select[@name="type"]/option[@value="" and @selected]'), 'The Type filter starts on All work.');
 
     // One type.
@@ -2153,7 +2153,7 @@ class DropTicketsDiscussionTest extends DropTicketsTestBase {
     $this->assertTrue((bool) $this->xpath('//select[@name="type"]//option[@value="discussion" and @selected]'), 'The old link selects the Discussion type.');
 
     // The Discussions tab is the Type filter.
-    $links = droptickets_drop_section_links('tickets');
+    $links = drop_tickets_drop_section_links('tickets');
     $this->assertEqual($links['discussions']['options']['query'], array('type' => 'discussion'), 'The Discussions tab links to the Discussion type.');
   }
 }
@@ -2165,17 +2165,17 @@ class DropTicketsKindFormsTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets milestone and discussion forms',
+      'name'        => 'Drop Tickets milestone and discussion forms',
       'description' => 'Milestones and discussions have their own Add links and forms, and keep values their form does not show.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
     $this->backdropLogin($this->adminUser);
   }
@@ -2218,7 +2218,7 @@ class DropTicketsKindFormsTest extends DropTicketsTestBase {
 
     $this->backdropGet('drop/tickets/' . $milestone->tid);
     $this->assertText('No target date');
-    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'Its type cannot be changed on its page.');
+    $this->assertFalse($this->xpath('//select[contains(@class, "drop-tickets-type-inline-select")]'), 'Its type cannot be changed on its page.');
     $this->backdropGet('drop/tickets/overview');
     $this->assertText('No target date', 'The Overview says so too.');
   }
@@ -2227,7 +2227,7 @@ class DropTicketsKindFormsTest extends DropTicketsTestBase {
    * A discussion gets a decision date to change or clear, and no project.
    */
   public function testAddDiscussion() {
-    state_set('droptickets_last_pid_' . $this->adminUser->uid, $this->createTestProject()->pid);
+    state_set('drop_tickets_last_pid_' . $this->adminUser->uid, $this->createTestProject()->pid);
     $this->backdropGet('drop/tickets/add/discussion');
     foreach (array('Topic', 'What do we need to decide?', 'Facilitator', 'Decision by') as $label) {
       $this->assertText($label);
@@ -2310,36 +2310,36 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Notifications',
+      'name'        => 'Drop Tickets Notifications',
       'description' => 'Notification count reflects distinct tickets; last-used project persists.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
   /**
-   * droptickets_unread_count() returns distinct ticket count, not event count.
+   * drop_tickets_unread_count() returns distinct ticket count, not event count.
    */
   public function testUnreadCountDistinctTickets() {
     $project = $this->createTestProject();
     $ticket1 = $this->createTestTicket($project, array('title' => 'Ticket A'));
     $ticket2 = $this->createTestTicket($project, array('title' => 'Ticket B'));
     $uid     = $this->adminUser->uid;
-    $actor   = $this->backdropCreateUser(array('access droptickets'));
+    $actor   = $this->backdropCreateUser(array('access drop_tickets'));
 
     // 2 notifications on ticket1, 1 on ticket2 = 3 events across 2 tickets.
-    droptickets_notify_create($uid, $ticket1->tid, NULL, 'updated',   $actor->uid);
-    droptickets_notify_create($uid, $ticket1->tid, NULL, 'commented', $actor->uid);
-    droptickets_notify_create($uid, $ticket2->tid, NULL, 'updated',   $actor->uid);
+    drop_tickets_notify_create($uid, $ticket1->tid, NULL, 'updated',   $actor->uid);
+    drop_tickets_notify_create($uid, $ticket1->tid, NULL, 'commented', $actor->uid);
+    drop_tickets_notify_create($uid, $ticket2->tid, NULL, 'updated',   $actor->uid);
 
-    $count = droptickets_unread_count($uid);
+    $count = drop_tickets_unread_count($uid);
     $this->assertEqual(2, $count, 'Unread count is 2 distinct tickets, not 3 events.');
   }
 
@@ -2350,19 +2350,19 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
     $uid     = $this->adminUser->uid;
-    $actor   = $this->backdropCreateUser(array('access droptickets'));
+    $actor   = $this->backdropCreateUser(array('access drop_tickets'));
 
-    droptickets_notify_create($uid, $ticket->tid, NULL, 'updated',   $actor->uid);
-    droptickets_notify_create($uid, $ticket->tid, NULL, 'commented', $actor->uid);
+    drop_tickets_notify_create($uid, $ticket->tid, NULL, 'updated',   $actor->uid);
+    drop_tickets_notify_create($uid, $ticket->tid, NULL, 'commented', $actor->uid);
 
-    $this->assertEqual(1, droptickets_unread_count($uid), 'One unread ticket before marking read.');
+    $this->assertEqual(1, drop_tickets_unread_count($uid), 'One unread ticket before marking read.');
 
     db_update('drop_notification')
       ->fields(array('is_read' => 1))
       ->condition('uid', $uid)
       ->execute();
 
-    $this->assertEqual(0, droptickets_unread_count($uid), 'Zero unread tickets after marking all read.');
+    $this->assertEqual(0, drop_tickets_unread_count($uid), 'Zero unread tickets after marking all read.');
   }
 
   /**
@@ -2372,15 +2372,15 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
     $uid     = $this->adminUser->uid;
-    $actor   = $this->backdropCreateUser(array('access droptickets'));
+    $actor   = $this->backdropCreateUser(array('access drop_tickets'));
 
     // Three events on the same ticket in rapid succession, each its own save
     // (one save gives one notification at most: see DropTicketsEmailTest).
-    droptickets_notify_create($uid, $ticket->tid, NULL, 'commented',  $actor->uid);
-    backdrop_static_reset('droptickets_notify_create');
-    droptickets_notify_create($uid, $ticket->tid, NULL, 'mentioned',  $actor->uid);
-    backdrop_static_reset('droptickets_notify_create');
-    droptickets_notify_create($uid, $ticket->tid, NULL, 'updated',    $actor->uid);
+    drop_tickets_notify_create($uid, $ticket->tid, NULL, 'commented',  $actor->uid);
+    backdrop_static_reset('drop_tickets_notify_create');
+    drop_tickets_notify_create($uid, $ticket->tid, NULL, 'mentioned',  $actor->uid);
+    backdrop_static_reset('drop_tickets_notify_create');
+    drop_tickets_notify_create($uid, $ticket->tid, NULL, 'updated',    $actor->uid);
 
     $count = db_select('drop_notification', 'n')
       ->condition('n.uid', $uid)
@@ -2400,10 +2400,10 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
     $ticket1 = $this->createTestTicket($project, array('title' => 'Ticket A'));
     $ticket2 = $this->createTestTicket($project, array('title' => 'Ticket B'));
     $uid     = $this->adminUser->uid;
-    $actor   = $this->backdropCreateUser(array('access droptickets'));
+    $actor   = $this->backdropCreateUser(array('access drop_tickets'));
 
-    droptickets_notify_create($uid, $ticket1->tid, NULL, 'updated', $actor->uid);
-    droptickets_notify_create($uid, $ticket2->tid, NULL, 'updated', $actor->uid);
+    drop_tickets_notify_create($uid, $ticket1->tid, NULL, 'updated', $actor->uid);
+    drop_tickets_notify_create($uid, $ticket2->tid, NULL, 'updated', $actor->uid);
 
     $count = db_select('drop_notification', 'n')
       ->condition('n.uid', $uid)
@@ -2419,9 +2419,9 @@ class DropTicketsNotificationsTest extends DropTicketsTestBase {
     $project = $this->createTestProject('My Project');
     $uid     = $this->adminUser->uid;
 
-    state_set('droptickets_last_pid_' . $uid, $project->pid);
+    state_set('drop_tickets_last_pid_' . $uid, $project->pid);
 
-    $retrieved = state_get('droptickets_last_pid_' . $uid, NULL);
+    $retrieved = state_get('drop_tickets_last_pid_' . $uid, NULL);
     $this->assertEqual($project->pid, $retrieved, 'Last-used project pid stored and retrieved via state API.');
 
     $this->backdropLogin($this->adminUser);
@@ -2437,17 +2437,17 @@ class DropTicketsInlinePriorityTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Inline Priority',
+      'name'        => 'Drop Tickets Inline Priority',
       'description' => 'Changing priority from the ticket view page saves correctly via AJAX.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -2500,18 +2500,18 @@ class DropTicketsFlagRedirectTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets flag redirect',
+      'name'        => 'Drop Tickets flag redirect',
       'description' => 'Flagging or unflagging a ticket from its view page returns the person to that page.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
-      'flag droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
+      'flag drop_tickets',
     ));
   }
 
@@ -2544,7 +2544,7 @@ class DropTicketsFlagRedirectTest extends DropTicketsTestBase {
 
     // The sidebar has one toggle link per flag type, each carrying a
     // destination parameter back to this page.
-    $toggles = $this->xpath('//a[contains(@class, "droptickets-flag-toggle")]');
+    $toggles = $this->xpath('//a[contains(@class, "drop-tickets-flag-toggle")]');
     $this->assertTrue(!empty($toggles), 'The ticket view page has flag toggle links.');
     $href = (string) $toggles[0]['href'];
     $this->assertTrue(strpos($href, 'destination=') !== FALSE, 'The flag toggle link has a destination parameter.');
@@ -2585,17 +2585,17 @@ class DropTicketsImportedExclusionTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets imported exclusion',
+      'name'        => 'Drop Tickets imported exclusion',
       'description' => 'Imported tickets are hidden from Review, Recent, and Stale pages by default and visible with the Imported filter.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -2654,17 +2654,17 @@ class DropTicketsSortTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets list sort',
+      'name'        => 'Drop Tickets list sort',
       'description' => 'All tickets sorts by recent activity (default) or priority, old Recent links redirect, and the triage count moved to the list.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -2684,9 +2684,9 @@ class DropTicketsSortTest extends DropTicketsTestBase {
     $this->assertText('Last activity', 'The list has a Last activity column.');
     $selected = $this->xpath('//select[@name="sort"]/option[@selected]');
     $this->assertEqual((string) $selected[0]['value'], 'recent', 'Recently active is the default sort.');
-    $first = $this->xpath('//form[contains(@class, "droptickets-filter-form")]//select[1]');
+    $first = $this->xpath('//form[contains(@class, "drop-tickets-filter-form")]//select[1]');
     $this->assertEqual((string) $first[0]['name'], 'sort', 'Sort is the first control in the filter row.');
-    $this->assertRaw('class="droptickets-sort"', 'Sort has its own wrapper, styled apart from the filters.');
+    $this->assertRaw('class="drop-tickets-sort"', 'Sort has its own wrapper, styled apart from the filters.');
 
     // A newer comment counts as activity.
     $comment = $this->createTestComment($urgent, $this->adminUser->uid);
@@ -2719,7 +2719,7 @@ class DropTicketsSortTest extends DropTicketsTestBase {
   /**
    * Saving from the ticket page returns to it; deleting returns to the list.
    *
-   * Tim, 2026-12-21 (tid 970): an edit started on the ticket page returns to
+   * An edit started on the ticket page returns to
    * the ticket page, which still remembers the sorted, filtered list.
    */
   public function testEditAndDeleteReturnToSortedList() {
@@ -2750,13 +2750,13 @@ class DropTicketsSortTest extends DropTicketsTestBase {
   public function testTriageCountOnList() {
     $holding_project = $this->createTestProject('Unassigned');
     $client_project = $this->createTestProject('Client project');
-    config_set('droptickets.settings', 'triage_pid', (int) $holding_project->pid);
+    config_set('drop_tickets.settings', 'triage_pid', (int) $holding_project->pid);
     $ticket = $this->createTestTicket($holding_project, array('title' => 'Incoming support email'));
     $this->createTestTicket($holding_project, array('title' => 'Closed support email', 'status' => 'closed'));
     $this->createTestTicket($holding_project, array('title' => 'Imported support email', 'import_id' => 'JIRA-1'));
     $this->createTestTicket($client_project, array('title' => 'Assigned to a project'));
-    $manager = $this->backdropCreateUser(array('access droptickets', 'close droptickets'));
-    $member = $this->backdropCreateUser(array('access droptickets'));
+    $manager = $this->backdropCreateUser(array('access drop_tickets', 'close drop_tickets'));
+    $member = $this->backdropCreateUser(array('access drop_tickets'));
 
     $this->backdropLogin($manager);
     $this->backdropGet('drop/tickets', array('query' => array('pid' => $client_project->pid)));
@@ -2806,24 +2806,22 @@ class DropTicketsSortTest extends DropTicketsTestBase {
  * Mirrors DropTicketsRecentFilterRoundTripTest — extracts whatever URL
  * the form claims to submit to and verifies it resolves, so it survives
  * future path renames.
- *
- * tid 616.
  */
 class DropTicketsStaleFilterRoundTripTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Stale filter round-trip',
+      'name'        => 'Drop Tickets Stale filter round-trip',
       'description' => 'The Stale report filter form submits to a URL that resolves (not 404).',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -2835,7 +2833,7 @@ class DropTicketsStaleFilterRoundTripTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets/reports/stale');
     $this->assertResponse(200);
 
-    $forms = $this->xpath('//form[contains(@class, "droptickets-filter-form")]');
+    $forms = $this->xpath('//form[contains(@class, "drop-tickets-filter-form")]');
     $this->assertTrue(!empty($forms), 'Stale report renders a filter form.');
     $action_url = (string) $forms[0]['action'];
     $this->assertTrue(!empty($action_url), 'Filter form has an action attribute.');
@@ -2852,41 +2850,41 @@ class DropTicketsStaleFilterRoundTripTest extends DropTicketsTestBase {
 //
 // Regression test for the bug where team members got 403 when trying to
 // download attachments from tickets they could otherwise view. The fix was
-// to implement droptickets_file_download() so droptickets explicitly grants
+// to implement drop_tickets_file_download() so drop_tickets explicitly grants
 // file access to anyone who can view the parent ticket.
 // ---------------------------------------------------------------------------
 
 /**
- * Tests the droptickets_file_download() hook.
+ * Tests the drop_tickets_file_download() hook.
  */
 class DropTicketsFileAccessTest extends DropTicketsTestBase {
 
-  /** @var object User with no droptickets access. */
+  /** @var object User with no drop_tickets access. */
   protected $outsider;
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets File Download Access',
+      'name'        => 'Drop Tickets File Download Access',
       'description' => 'Private ticket attachments are downloadable by anyone who can view the parent ticket.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
 
     // A plain team member — the user profile that previously triggered the
     // access-denied bug.
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
     ));
 
-    // A user with no droptickets access at all — used as the negative case.
+    // A user with no drop_tickets access at all — used as the negative case.
     $this->outsider = $this->backdropCreateUser();
 
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -2954,7 +2952,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
   }
 
   /**
-   * A team member with plain 'access droptickets' can download ticket
+   * A team member with plain 'access drop_tickets' can download ticket
    * attachments.
    */
   public function testTeamMemberCanDownloadAttachment() {
@@ -2982,7 +2980,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
   }
 
   /**
-   * A user without 'access droptickets' is denied even though the file
+   * A user without 'access drop_tickets' is denied even though the file
    * is attached to a ticket.
    */
   public function testOutsiderCannotDownloadAttachment() {
@@ -2992,7 +2990,7 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
 
     $this->backdropLogin($this->outsider);
     $this->backdropGet($this->privateFileDownloadPath($file));
-    $this->assertResponse(403, 'Outsider without droptickets access is denied.');
+    $this->assertResponse(403, 'Outsider without drop_tickets access is denied.');
   }
 
   /**
@@ -3031,9 +3029,9 @@ class DropTicketsFileAccessTest extends DropTicketsTestBase {
     $this->backdropGet($this->privateFileDownloadPath($file));
     // Critical assertion: no 500. Whether the specific response is 200
     // or 403 depends on what other modules say — we only care that
-    // droptickets_file_download() returns NULL cleanly and passes the
+    // drop_tickets_file_download() returns NULL cleanly and passes the
     // decision along without crashing.
-    $this->assertNotEqual($this->backdropGetHeader('status'), '500', 'droptickets_file_download() does not crash on unrelated files.');
+    $this->assertNotEqual($this->backdropGetHeader('status'), '500', 'drop_tickets_file_download() does not crash on unrelated files.');
   }
 }
 
@@ -3057,18 +3055,18 @@ class DropTicketsTriageFlagTest extends DropTicketsTestBase {
   protected $newFlag;
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->triageProject = $this->createTestProject('Unassigned');
     $this->realProject   = $this->createTestProject('Client work');
-    config_set('droptickets.settings', 'triage_pid', (int) $this->triageProject->pid);
-    $this->newFlag = droptickets_new_flag_tid();
+    config_set('drop_tickets.settings', 'triage_pid', (int) $this->triageProject->pid);
+    $this->newFlag = drop_tickets_new_flag_tid();
   }
 
   /**
    * Returns TRUE if the ticket currently carries the New flag.
    */
   protected function hasNewFlag($ticket) {
-    return in_array($this->newFlag, droptickets_ticket_flags_load($ticket->tid));
+    return in_array($this->newFlag, drop_tickets_ticket_flags_load($ticket->tid));
   }
 
   /**
@@ -3088,7 +3086,7 @@ class DropTicketsTriageFlagTest extends DropTicketsTestBase {
    */
   public function testInstallSeedsNewFlag() {
     $this->assertTrue($this->newFlag > 0, 'A New flag type is selected after install.');
-    $types = droptickets_flag_types_load();
+    $types = drop_tickets_flag_types_load();
     $this->assertEqual($types[$this->newFlag]->name, 'New', 'The selected flag type is called New.');
   }
 
@@ -3141,9 +3139,9 @@ class DropTicketsTriageFlagTest extends DropTicketsTestBase {
    * Choosing "None" for the flag turns the feature off.
    */
   public function testFeatureCanBeTurnedOff() {
-    config_set('droptickets.settings', 'new_flag_tid', 0);
+    config_set('drop_tickets.settings', 'new_flag_tid', 0);
     $ticket = $this->createTestTicket($this->triageProject);
-    $this->assertEqual(droptickets_ticket_flags_load($ticket->tid), array(), 'No flag is added when the setting is None.');
+    $this->assertEqual(drop_tickets_ticket_flags_load($ticket->tid), array(), 'No flag is added when the setting is None.');
   }
 
 }
@@ -3154,13 +3152,13 @@ class DropTicketsTriageFlagTest extends DropTicketsTestBase {
 class DropTicketsFlagCountTest extends DropTicketsTestBase {
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     // Keep the automatic New flag out of the way of these counts.
-    config_set('droptickets.settings', 'new_flag_tid', 0);
+    config_set('drop_tickets.settings', 'new_flag_tid', 0);
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
-      'flag droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
+      'flag drop_tickets',
     ));
   }
 
@@ -3174,8 +3172,8 @@ class DropTicketsFlagCountTest extends DropTicketsTestBase {
       'parent'     => array(0),
     ));
     taxonomy_term_save($term);
-    backdrop_static_reset('droptickets_flag_types_load');
-    return array_slice(array_keys(droptickets_flag_types_load()), 0, 2);
+    backdrop_static_reset('drop_tickets_flag_types_load');
+    return array_slice(array_keys(drop_tickets_flag_types_load()), 0, 2);
   }
 
   /**
@@ -3185,15 +3183,15 @@ class DropTicketsFlagCountTest extends DropTicketsTestBase {
     list($first, $second) = $this->twoFlagTypes();
     $project = $this->createTestProject();
     $ticket  = $this->createTestTicket($project);
-    droptickets_ticket_flag_set($ticket->tid, $first);
-    droptickets_ticket_flag_set($ticket->tid, $second);
+    drop_tickets_ticket_flag_set($ticket->tid, $first);
+    drop_tickets_ticket_flag_set($ticket->tid, $second);
 
-    $this->assertEqual(droptickets_flagged_ticket_count(), 1, 'A ticket with two flags counts as one flagged ticket.');
+    $this->assertEqual(drop_tickets_flagged_ticket_count(), 1, 'A ticket with two flags counts as one flagged ticket.');
 
     $this->backdropLogin($this->adminUser);
     $this->backdropGet('drop/tickets/flagged');
     $this->assertResponse(200);
-    $this->assertRaw(t('All') . ' <span class="droptickets-flag-pill-count">1</span>', 'The All pill shows one ticket.');
+    $this->assertRaw(t('All') . ' <span class="drop-tickets-flag-pill-count">1</span>', 'The All pill shows one ticket.');
   }
 
   /**
@@ -3204,15 +3202,15 @@ class DropTicketsFlagCountTest extends DropTicketsTestBase {
     $project = $this->createTestProject();
     $keep    = $this->createTestTicket($project, array('title' => 'Keep'));
     $remove  = $this->createTestTicket($project, array('title' => 'Remove'));
-    droptickets_ticket_flag_set($keep->tid, $first);
-    droptickets_ticket_flag_set($remove->tid, $first);
-    $this->assertEqual(droptickets_flagged_ticket_count(), 2, 'Two flagged tickets before the delete.');
+    drop_tickets_ticket_flag_set($keep->tid, $first);
+    drop_tickets_ticket_flag_set($remove->tid, $first);
+    $this->assertEqual(drop_tickets_flagged_ticket_count(), 2, 'Two flagged tickets before the delete.');
 
     $remove->delete();
 
     $left = db_query('SELECT COUNT(*) FROM {drop_ticket_flag} WHERE tid = :tid', array(':tid' => $remove->tid))->fetchField();
     $this->assertEqual($left, 0, 'The deleted ticket has no flags left in the database.');
-    $this->assertEqual(droptickets_flagged_ticket_count(), 1, 'The flagged count drops after the delete.');
+    $this->assertEqual(drop_tickets_flagged_ticket_count(), 1, 'The flagged count drops after the delete.');
   }
 
   /**
@@ -3223,7 +3221,7 @@ class DropTicketsFlagCountTest extends DropTicketsTestBase {
     db_insert('drop_ticket_flag')
       ->fields(array('tid' => 999999, 'type_tid' => $first, 'created' => REQUEST_TIME, 'flagged_by' => 1))
       ->execute();
-    $this->assertEqual(droptickets_flagged_ticket_count(), 0, 'A flag on a ticket that no longer exists is not counted.');
+    $this->assertEqual(drop_tickets_flagged_ticket_count(), 0, 'A flag on a ticket that no longer exists is not counted.');
   }
 
 }
@@ -3239,20 +3237,20 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets age clock',
+      'name'        => 'Drop Tickets age clock',
       'description' => 'The clock restarts only when a ticket leaves Closed; Done keeps counting; back-fill; chip and hover dates in lists.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
     // Count from Open until Closed, with the default 3-day threshold.
-    $config = config('droptickets.statuses');
+    $config = config('drop_tickets.statuses');
     $config->set('age_badge_active_start', 'open');
     $config->set('age_badge_done_cutoff', 'closed');
     $config->set('age_badge_threshold_days', 3);
@@ -3313,12 +3311,12 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
     db_update('drop_ticket')->fields(array('active_since' => NULL, 'created' => $created))->condition('tid', $waiting->tid)->execute();
     db_update('drop_ticket')->fields(array('active_since' => 12345))->condition('tid', $kept->tid)->execute();
 
-    $count = droptickets_age_backfill_active_since();
+    $count = drop_tickets_age_backfill_active_since();
     $this->assertEqual($count, 1, 'Only the one ticket without a clock was updated.');
     $this->assertEqual($this->clockStart($waiting->tid), $created, 'The clock starts at the created date.');
     $this->assertEqual($this->clockStart($kept->tid), 12345, 'An existing clock is never overwritten.');
     $this->assertEqual($this->clockStart($icebox->tid), 0, 'Icebox tickets stay without a clock.');
-    $this->assertEqual(droptickets_age_backfill_active_since(), 0, 'Running it again changes nothing.');
+    $this->assertEqual(drop_tickets_age_backfill_active_since(), 0, 'Running it again changes nothing.');
   }
 
   /**
@@ -3337,7 +3335,7 @@ class DropTicketsAgeTest extends DropTicketsTestBase {
     foreach (array('drop/tickets' => 'list') as $path => $label) {
       $this->backdropGet($path, array('query' => array('status' => 'all_tickets')));
       $this->assertRaw('10d', "The $label page shows 10d for the old ticket.");
-      $this->assertEqual(substr_count($this->backdropGetContent(), 'droptickets-age-badge droptickets-age-badge--'), 1, "The $label page shows one chip: not for the fresh or Closed ticket.");
+      $this->assertEqual(substr_count($this->backdropGetContent(), 'drop-tickets-age-badge drop-tickets-age-badge--'), 1, "The $label page shows one chip: not for the fresh or Closed ticket.");
       $this->assertRaw('title="Created: ', "The $label page has hover dates.");
       $this->assertRaw('Open since: ', "The $label page lists Open since in the hover.");
       $this->assertRaw('Last edited: ', "The $label page lists Last edited in the hover.");
@@ -3356,16 +3354,16 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Rich Comments',
+      'name'        => 'Drop Tickets Rich Comments',
       'description' => 'The TinyMCE comment box: off by default, one locked format, filtered HTML, old comments stay plain.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets', 'tinymce', 'mentions');
+    parent::setUp('drop_tickets', 'tinymce', 'mentions');
     $this->teamMember = $this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
       'use text format drop_comment_rich',
     ));
   }
@@ -3385,7 +3383,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
    * With the setting on, the rich box is used and the format is locked.
    */
   public function testRichBoxWhenEnabled() {
-    config_set('droptickets.settings', 'rich_comments', TRUE);
+    config_set('drop_tickets.settings', 'rich_comments', TRUE);
     $ticket = $this->createTestTicket($this->createTestProject());
     $this->backdropLogin($this->teamMember);
     $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
@@ -3398,7 +3396,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
    * A posted rich comment is stored in its format and filtered on display.
    */
   public function testPostRichComment() {
-    config_set('droptickets.settings', 'rich_comments', TRUE);
+    config_set('drop_tickets.settings', 'rich_comments', TRUE);
     $ticket = $this->createTestTicket($this->createTestProject());
     $this->backdropLogin($this->teamMember);
     $this->backdropPost('drop/tickets/' . $ticket->tid . '/comment', array(
@@ -3416,10 +3414,10 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
    * With the setting on, the new ticket Description uses the rich editor.
    */
   public function testNewTicketDescriptionIsRich() {
-    config_set('droptickets.settings', 'rich_comments', TRUE);
+    config_set('drop_tickets.settings', 'rich_comments', TRUE);
     $this->createTestProject();
     $this->backdropLogin($this->backdropCreateUser(array(
-      'access droptickets',
+      'access drop_tickets',
       'use text format drop_comment_rich',
     )));
     $this->backdropGet('drop/tickets/add');
@@ -3444,7 +3442,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
    * JSON makes the pasted image silently disappear.
    */
   public function testImageUploadRouteIsCleanJson() {
-    config_set('droptickets.settings', 'rich_comments', TRUE);
+    config_set('drop_tickets.settings', 'rich_comments', TRUE);
     $ticket = $this->createTestTicket($this->createTestProject());
     $this->backdropLogin($this->teamMember);
     $this->backdropGet('drop/tickets/' . $ticket->tid . '/comment');
@@ -3454,7 +3452,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
 
     // A 1x1 PNG.
     $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
-    $path = backdrop_realpath('temporary://') . '/droptickets-test-' . REQUEST_TIME . '.png';
+    $path = backdrop_realpath('temporary://') . '/drop-tickets-test-' . REQUEST_TIME . '.png';
     file_put_contents($path, $png);
 
     $response = $this->curlExec(array(
@@ -3477,7 +3475,7 @@ class DropTicketsRichCommentTest extends DropTicketsTestBase {
    * An older plain comment is still edited in the plain box.
    */
   public function testOldCommentStaysPlain() {
-    config_set('droptickets.settings', 'rich_comments', TRUE);
+    config_set('drop_tickets.settings', 'rich_comments', TRUE);
     $ticket = $this->createTestTicket($this->createTestProject());
     $comment = new DropTicketComment();
     $comment->tid         = $ticket->tid;
@@ -3500,17 +3498,17 @@ class DropTicketsHelpTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Help',
+      'name'        => 'Drop Tickets Help',
       'description' => 'Drop Help panels, "?" icons and guide pages for Drop Tickets.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets', 'book', 'drop_docs', 'drop_help');
+    parent::setUp('drop_tickets', 'book', 'drop_docs', 'drop_help');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
       'access content',
     ));
   }
@@ -3577,19 +3575,19 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Documents',
+      'name'        => 'Drop Tickets Documents',
       'description' => 'Links to Google Docs and other web pages on a ticket.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     // The page token belongs to one test's login; never carry it over.
     $this->documentsToken = '';
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -3617,7 +3615,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
       'https://www.example.org/brand/guide.pdf'                   => array('link', 'example.org', 'link-simple'),
     );
     foreach ($cases as $url => $expected) {
-      $info = droptickets_document_info($url);
+      $info = drop_tickets_document_info($url);
       $this->assertEqual($info['type'], $expected[0], format_string('@url is type @type.', array('@url' => $url, '@type' => $expected[0])));
       $this->assertEqual($info['label'], $expected[1], format_string('@url is labelled @label.', array('@url' => $url, '@label' => $expected[1])));
       $this->assertEqual($info['icon'], $expected[2], format_string('@url uses icon @icon.', array('@url' => $url, '@icon' => $expected[2])));
@@ -3647,11 +3645,11 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->assertTrue($tid, 'The ticket was saved.');
 
     $this->backdropGet('drop/tickets/' . $tid);
-    $this->assertRaw('<span class="droptickets-document-title">Budget notes</span></a>', 'The document title is inside the link on the ticket page.');
+    $this->assertRaw('<span class="drop-tickets-document-title">Budget notes</span></a>', 'The document title is inside the link on the ticket page.');
     $this->assertRaw('href="https://docs.google.com/document/d/abc123/edit"', 'The link points at the Google Doc.');
     $this->assertRaw('target="_blank"', 'The link opens in a new tab.');
     $this->assertRaw('rel="noopener noreferrer"', 'The link has rel noopener.');
-    $this->assertRaw('droptickets-document-doc', 'The Google Doc kind is marked.');
+    $this->assertRaw('drop-tickets-document-doc', 'The Google Doc kind is marked.');
     $this->assertText('Google Doc', 'The kind of document is shown beside the title.');
   }
 
@@ -3667,7 +3665,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     ));
     $this->backdropLogin($this->adminUser);
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $this->assertRaw('<span class="droptickets-document-title">Google Sheet</span></a>', 'An untitled link is labelled with its kind.');
+    $this->assertRaw('<span class="drop-tickets-document-title">Google Sheet</span></a>', 'An untitled link is labelled with its kind.');
   }
 
   /**
@@ -3694,10 +3692,10 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
    */
   public function testOneLetterDomainAddresses() {
     foreach (array('https://x.com/user/status/1/video/1', 'https://t.co/abc', 'http://www.x.com/a?b=1#c', 'x.com/a') as $good) {
-      $this->assertTrue(droptickets_valid_document_url($good), format_string('"@url" is accepted.', array('@url' => $good)));
+      $this->assertTrue(drop_tickets_valid_document_url($good), format_string('"@url" is accepted.', array('@url' => $good)));
     }
     foreach (array('javascript:alert(1)', 'https://javascript:alert(1)', 'ftp://x.com/a', 'mailto:a@x.com', 'https://x/a', 'https://x.c/a', 'https://-x.com/a', 'https://x.com/a b', 'https://x.com/<a>', 'node/5', '') as $bad) {
-      $this->assertFalse(droptickets_valid_document_url($bad), format_string('"@url" is refused.', array('@url' => $bad)));
+      $this->assertFalse(drop_tickets_valid_document_url($bad), format_string('"@url" is refused.', array('@url' => $bad)));
     }
 
     // On the ticket form.
@@ -3730,11 +3728,11 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
    */
   protected function documentsPost(DropTicket $ticket, array $post, $token = NULL) {
     // The token belongs to the browser's session, so read it from the ticket
-    // page the way droptickets.js does (the page must have been loaded).
+    // page the way drop_tickets.js does (the page must have been loaded).
     // After a POST the current "page" is the JSON reply, so keep the token.
     if ($token === NULL) {
       if (empty($this->documentsToken)) {
-        preg_match('/droptickets-documents-card"[^>]*data-token="([^"]+)"/', $this->backdropGetContent(), $m);
+        preg_match('/drop-tickets-documents-card"[^>]*data-token="([^"]+)"/', $this->backdropGetContent(), $m);
         $this->documentsToken = isset($m[1]) ? html_entity_decode($m[1]) : '';
       }
       $token = $this->documentsToken;
@@ -3766,8 +3764,8 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets/' . $ticket->tid);
     $this->assertText('Add document', 'The Documents card has an Add document link with no links yet.');
     $this->assertText('No documents yet', 'The empty Documents card says what to do.');
-    $this->assertRaw('droptickets-documents-url', 'The add row has a URL box.');
-    $this->assertRaw('droptickets-documents-undo', 'The card has a place for the Undo line.');
+    $this->assertRaw('drop-tickets-documents-url', 'The add row has a URL box.');
+    $this->assertRaw('drop-tickets-documents-undo', 'The card has a place for the Undo line.');
   }
 
   /**
@@ -3783,7 +3781,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $this->assertTrue(!empty($resp['ok']), 'Adding a link works: ' . (isset($resp['message']) ? $resp['message'] : ''));
     $this->assertEqual($resp['count'], 1, 'The count is 1.');
     $this->assertTrue(strpos($resp['html'], 'Budget notes') !== FALSE, 'The reply holds the new list.');
-    $this->assertTrue(strpos($resp['html'], 'droptickets-document-remove') !== FALSE, 'Rows have a remove button.');
+    $this->assertTrue(strpos($resp['html'], 'drop-tickets-document-remove') !== FALSE, 'Rows have a remove button.');
     $this->assertTrue(strpos($resp['html'], 'data-title="Budget notes"') !== FALSE, 'Rows carry their stored title, for Undo.');
     $this->assertEqual($this->storedDocumentUrls($ticket), array($url), 'The link is stored on the ticket.');
 
@@ -3844,7 +3842,7 @@ class DropTicketsDocumentsTest extends DropTicketsTestBase {
     $out = $this->curlExec(array(
       CURLOPT_URL        => url('drop/tickets/' . $ticket->tid . '/documents', array('absolute' => TRUE)),
       CURLOPT_POST       => TRUE,
-      CURLOPT_POSTFIELDS => http_build_query(array('op' => 'add', 'url' => 'https://example.org/', 'token' => backdrop_get_token('droptickets_inline_documents'))),
+      CURLOPT_POSTFIELDS => http_build_query(array('op' => 'add', 'url' => 'https://example.org/', 'token' => backdrop_get_token('drop_tickets_inline_documents'))),
     ));
     $this->assertResponse(403, 'A person without access gets 403.');
     $this->assertEqual($this->storedDocumentUrls($ticket), array(), 'Nothing was saved.');
@@ -3863,17 +3861,17 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets milestones and overview',
+      'name'        => 'Drop Tickets milestones and overview',
       'description' => 'Milestone progress (Done and Closed count), the milestone page, list filters, the finished notice, and the overview counts.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -3913,13 +3911,13 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
     $project = $this->createTestProject();
     $this->createTestTicket($project, array('title' => 'Launch day', 'type' => 'milestone'));
     $this->createTestTicket($project, array('title' => 'Plain task'));
-    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access projects')));
+    $this->backdropLogin($this->backdropCreateUser(array('access drop_tickets', 'access projects')));
     $this->backdropGet('drop/projects/' . $project->pid);
 
-    $milestone_rows = $this->xpath('//table[contains(@class, "droptickets-list")]//tr[contains(@class, "droptickets-row--milestone")]');
+    $milestone_rows = $this->xpath('//table[contains(@class, "drop-tickets-list")]//tr[contains(@class, "drop-tickets-row--milestone")]');
     $this->assertEqual(count($milestone_rows), 1, 'One row is marked as a milestone.');
     $this->assertTrue($milestone_rows && strpos($milestone_rows[0]->asXML(), 'Launch day') !== FALSE, 'It is the milestone.');
-    $this->assertEqual(count($this->xpath('//tr[contains(@class, "droptickets-row--milestone")]//span[contains(@class, "droptickets-milestone-marker")]')), 1, 'The milestone has the flag marker.');
+    $this->assertEqual(count($this->xpath('//tr[contains(@class, "drop-tickets-row--milestone")]//span[contains(@class, "drop-tickets-milestone-marker")]')), 1, 'The milestone has the flag marker.');
   }
 
   /**
@@ -3930,7 +3928,7 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
    */
   public function testProjectPageAddButtons() {
     $project = $this->createTestProject();
-    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access projects')));
+    $this->backdropLogin($this->backdropCreateUser(array('access drop_tickets', 'access projects')));
     $this->backdropGet('drop/projects/' . $project->pid);
     foreach (array(
       'drop/tickets/add?' => 'Add ticket',
@@ -3958,8 +3956,8 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
    * Done and Closed are finished; open work leaves out Icebox and Done.
    */
   public function testStatusSets() {
-    $this->assertEqual(droptickets_finished_statuses(), array('done', 'closed'), 'Done and Closed count as finished.');
-    $open = droptickets_open_statuses();
+    $this->assertEqual(drop_tickets_finished_statuses(), array('done', 'closed'), 'Done and Closed count as finished.');
+    $open = drop_tickets_open_statuses();
     $this->assertFalse(in_array('done', $open), 'Done is not open work.');
     $this->assertFalse(in_array('icebox', $open), 'Icebox is not open work.');
     $this->assertTrue(in_array('in_progress', $open), 'In progress is open work.');
@@ -3975,7 +3973,7 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
     $children = db_query('SELECT tid FROM {drop_ticket} WHERE parent_tid = :tid', array(':tid' => $milestone->tid))->fetchCol();
     $this->createTestTicket($project, array('title' => 'Grandchild', 'parent_tid' => $children[0]));
 
-    $progress = droptickets_milestone_progress(array($milestone->tid));
+    $progress = drop_tickets_milestone_progress(array($milestone->tid));
     $this->assertEqual($progress[$milestone->tid]['total'], 4, 'Four direct children are counted.');
     $this->assertEqual($progress[$milestone->tid]['finished'], 2, 'Done and Closed children count as finished.');
   }
@@ -4062,8 +4060,8 @@ class DropTicketsMilestoneTest extends DropTicketsTestBase {
     $this->createMilestoneWithChildren($project, array('due_date' => strtotime('-1 day')));
     $this->createTestTicket($project, array('title' => 'Parked', 'status' => 'icebox'));
 
-    module_load_include('inc', 'droptickets', 'droptickets.overview');
-    $counts = droptickets_overview_counts();
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.overview');
+    $counts = drop_tickets_overview_counts();
     $this->assertEqual($counts['milestones'], 1, 'One open milestone.');
     $this->assertEqual($counts['open'], 2, 'Open tickets: the Open and To Do children, not the milestone or Icebox.');
     $this->assertEqual($counts['unassigned'], 2, 'Both open tickets are unassigned.');
@@ -4092,19 +4090,19 @@ class DropTicketsMeetingAgendaTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Meeting agenda',
+      'name'        => 'Drop Tickets Meeting agenda',
       'description' => 'Tickets tagged Meeting are grouped by project and can be filtered to one project.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     module_load_install('drop_suite');
     _drop_suite_ensure_meeting_tag();
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -4200,7 +4198,7 @@ class DropTicketsMeetingAgendaTest extends DropTicketsTestBase {
 
 
 /**
- * Email for ticket notifications (droptickets.email.inc).
+ * Email for ticket notifications (drop_tickets.email.inc).
  */
 class DropTicketsEmailTest extends DropTicketsTestBase {
 
@@ -4214,10 +4212,10 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
   protected $project;
 
   public function setUp() {
-    parent::setUp('droptickets');
-    module_load_include('inc', 'droptickets', 'droptickets.email');
-    $this->member = $this->backdropCreateUser(array('access droptickets'));
-    $this->actor = $this->backdropCreateUser(array('access droptickets'));
+    parent::setUp('drop_tickets');
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+    $this->member = $this->backdropCreateUser(array('access drop_tickets'));
+    $this->actor = $this->backdropCreateUser(array('access drop_tickets'));
     $this->project = $this->createTestProject('Website');
   }
 
@@ -4225,8 +4223,8 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Makes a notification for the member and ends the "request".
    */
   protected function notify($ticket, $type, $tcid = NULL) {
-    droptickets_notify_create($this->member->uid, $ticket->tid, $tcid, $type, $this->actor->uid);
-    droptickets_email_send_pending();
+    drop_tickets_notify_create($this->member->uid, $ticket->tid, $tcid, $type, $this->actor->uid);
+    drop_tickets_email_send_pending();
   }
 
   /**
@@ -4240,7 +4238,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Email is off on a new site: notifications stay in the bell.
    */
   public function testOffByDefault() {
-    $this->assertIdentical(config_get('droptickets.settings', 'email_notifications'), FALSE, 'Email notifications are off after install.');
+    $this->assertIdentical(config_get('drop_tickets.settings', 'email_notifications'), FALSE, 'Email notifications are off after install.');
     $ticket = $this->createTestTicket($this->project, array('title' => 'Quiet ticket'));
     $this->notify($ticket, 'assigned');
     $this->assertEqual(count($this->memberMails()), 0, 'No email while the site setting is off.');
@@ -4250,7 +4248,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Every-notification mode: one email per notification, never twice.
    */
   public function testEachNotificationIsEmailed() {
-    config_set('droptickets.settings', 'email_notifications', TRUE);
+    config_set('drop_tickets.settings', 'email_notifications', TRUE);
     $ticket = $this->createTestTicket($this->project, array('title' => 'Broken form'));
     $comment = $this->createTestComment($ticket, $this->actor->uid, 'The form on the contact page fails.');
     $this->notify($ticket, 'commented', $comment->tcid);
@@ -4265,7 +4263,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $this->assertTrue(strpos($mail['body'], url('user/' . $this->member->uid . '/edit', array('absolute' => TRUE))) !== FALSE, 'The body links to the account page to change emails.');
 
     // Cron doesn't send it again.
-    droptickets_email_cron();
+    drop_tickets_email_cron();
     $this->assertEqual(count($this->memberMails()), 1, 'Cron does not email it again.');
   }
 
@@ -4273,20 +4271,20 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Read notifications, reactions and people who chose "off" get no email.
    */
   public function testWhatIsNotEmailed() {
-    config_set('droptickets.settings', 'email_notifications', TRUE);
+    config_set('drop_tickets.settings', 'email_notifications', TRUE);
     $ticket = $this->createTestTicket($this->project);
 
     // Read before the email went out.
-    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'assigned', $this->actor->uid);
+    drop_tickets_notify_create($this->member->uid, $ticket->tid, NULL, 'assigned', $this->actor->uid);
     db_update('drop_notification')->fields(array('is_read' => 1))->condition('uid', $this->member->uid)->execute();
-    droptickets_email_send_pending();
+    drop_tickets_email_send_pending();
     $this->assertEqual(count($this->memberMails()), 0, 'A notification read in the bell is not emailed.');
 
     $other = $this->createTestTicket($this->project, array('title' => 'Other'));
     $this->notify($other, 'reacted');
     $this->assertEqual(count($this->memberMails()), 0, 'Reactions are not emailed.');
 
-    droptickets_email_set_mode($this->member->uid, DROPTICKETS_EMAIL_OFF);
+    drop_tickets_email_set_mode($this->member->uid, DROP_TICKETS_EMAIL_OFF);
     $third = $this->createTestTicket($this->project, array('title' => 'Third'));
     $this->notify($third, 'mentioned');
     $this->assertEqual(count($this->memberMails()), 0, 'People who chose "no email" get none.');
@@ -4296,15 +4294,15 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Digest mode: nothing at once, one email a day from cron.
    */
   public function testDailyDigest() {
-    config_set('droptickets.settings', 'email_notifications', TRUE);
-    droptickets_email_set_mode($this->member->uid, DROPTICKETS_EMAIL_DIGEST);
+    config_set('drop_tickets.settings', 'email_notifications', TRUE);
+    drop_tickets_email_set_mode($this->member->uid, DROP_TICKETS_EMAIL_DIGEST);
     $first = $this->createTestTicket($this->project, array('title' => 'First ticket'));
     $second = $this->createTestTicket($this->project, array('title' => 'Second ticket'));
     $this->notify($first, 'assigned');
     $this->notify($second, 'mentioned');
     $this->assertEqual(count($this->memberMails()), 0, 'Digest people get nothing at once.');
 
-    droptickets_email_cron();
+    drop_tickets_email_cron();
     $mails = $this->memberMails();
     $this->assertEqual(count($mails), 1, 'Cron sends one digest.');
     $mail = reset($mails);
@@ -4314,7 +4312,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     // A new notification the same day waits for tomorrow.
     $third = $this->createTestTicket($this->project, array('title' => 'Third ticket'));
     $this->notify($third, 'assigned');
-    droptickets_email_cron();
+    drop_tickets_email_cron();
     $this->assertEqual(count($this->memberMails()), 1, 'No second digest on the same day.');
   }
 
@@ -4322,7 +4320,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * Cron sends every-notification emails that didn't go out at once.
    */
   public function testCronSendsLeftovers() {
-    config_set('droptickets.settings', 'email_notifications', TRUE);
+    config_set('drop_tickets.settings', 'email_notifications', TRUE);
     $ticket = $this->createTestTicket($this->project, array('title' => 'Left over'));
     // As if the email failed ten minutes ago.
     db_insert('drop_notification')->fields(array(
@@ -4334,7 +4332,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
       'created' => REQUEST_TIME - 600,
       'emailed' => 0,
     ))->execute();
-    droptickets_email_cron();
+    drop_tickets_email_cron();
     $this->assertEqual(count($this->memberMails()), 1, 'Cron emails a notification that was missed.');
   }
 
@@ -4345,33 +4343,33 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $this->backdropLogin($this->member);
     $this->backdropGet('user/' . $this->member->uid . '/edit');
     // Checked by field, not label: Drop Suite's My settings page relabels it.
-    $this->assertNoFieldByName('droptickets_email_mode', NULL, 'No email choice while the site setting is off.');
+    $this->assertNoFieldByName('drop_tickets_email_mode', NULL, 'No email choice while the site setting is off.');
 
-    $admin = $this->backdropCreateUser(array('administer droptickets', 'access droptickets'));
+    $admin = $this->backdropCreateUser(array('administer drop_tickets', 'access drop_tickets'));
     $this->backdropLogin($admin);
     $this->backdropPost('drop/tickets/settings', array('email_notifications' => TRUE), t('Save configuration'));
-    $this->assertTrue(config_get('droptickets.settings', 'email_notifications'), 'The settings form turns email on.');
+    $this->assertTrue(config_get('drop_tickets.settings', 'email_notifications'), 'The settings form turns email on.');
 
     $this->backdropLogin($this->member);
     $this->backdropGet('user/' . $this->member->uid . '/edit');
-    $this->assertFieldByName('droptickets_email_mode', NULL, 'The account page offers the email choice.');
-    $this->assertFieldChecked('edit-droptickets-email-mode-each', 'Every notification is the default.');
-    $this->backdropPost(NULL, array('droptickets_email_mode' => 'digest'), t('Save'));
-    backdrop_static_reset('droptickets_email_mode');
-    $this->assertEqual(droptickets_email_mode($this->member->uid), 'digest', 'The choice is saved.');
+    $this->assertFieldByName('drop_tickets_email_mode', NULL, 'The account page offers the email choice.');
+    $this->assertFieldChecked('edit-drop-tickets-email-mode-each', 'Every notification is the default.');
+    $this->backdropPost(NULL, array('drop_tickets_email_mode' => 'digest'), t('Save'));
+    backdrop_static_reset('drop_tickets_email_mode');
+    $this->assertEqual(drop_tickets_email_mode($this->member->uid), 'digest', 'The choice is saved.');
   }
 
   /**
    * A watcher who is also mentioned gets one email with the specific reason.
    */
   public function testOneEmailPerChange() {
-    config_set('droptickets.settings', 'email_notifications', TRUE);
+    config_set('drop_tickets.settings', 'email_notifications', TRUE);
     $ticket = $this->createTestTicket($this->project, array('title' => 'Mention and watch'));
 
     // Same request: watcher first ("created"), then the mention in the ticket.
-    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'created', $this->actor->uid);
-    droptickets_notify_create($this->member->uid, $ticket->tid, NULL, 'mentioned', $this->actor->uid);
-    droptickets_email_send_pending();
+    drop_tickets_notify_create($this->member->uid, $ticket->tid, NULL, 'created', $this->actor->uid);
+    drop_tickets_notify_create($this->member->uid, $ticket->tid, NULL, 'mentioned', $this->actor->uid);
+    drop_tickets_email_send_pending();
 
     $mails = $this->memberMails();
     $this->assertEqual(count($mails), 1, 'One email, not one per reason.');
@@ -4382,7 +4380,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $this->assertTrue(strpos($mail['body'], 'You got this email because you were mentioned.') !== FALSE, 'The footer gives the specific reason.');
 
     // A comment for a watcher says they are watching.
-    backdrop_static_reset('droptickets_notify_create');
+    backdrop_static_reset('drop_tickets_notify_create');
     db_update('drop_notification')->fields(array('is_read' => 1))->condition('uid', $this->member->uid)->execute();
     $comment = $this->createTestComment($ticket, $this->actor->uid, 'Another note.');
     $this->notify($ticket, 'commented', $comment->tcid);
@@ -4395,10 +4393,10 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
    * A pasted image shows as "[Image]" in the email, not as nothing.
    */
   public function testImagesAreNamedInExcerpts() {
-    module_load_include('inc', 'droptickets', 'droptickets.email');
-    $this->assertEqual(droptickets_email_excerpt('<p><img src="/files/inline-images/shot.png"></p>'), '[Image]', 'A screenshot-only comment says it has an image.');
-    $this->assertEqual(droptickets_email_excerpt('<p>See this:</p><p><img src="/files/inline-images/shot.png" alt="Login error &amp; code"></p>'), "See this:\n\n[Image: Login error & code]", 'An image with alt text is named.');
-    $this->assertEqual(droptickets_email_excerpt('<p>No pictures.</p>'), 'No pictures.', 'Text without images is unchanged.');
+    module_load_include('inc', 'drop_tickets', 'drop_tickets.email');
+    $this->assertEqual(drop_tickets_email_excerpt('<p><img src="/files/inline-images/shot.png"></p>'), '[Image]', 'A screenshot-only comment says it has an image.');
+    $this->assertEqual(drop_tickets_email_excerpt('<p>See this:</p><p><img src="/files/inline-images/shot.png" alt="Login error &amp; code"></p>'), "See this:\n\n[Image: Login error & code]", 'An image with alt text is named.');
+    $this->assertEqual(drop_tickets_email_excerpt('<p>No pictures.</p>'), 'No pictures.', 'Text without images is unchanged.');
   }
 }
 
@@ -4409,10 +4407,10 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
 class DropTicketsProjectActiveListTest extends DropTicketsTestBase {
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
       'administer projects',
     ));
   }
@@ -4450,17 +4448,17 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets Inline Type and Due',
+      'name'        => 'Drop Tickets Inline Type and Due',
       'description' => 'Changing type and due date from the ticket view page saves via AJAX.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
     ));
   }
 
@@ -4510,10 +4508,10 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
     $ticket = $this->createTestTicket($this->createTestProject(), array('type' => 'task'));
 
-    $token = $this->pageToken($ticket, 'droptickets-type-inline-select');
+    $token = $this->pageToken($ticket, 'drop-tickets-type-inline-select');
     $this->assertTrue($token !== '', 'The ticket page has an inline type select.');
-    $this->assertTrue($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]/option[@value="bug"]'), 'The select offers the other types.');
-    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]/option[@value="discussion"]'), 'Discussion is not offered inline.');
+    $this->assertTrue($this->xpath('//select[contains(@class, "drop-tickets-type-inline-select")]/option[@value="bug"]'), 'The select offers the other types.');
+    $this->assertFalse($this->xpath('//select[contains(@class, "drop-tickets-type-inline-select")]/option[@value="discussion"]'), 'Discussion is not offered inline.');
 
     $data = $this->inlinePost($ticket, 'inline-type', $token, array('type' => 'bug'));
     $this->assertTrue($data['ok'], 'Changing the type succeeds.');
@@ -4527,7 +4525,7 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
     $project = $this->createTestProject();
     $ticket = $this->createTestTicket($project, array('type' => 'task'));
-    $token = $this->pageToken($ticket, 'droptickets-type-inline-select');
+    $token = $this->pageToken($ticket, 'drop-tickets-type-inline-select');
 
     $data = $this->inlinePost($ticket, 'inline-type', $token, array('type' => 'nonsense'));
     $this->assertFalse($data['ok'], 'An unknown type is rejected.');
@@ -4543,7 +4541,7 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $data = $this->inlinePost($discussion, 'inline-type', $token, array('type' => 'task'));
     $this->assertFalse($data['ok'], 'A discussion cannot be changed to another type inline.');
     $this->backdropGet('drop/tickets/' . $discussion->tid);
-    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'A discussion keeps the static type badge.');
+    $this->assertFalse($this->xpath('//select[contains(@class, "drop-tickets-type-inline-select")]'), 'A discussion keeps the static type badge.');
   }
 
   /**
@@ -4553,9 +4551,9 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
     $ticket = $this->createTestTicket($this->createTestProject());
 
-    $token = $this->pageToken($ticket, 'droptickets-due-input');
+    $token = $this->pageToken($ticket, 'drop-tickets-due-input');
     $this->assertTrue($token !== '', 'The ticket page has an inline due date input.');
-    $this->assertTrue($this->xpath('//input[@type="date" and contains(@class, "droptickets-due-input")]'), 'The due date input is a date field.');
+    $this->assertTrue($this->xpath('//input[@type="date" and contains(@class, "drop-tickets-due-input")]'), 'The due date input is a date field.');
 
     $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => '2027-01-15'));
     $this->assertTrue($data['ok'], 'Setting a due date succeeds.');
@@ -4568,7 +4566,7 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->assertEqual(strtotime('2027-01-15 00:00:00'), (int) $this->reloadTicket($ticket)->due_date, 'The due date is unchanged after rejected updates.');
 
     $this->backdropGet('drop/tickets/' . $ticket->tid);
-    $shown = $this->xpath('//input[contains(@class, "droptickets-due-input")]/@value');
+    $shown = $this->xpath('//input[contains(@class, "drop-tickets-due-input")]/@value');
     $this->assertEqual('2027-01-15', (string) $shown[0], 'The input shows the saved date.');
 
     $data = $this->inlinePost($ticket, 'inline-due', $token, array('due' => ''));
@@ -4583,7 +4581,7 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $this->backdropLogin($this->adminUser);
     $discussion = $this->createTestTicket($this->createTestProject(), array('type' => 'discussion', 'status' => 'disc_open'));
 
-    $token = $this->pageToken($discussion, 'droptickets-due-input');
+    $token = $this->pageToken($discussion, 'drop-tickets-due-input');
     $this->assertTrue($token !== '', 'A discussion has an inline decision date input.');
     $this->assertText('Decision by');
     $this->assertFalse($this->xpath('//th[normalize-space(text())="Due"]|//dt[normalize-space(text())="Due"]'), 'A discussion is not labelled Due.');
@@ -4606,12 +4604,12 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
     $merged = $this->createTestTicket($project, array('type' => 'task', 'merged_into_tid' => $target->tid));
 
     $this->backdropLogin($this->adminUser);
-    $token = $this->pageToken($target, 'droptickets-type-inline-select');
-    $due_token = $this->pageToken($target, 'droptickets-due-input');
+    $token = $this->pageToken($target, 'drop-tickets-type-inline-select');
+    $due_token = $this->pageToken($target, 'drop-tickets-due-input');
 
     $this->backdropGet('drop/tickets/' . $merged->tid);
-    $this->assertFalse($this->xpath('//select[contains(@class, "droptickets-type-inline-select")]'), 'No type select on a ticket that cannot be updated.');
-    $this->assertFalse($this->xpath('//input[contains(@class, "droptickets-due-input")]'), 'No due date input on a ticket that cannot be updated.');
+    $this->assertFalse($this->xpath('//select[contains(@class, "drop-tickets-type-inline-select")]'), 'No type select on a ticket that cannot be updated.');
+    $this->assertFalse($this->xpath('//input[contains(@class, "drop-tickets-due-input")]'), 'No due date input on a ticket that cannot be updated.');
 
     $this->rawPost('drop/tickets/' . $merged->tid . '/inline-type', array('type' => 'bug', 'token' => $token));
     $this->rawPost('drop/tickets/' . $merged->tid . '/inline-due', array('due' => '2027-01-15', 'token' => $due_token));
@@ -4622,28 +4620,28 @@ class DropTicketsInlineTypeDueTest extends DropTicketsTestBase {
 }
 
 /**
- * Tests that a ticket doesn't show someone else's personal goal (tid 829).
+ * Tests that a ticket doesn't show someone else's personal goal.
  */
 class DropTicketsPersonalGoalTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets: personal goals',
+      'name'        => 'Drop Tickets: personal goals',
       'description' => "The ticket page and form don't show someone else's personal goal, and saving keeps the link.",
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets', 'dropstrategic');
+    parent::setUp('drop_tickets', 'dropstrategic');
   }
 
   /**
    * Others see neither the goal line nor the goal's title in the form.
    */
   public function testPersonalGoalHidden() {
-    $owner = $this->backdropCreateUser(array('access droptickets', 'view strategic goals', 'create strategic goals', 'administer droptickets'));
-    $other = $this->backdropCreateUser(array('access droptickets', 'view strategic goals', 'administer droptickets'));
+    $owner = $this->backdropCreateUser(array('access drop_tickets', 'view strategic goals', 'create strategic goals', 'administer drop_tickets'));
+    $other = $this->backdropCreateUser(array('access drop_tickets', 'view strategic goals', 'administer drop_tickets'));
 
     $goal = entity_create('drop_goal_strategic', array(
       'title'       => 'Owner secret goal',
@@ -4681,24 +4679,24 @@ class DropTicketsPersonalGoalTest extends DropTicketsTestBase {
 }
 
 /**
- * Tests returning people to where they were after ticket actions (tid 970).
+ * Tests returning people to where they were after ticket actions.
  */
 class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
 
   public static function getInfo() {
     return array(
-      'name'        => 'DropTickets: return after an action',
+      'name'        => 'Drop Tickets: return after an action',
       'description' => 'Ticket edit, child add, comments, Cancel and the kanban board return people to where they started.',
-      'group'       => 'DropTickets',
+      'group'       => 'Drop Tickets',
     );
   }
 
   public function setUp() {
-    parent::setUp('droptickets');
+    parent::setUp('drop_tickets');
     $this->adminUser = $this->backdropCreateUser(array(
-      'access droptickets',
-      'administer droptickets',
-      'delete droptickets',
+      'access drop_tickets',
+      'administer drop_tickets',
+      'delete drop_tickets',
     ));
   }
 
@@ -4719,7 +4717,7 @@ class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
     $report = array('ticket_report' => array('path' => 'drop/tickets', 'query' => array('status' => 'all')));
 
     $this->backdropGet('drop/tickets/' . $ticket->tid, array('query' => $report));
-    $href = $this->linkHref('//a[contains(@class, "droptickets-sidebar-edit")]');
+    $href = $this->linkHref('//a[contains(@class, "drop-tickets-sidebar-edit")]');
     $this->assertTrue(strpos($href, 'destination=drop/tickets/' . $ticket->tid) !== FALSE, 'The sidebar Edit link brings people back to the ticket page.');
 
     $this->backdropGet('drop/tickets/' . $ticket->tid);
@@ -4764,7 +4762,7 @@ class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
     $milestone = $this->createTestTicket($this->createTestProject(), array('title' => 'A milestone', 'type' => 'milestone'));
     $this->backdropLogin($this->adminUser);
     $this->backdropGet('drop/tickets/' . $milestone->tid);
-    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "droptickets-milestone-add")]/a[contains(@href, "parent_tid=' . $milestone->tid . '")]'), 'The progress panel has an Add child ticket button.');
+    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "drop-tickets-milestone-add")]/a[contains(@href, "parent_tid=' . $milestone->tid . '")]'), 'The progress panel has an Add child ticket button.');
     $this->assertTrue((bool) $this->xpath('//details[contains(@class, "drop-section-accordion") and @open]//span[contains(@class, "drop-section-title") and contains(., "Linked tickets")]'), 'A milestone opens its Linked tickets section.');
   }
 

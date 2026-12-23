@@ -1,43 +1,43 @@
 /**
  * @file
- * DropTickets styles.
+ * Drop Tickets styles.
  */
 
 /* ---------------------------------------------------------------------------
    Ticket form two-column layout
    --------------------------------------------------------------------------- */
 
-.droptickets-form-layout {
+.drop-tickets-form-layout {
   display: flex;
   gap: 2rem;
   align-items: flex-start;
 }
 
-.droptickets-form-main {
+.drop-tickets-form-main {
   flex: 1 1 0;
   min-width: 0;
 }
 
-.droptickets-form-sidebar {
+.drop-tickets-form-sidebar {
   width: 220px;
   flex-shrink: 0;
 }
 
-.droptickets-form-sidebar .form-item {
+.drop-tickets-form-sidebar .form-item {
   margin-bottom: 1rem;
 }
 
-.droptickets-form-sidebar select,
-.droptickets-form-sidebar input[type="text"] {
+.drop-tickets-form-sidebar select,
+.drop-tickets-form-sidebar input[type="text"] {
   width: 100%;
   box-sizing: border-box;
 }
 
 @media (max-width: 700px) {
-  .droptickets-form-layout {
+  .drop-tickets-form-layout {
     flex-direction: column;
   }
-  .droptickets-form-sidebar {
+  .drop-tickets-form-sidebar {
     width: 100%;
   }
 }
@@ -46,7 +46,7 @@
    Filter row (status dropdown + project dropdown + search + add link)
    --------------------------------------------------------------------------- */
 
-.droptickets-filter-row {
+.drop-tickets-filter-row {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -54,14 +54,14 @@
   margin-bottom: 1rem;
 }
 
-.droptickets-filter-form {
+.drop-tickets-filter-form {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
 
-.droptickets-triage-link {
+.drop-tickets-triage-link {
   padding: 0.15rem 0.55rem;
   border: 1px solid var(--drop-primary, #1565c0);
   border-radius: 999px;
@@ -71,7 +71,7 @@
   white-space: nowrap;
 }
 
-.droptickets-filter-select {
+.drop-tickets-filter-select {
   font-size: 0.875em;
   padding: 0.28rem 0.5rem;
   border: 1px solid var(--drop-border, #ccc);
@@ -83,7 +83,7 @@
 
 /* Sort: first in the filter row, in the highlight colour with a sort icon,
    and set apart from the filters that follow. */
-.droptickets-sort {
+.drop-tickets-sort {
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -95,11 +95,11 @@
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-sort svg {
+.drop-tickets-sort svg {
   flex: none;
 }
 
-.droptickets-filter-select.droptickets-sort-select {
+.drop-tickets-filter-select.drop-tickets-sort-select {
   border: 0;
   border-left: 1px solid var(--drop-primary, #1565c0);
   border-radius: 0 3px 3px 0;
@@ -109,7 +109,7 @@
 }
 
 /* Active tag badge — shown when a tag filter is in use. */
-.droptickets-tag-badge {
+.drop-tickets-tag-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -122,7 +122,7 @@
   text-decoration: none;
 }
 
-.droptickets-tag-badge:hover {
+.drop-tickets-tag-badge:hover {
   background: #ffebee;
   border-color: #c62828;
   color: #c62828;
@@ -130,18 +130,18 @@
 
 /* A name in the Assignee column filters the list to that person. Kept quiet
    so the column still reads as names, with a dotted underline as the hint. */
-.droptickets-assignee-filter {
+.drop-tickets-assignee-filter {
   color: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 0.2em;
 }
 
-.droptickets-assignee-filter:hover,
-.droptickets-assignee-filter:focus {
+.drop-tickets-assignee-filter:hover,
+.drop-tickets-assignee-filter:focus {
   text-decoration-style: solid;
 }
 
-.droptickets-unverified-badge {
+.drop-tickets-unverified-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -155,7 +155,7 @@
   margin-left: 0.5rem;
 }
 
-.droptickets-unverified-badge:hover {
+.drop-tickets-unverified-badge:hover {
   background: #ffebee;
   border-color: #c62828;
   color: #c62828;
@@ -163,7 +163,7 @@
 
 /* "Show tags" toggle in the filter row. Off state matches filter-select
    chrome; on state picks up the primary blue to read as active. */
-.droptickets-show-tags-toggle {
+.drop-tickets-show-tags-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -177,12 +177,12 @@
   cursor: pointer;
 }
 
-.droptickets-show-tags-toggle:hover {
+.drop-tickets-show-tags-toggle:hover {
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-show-tags-toggle--on {
+.drop-tickets-show-tags-toggle--on {
   background: var(--drop-highlight, #e3f2fd);
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
@@ -193,11 +193,11 @@
    and list, not <details>, because themes restyle details and summary. With
    JavaScript (.is-js) the list is a popover under the button; without it the
    options simply show as a list. */
-.droptickets-display-menu {
+.drop-tickets-display-menu {
   position: relative;
 }
 
-.droptickets-display-menu__button {
+.drop-tickets-display-menu__button {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -216,14 +216,14 @@
   white-space: nowrap;
 }
 
-.droptickets-display-menu__button:hover,
-.droptickets-display-menu__button[aria-expanded="true"] {
+.drop-tickets-display-menu__button:hover,
+.drop-tickets-display-menu__button[aria-expanded="true"] {
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
   background: #fff;
 }
 
-.droptickets-display-menu__count {
+.drop-tickets-display-menu__count {
   display: inline-block;
   min-width: 1.3em;
   padding: 0 0.3em;
@@ -235,13 +235,13 @@
   text-align: center;
 }
 
-.droptickets-display-menu__list {
+.drop-tickets-display-menu__list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.droptickets-display-menu.is-js .droptickets-display-menu__list {
+.drop-tickets-display-menu.is-js .drop-tickets-display-menu__list {
   position: absolute;
   z-index: 20;
   top: calc(100% + 0.25rem);
@@ -254,16 +254,16 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
-.droptickets-display-menu.is-js .droptickets-display-menu__list[hidden] {
+.drop-tickets-display-menu.is-js .drop-tickets-display-menu__list[hidden] {
   display: none;
 }
 
-.droptickets-display-menu__list li {
+.drop-tickets-display-menu__list li {
   margin: 0;
   padding: 0;
 }
 
-.droptickets-display-menu__item {
+.drop-tickets-display-menu__item {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -274,21 +274,21 @@
   white-space: nowrap;
 }
 
-.droptickets-display-menu__item:hover,
-.droptickets-display-menu__item:focus {
+.drop-tickets-display-menu__item:hover,
+.drop-tickets-display-menu__item:focus {
   background: var(--drop-highlight, #e3f2fd);
   color: var(--drop-primary, #1565c0);
   text-decoration: none;
 }
 
-.droptickets-display-menu__item.is-on svg {
+.drop-tickets-display-menu__item.is-on svg {
   color: var(--drop-primary, #1565c0);
 }
 
 /* Untagged indicator — small muted amber glyph next to the title on list
    rows when the ticket has zero tags. Visible whether or not the Show tags
    toggle is on, so the "missing tags" signal stays scannable. */
-.droptickets-untagged-indicator {
+.drop-tickets-untagged-indicator {
   display: inline-flex;
   vertical-align: -2px;
   margin-left: 0.3rem;
@@ -296,20 +296,20 @@
   opacity: 0.75;
 }
 
-.droptickets-untagged-indicator:hover {
+.drop-tickets-untagged-indicator:hover {
   opacity: 1;
 }
 
 /* Tag chip strip rendered under the ticket title when Show tags is on.
    Rows without tags keep their short height — only rows with tags grow. */
-.droptickets-tag-strip {
+.drop-tickets-tag-strip {
   margin-top: 0.2rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.droptickets-tag-chip {
+.drop-tickets-tag-chip {
   display: inline-block;
   padding: 0.05rem 0.5rem;
   background: var(--drop-bg-subtle, #f5f5f5);
@@ -321,24 +321,24 @@
   line-height: 1.5;
 }
 
-.droptickets-tag-chip:hover {
+.drop-tickets-tag-chip:hover {
   background: var(--drop-highlight, #e3f2fd);
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
 }
 
 /* De-emphasised admin-only tabs (Stale, Manage Fields, etc.). */
-.tabs a.droptickets-tab-admin {
+.tabs a.drop-tickets-tab-admin {
   color: var(--color-gray-500, #9e9e9e);
   font-size: 0.85em;
 }
 
-.tabs li.active a.droptickets-tab-admin {
+.tabs li.active a.drop-tickets-tab-admin {
   color: inherit;
 }
 
 /* Count badge inside the Flagged tab label. */
-.droptickets-tab-count {
+.drop-tickets-tab-count {
   display: inline-block;
   background: var(--drop-primary, #1565c0);
   color: #fff;
@@ -356,38 +356,38 @@
    Ticket list
    --------------------------------------------------------------------------- */
 
-.droptickets-list {
+.drop-tickets-list {
   width: 100%;
 }
 
-.droptickets-list td,
-.droptickets-list th {
+.drop-tickets-list td,
+.drop-tickets-list th {
   padding: 0.45rem 0.6rem;
   vertical-align: middle;
 }
 
 
-.droptickets-ticket-id {
+.drop-tickets-ticket-id {
   font-family: monospace;
   font-size: 0.85em;
   color: var(--drop-text-secondary, #666);
   white-space: nowrap;
 }
 
-.droptickets-col-title {
+.drop-tickets-col-title {
   width: 40%;
 }
 
-.droptickets-col-comments {
+.drop-tickets-col-comments {
   text-align: center;
   white-space: nowrap;
 }
 
-.droptickets-col-activity {
+.drop-tickets-col-activity {
   white-space: nowrap;
 }
 
-.droptickets-comment-count {
+.drop-tickets-comment-count {
   display: inline-block;
   font-size: 0.8em;
   font-weight: 600;
@@ -399,36 +399,36 @@
   text-align: center;
 }
 
-.droptickets-comment-count--none {
+.drop-tickets-comment-count--none {
   background: none;
   color: var(--drop-text-secondary, #aaa);
   font-weight: normal;
 }
 
-.droptickets-comment-cell {
+.drop-tickets-comment-cell {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   cursor: default;
 }
 
-.droptickets-comment-cell .droptickets-comment-when {
+.drop-tickets-comment-cell .drop-tickets-comment-when {
   font-size: 0.72rem;
   color: var(--drop-text-secondary, #888);
 }
 
-.droptickets-comment-cell:hover .droptickets-comment-count,
-.droptickets-comment-cell:focus .droptickets-comment-count {
+.drop-tickets-comment-cell:hover .drop-tickets-comment-count,
+.drop-tickets-comment-cell:focus .drop-tickets-comment-count {
   background: #bbdefb;
 }
 
-.droptickets-empty {
+.drop-tickets-empty {
   color: var(--drop-text-secondary, #888);
   font-style: italic;
 }
 
 /* Says how many tickets the list's display options leave out. */
-.droptickets-hidden-notice {
+.drop-tickets-hidden-notice {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -441,7 +441,7 @@
    Type badges
    --------------------------------------------------------------------------- */
 
-.droptickets-type {
+.drop-tickets-type {
   display: inline-block;
   padding: 0.15em 0.55em;
   border-radius: 3px;
@@ -451,18 +451,18 @@
   letter-spacing: 0.03em;
 }
 
-.droptickets-type--bug         { background: #ffebee; color: #c62828; }
-.droptickets-type--feature     { background: #e8f5e9; color: #2e7d32; }
-.droptickets-type--task        { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
-.droptickets-type--improvement { background: #f3e5f5; color: #7b1fa2; }
-.droptickets-type--milestone   { background: #ede7f6; color: #4527a0; }
-.droptickets-type--milestone svg { vertical-align: -2px; }
+.drop-tickets-type--bug         { background: #ffebee; color: #c62828; }
+.drop-tickets-type--feature     { background: #e8f5e9; color: #2e7d32; }
+.drop-tickets-type--task        { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
+.drop-tickets-type--improvement { background: #f3e5f5; color: #7b1fa2; }
+.drop-tickets-type--milestone   { background: #ede7f6; color: #4527a0; }
+.drop-tickets-type--milestone svg { vertical-align: -2px; }
 
 /* ---------------------------------------------------------------------------
    Status badges
    --------------------------------------------------------------------------- */
 
-.droptickets-status {
+.drop-tickets-status {
   display: inline-block;
   padding: 0.15em 0.55em;
   border-radius: 3px;
@@ -470,20 +470,20 @@
   font-weight: 600;
 }
 
-.droptickets-status--icebox          { background: #eceff1; color: #546e7a; }
-.droptickets-status--open            { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
-.droptickets-status--todo            { background: #e8eaf6; color: #283593; }
-.droptickets-status--in_progress     { background: #fff8e1; color: #f57c00; }
-.droptickets-status--in_review       { background: #f3e5f5; color: #7b1fa2; }
-.droptickets-status--blocked         { background: #ffebee; color: #c62828; }
-.droptickets-status--done            { background: #e8f5e9; color: #2e7d32; }
-.droptickets-status--closed          { background: #f5f5f5; color: #757575; }
-.droptickets-status--disc_open       { background: #e0f7fa; color: #006064; }
-.droptickets-status--disc_active     { background: #fce4ec; color: #880e4f; }
-.droptickets-status--disc_concluded  { background: #f5f5f5; color: #757575; }
+.drop-tickets-status--icebox          { background: #eceff1; color: #546e7a; }
+.drop-tickets-status--open            { background: #e3f2fd; color: var(--drop-primary, #1565c0); }
+.drop-tickets-status--todo            { background: #e8eaf6; color: #283593; }
+.drop-tickets-status--in_progress     { background: #fff8e1; color: #f57c00; }
+.drop-tickets-status--in_review       { background: #f3e5f5; color: #7b1fa2; }
+.drop-tickets-status--blocked         { background: #ffebee; color: #c62828; }
+.drop-tickets-status--done            { background: #e8f5e9; color: #2e7d32; }
+.drop-tickets-status--closed          { background: #f5f5f5; color: #757575; }
+.drop-tickets-status--disc_open       { background: #e0f7fa; color: #006064; }
+.drop-tickets-status--disc_active     { background: #fce4ec; color: #880e4f; }
+.drop-tickets-status--disc_concluded  { background: #f5f5f5; color: #757575; }
 
-/* Age badge (tid 550) — days since ticket entered an active status. */
-.droptickets-age-badge {
+/* Age badge — days since ticket entered an active status. */
+.drop-tickets-age-badge {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -496,13 +496,13 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-.droptickets-age-badge--normal { background: #eceff1; color: #546e7a; }
-.droptickets-age-badge--med    { background: #fff3e0; color: #e65100; }
-.droptickets-age-badge--high   { background: #ffebee; color: #b71c1c; }
-.droptickets-age-badge svg     { flex: 0 0 auto; }
+.drop-tickets-age-badge--normal { background: #eceff1; color: #546e7a; }
+.drop-tickets-age-badge--med    { background: #fff3e0; color: #e65100; }
+.drop-tickets-age-badge--high   { background: #ffebee; color: #b71c1c; }
+.drop-tickets-age-badge svg     { flex: 0 0 auto; }
 
 /* Compact kanban variant: just "3d" with clock icon, pushed to card-id row's right edge. */
-.droptickets-age-badge--kanban {
+.drop-tickets-age-badge--kanban {
   margin-left: auto;
   padding: 0 5px;
   font-size: 0.68rem;
@@ -510,7 +510,7 @@
 }
 
 /* Inline status select — shares badge color classes, styled to look interactive */
-.droptickets-status-select {
+.drop-tickets-status-select {
   appearance: auto;
   border: none;
   border-left: 3px solid #0891b2;
@@ -521,16 +521,16 @@
   cursor: pointer;
   width: 100%;
 }
-.droptickets-status-select:focus {
+.drop-tickets-status-select:focus {
   outline: 2px solid #90caf9;
   outline-offset: 1px;
 }
-.droptickets-status-select.droptickets-status-saving {
+.drop-tickets-status-select.drop-tickets-status-saving {
   opacity: 0.6;
   cursor: wait;
 }
 
-.droptickets-assignee-select {
+.drop-tickets-assignee-select {
   appearance: auto;
   border: 1px solid #ddd;
   border-left: 3px solid #0891b2;
@@ -542,18 +542,18 @@
   background: #fff;
 }
 
-.droptickets-assignee-select:focus {
+.drop-tickets-assignee-select:focus {
   outline: 2px solid #90caf9;
   outline-offset: 1px;
 }
 
-.droptickets-assignee-select.droptickets-saving {
+.drop-tickets-assignee-select.drop-tickets-saving {
   opacity: 0.6;
   cursor: wait;
 }
 
 /* Inline priority select */
-.droptickets-priority-select {
+.drop-tickets-priority-select {
   appearance: auto;
   border: 1px solid #ddd;
   border-left: 3px solid var(--drop-priority-none-color);
@@ -565,32 +565,32 @@
   background: #fff;
 }
 
-.droptickets-priority-select.drop-priority-critical {
+.drop-tickets-priority-select.drop-priority-critical {
   border-left-color: var(--drop-priority-critical-color);
 }
 
-.droptickets-priority-select.drop-priority-high {
+.drop-tickets-priority-select.drop-priority-high {
   border-left-color: var(--drop-priority-high-color);
 }
 
-.droptickets-priority-select.drop-priority-normal {
+.drop-tickets-priority-select.drop-priority-normal {
   border-left-color: var(--drop-priority-normal-color);
 }
 
-.droptickets-priority-select.drop-priority-low {
+.drop-tickets-priority-select.drop-priority-low {
   border-left-color: var(--drop-priority-low-color);
 }
 
-.droptickets-priority-select.drop-priority-none {
+.drop-tickets-priority-select.drop-priority-none {
   border-left-color: var(--drop-priority-none-color);
 }
 
-.droptickets-priority-select:focus {
+.drop-tickets-priority-select:focus {
   outline: 2px solid #90caf9;
   outline-offset: 1px;
 }
 
-.droptickets-priority-select.droptickets-saving {
+.drop-tickets-priority-select.drop-tickets-saving {
   opacity: 0.6;
   cursor: wait;
 }
@@ -600,7 +600,7 @@
    --------------------------------------------------------------------------- */
 
 /* Page-level background wrapping the whole ticket view */
-.droptickets-view-page {
+.drop-tickets-view-page {
   background: #e9e6e2;
   border-radius: 6px;
   padding: 1.25rem 1.5rem 1.5rem;
@@ -608,69 +608,69 @@
 }
 
 /* Milestones: indigo tint so they stand apart from work tickets */
-.droptickets-view-page--milestone {
+.drop-tickets-view-page--milestone {
   background: #e4e1f0;
 }
 
-.droptickets-view-page--milestone .droptickets-card,
-.droptickets-view-page--milestone .droptickets-view-sidebar {
+.drop-tickets-view-page--milestone .drop-tickets-card,
+.drop-tickets-view-page--milestone .drop-tickets-view-sidebar {
   border-top-color: #5e35b1;
 }
 
 /* Milestones in lists and on the board: indigo row, stripe, bold title */
-.droptickets-milestone-marker {
+.drop-tickets-milestone-marker {
   display: inline-block;
   vertical-align: -3px;
   color: #5e35b1;
 }
 
-table tr.droptickets-row--milestone > td {
+table tr.drop-tickets-row--milestone > td {
   background: #ede7f6;
   border-top: 1px solid #c5b8e8;
   border-bottom: 1px solid #c5b8e8;
 }
 
-table tr.droptickets-row--milestone > td:first-child {
+table tr.drop-tickets-row--milestone > td:first-child {
   box-shadow: inset 5px 0 0 #5e35b1;
 }
 
-table tr.droptickets-row--milestone .droptickets-col-title > a {
+table tr.drop-tickets-row--milestone .drop-tickets-col-title > a {
   font-weight: 700;
 }
 
-.droptickets-kanban-card--milestone {
+.drop-tickets-kanban-card--milestone {
   background: #ede7f6;
   border-top: 3px solid #5e35b1;
 }
 
 /* "Part of ..." line under the title of a child ticket */
-.droptickets-parent-line {
+.drop-tickets-parent-line {
   margin: -0.4rem 0 0.75rem;
   font-size: 0.95em;
 }
 
-.droptickets-parent-line svg {
+.drop-tickets-parent-line svg {
   vertical-align: -2px;
 }
 
-.droptickets-parent-line--milestone,
-.droptickets-parent-line--milestone svg {
+.drop-tickets-parent-line--milestone,
+.drop-tickets-parent-line--milestone svg {
   color: #5e35b1;
 }
 
-.droptickets-parent-line--milestone a {
+.drop-tickets-parent-line--milestone a {
   font-weight: 600;
 }
 
 /* Icon in front of the page title (milestones) */
-.droptickets-title-icon {
+.drop-tickets-title-icon {
   display: inline-block;
   vertical-align: -5px;
   margin-right: 0.15em;
 }
 
 /* Small uppercase label above the title (milestones) */
-.droptickets-title-eyebrow {
+.drop-tickets-title-eyebrow {
   display: block;
   margin-bottom: 0.2em;
   font-size: 0.8rem;
@@ -682,28 +682,28 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   font-family: inherit;
 }
 
-.droptickets-title-icon--milestone {
+.drop-tickets-title-icon--milestone {
   color: #5e35b1;
 }
 
-.droptickets-back {
+.drop-tickets-back {
   margin: 0 0 1rem;
   font-size: 0.9em;
 }
 
-.droptickets-view-layout {
+.drop-tickets-view-layout {
   display: flex;
   gap: 1.5rem;
   align-items: flex-start;
 }
 
-.droptickets-view-main {
+.drop-tickets-view-main {
   flex: 1 1 0;
   min-width: 0;
 }
 
 /* White cards for content sections */
-.droptickets-card {
+.drop-tickets-card {
   background: #fff;
   border: 1px solid #cbc7c2;
   border-top: 3px solid #0891b2;
@@ -712,18 +712,18 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-bottom: 1rem;
 }
 
-.droptickets-body {
+.drop-tickets-body {
   line-height: 1.7;
   margin-bottom: 2rem;
 }
 
-.droptickets-body p:last-child {
+.drop-tickets-body p:last-child {
   margin-bottom: 0;
 }
 
 
 /* Sidebar — white card with flat dividers */
-.droptickets-view-sidebar {
+.drop-tickets-view-sidebar {
   width: 220px;
   flex-shrink: 0;
   background: #fff;
@@ -735,7 +735,7 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
 
 /* Edit and Delete share the first row; rarer actions (Activate, Merge) get a
  * row of their own, because the sidebar is narrow and labels must not wrap. */
-.droptickets-sidebar-actions {
+.drop-tickets-sidebar-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.75rem;
@@ -745,77 +745,77 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   border-bottom: 1px solid #cbc7c2;
 }
 
-.droptickets-sidebar-actions a {
+.drop-tickets-sidebar-actions a {
   white-space: nowrap;
 }
 
-.droptickets-sidebar-activate,
-.droptickets-sidebar-merge {
+.drop-tickets-sidebar-activate,
+.drop-tickets-sidebar-merge {
   order: 3;
   flex-basis: 100%;
 }
 
-.droptickets-sidebar-merge {
+.drop-tickets-sidebar-merge {
   font-size: 0.85em;
 }
 
-.droptickets-sidebar-edit {
+.drop-tickets-sidebar-edit {
   font-weight: 600;
   font-size: 0.9em;
 }
 
-.droptickets-sidebar-activate {
+.drop-tickets-sidebar-activate {
   font-size: 0.85em;
   font-weight: 600;
   color: #2e7d32;
 }
 
-.droptickets-sidebar-flag {
+.drop-tickets-sidebar-flag {
   padding: 0.4rem 1rem;
   border-bottom: 1px solid #cbc7c2;
   font-size: 0.85em;
 }
 
-.droptickets-sidebar-flag .droptickets-flag-off {
+.drop-tickets-sidebar-flag .drop-tickets-flag-off {
   color: var(--drop-text-secondary, #666);
 }
 
-.droptickets-sidebar-flag .droptickets-flag-off:hover {
+.drop-tickets-sidebar-flag .drop-tickets-flag-off:hover {
   color: #e65100;
   text-decoration: none;
 }
 
-.droptickets-sidebar-flag .droptickets-flag-on {
+.drop-tickets-sidebar-flag .drop-tickets-flag-on {
   color: #e65100;
   font-weight: 600;
 }
 
-.droptickets-sidebar-flag .droptickets-flag-on:hover {
+.drop-tickets-sidebar-flag .drop-tickets-flag-on:hover {
   color: #bf360c;
   text-decoration: none;
 }
 
-.droptickets-sidebar-close {
+.drop-tickets-sidebar-close {
   font-size: 0.85em;
   color: #757575;
 }
 
-.droptickets-sidebar-delete {
+.drop-tickets-sidebar-delete {
   font-size: 0.85em;
   color: #c62828;
   margin-left: auto;
 }
 
-.droptickets-sidebar-item {
+.drop-tickets-sidebar-item {
   padding: 0.7rem 1rem;
   border-bottom: 1px solid #e4e0dc;
 }
 
-.droptickets-sidebar-item:last-child {
+.drop-tickets-sidebar-item:last-child {
   border-bottom: none;
 }
 
-.droptickets-sidebar-label {
+.drop-tickets-sidebar-label {
   font-size: 0.68em;
   font-weight: 700;
   text-transform: uppercase;
@@ -824,13 +824,13 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-bottom: 0.25rem;
 }
 
-.droptickets-sidebar-value {
+.drop-tickets-sidebar-value {
   font-size: 0.88em;
   color: #1a1a1a;
 }
 
 /* Section headings inside cards (Related Tickets) */
-.droptickets-section-heading {
+.drop-tickets-section-heading {
   font-size: 0.78em;
   font-weight: 700;
   text-transform: uppercase;
@@ -842,13 +842,13 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
 }
 
 /* Comments section heading lives outside the card on the page bg */
-.droptickets-view-main > .droptickets-section-heading {
+.drop-tickets-view-main > .drop-tickets-section-heading {
   margin-top: 0.25rem;
   color: #555;
 }
 
 /* Timeline header row: heading + toggle button */
-.droptickets-timeline-header {
+.drop-tickets-timeline-header {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -857,14 +857,14 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   border-bottom: 1px solid #e0ddd8;
 }
 
-.droptickets-timeline-header .droptickets-section-heading {
+.drop-tickets-timeline-header .drop-tickets-section-heading {
   margin: 0;
   padding: 0;
   border: 0;
   flex: 1;
 }
 
-.droptickets-toggle-events {
+.drop-tickets-toggle-events {
   font-size: 0.75em;
   color: #888;
   background: none;
@@ -874,12 +874,12 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   white-space: nowrap;
 }
 
-.droptickets-toggle-events:hover {
+.drop-tickets-toggle-events:hover {
   color: #333;
 }
 
 /* Activity event items */
-.droptickets-event {
+.drop-tickets-event {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
@@ -889,7 +889,7 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   padding-left: 0.25rem;
 }
 
-.droptickets-event-dot {
+.drop-tickets-event-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -899,68 +899,68 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   top: -1px;
 }
 
-.droptickets-event-text {
+.drop-tickets-event-text {
   flex: 1;
 }
 
-.droptickets-event-text strong {
+.drop-tickets-event-text strong {
   color: #444;
 }
 
-.droptickets-event-date {
+.drop-tickets-event-date {
   color: #aaa;
   font-size: 0.9em;
   white-space: nowrap;
 }
 
-.droptickets-event--divider {
+.drop-tickets-event--divider {
   flex-wrap: wrap;
   margin-block: 1rem;
   padding: 0;
   color: var(--drop-text-secondary, #555);
 }
 
-.droptickets-event-rule {
+.drop-tickets-event-rule {
   display: flex;
   flex: 0 0 100%;
   align-items: center;
   gap: 0.5rem;
 }
 
-.droptickets-event-rule::before,
-.droptickets-event-rule::after {
+.drop-tickets-event-rule::before,
+.drop-tickets-event-rule::after {
   content: '';
   border-block-start: 3px solid currentColor;
 }
 
-.droptickets-event-rule::before {
+.drop-tickets-event-rule::before {
   flex: 0 0 1.25rem;
 }
 
-.droptickets-event-rule::after {
+.drop-tickets-event-rule::after {
   flex: 1;
 }
 
-.droptickets-event--reopened .droptickets-event-rule {
+.drop-tickets-event--reopened .drop-tickets-event-rule {
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-event--divider .droptickets-event-date {
+.drop-tickets-event--divider .drop-tickets-event-date {
   color: inherit;
 }
 
-.droptickets-ticket-history {
+.drop-tickets-ticket-history {
   color: var(--drop-text-secondary, #555);
   font-size: 0.85em;
 }
 
 /* Hidden state when events are toggled off */
-.droptickets-events-hidden .droptickets-event {
+.drop-tickets-events-hidden .drop-tickets-event {
   display: none;
 }
 
 /* Reply / new comment form embedded in the timeline */
-.droptickets-reply-form {
+.drop-tickets-reply-form {
   margin: 1rem 0;
   padding: 1rem 1.25rem;
   background: #faf9f7;
@@ -970,10 +970,10 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
 }
 
 @media (max-width: 700px) {
-  .droptickets-view-layout {
+  .drop-tickets-view-layout {
     flex-direction: column;
   }
-  .droptickets-view-sidebar {
+  .drop-tickets-view-sidebar {
     width: 100%;
   }
 }
@@ -982,7 +982,7 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
    Comments
    --------------------------------------------------------------------------- */
 
-.droptickets-comment {
+.drop-tickets-comment {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
@@ -994,19 +994,19 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   background: #fff;
 }
 
-.droptickets-comment--unread {
+.drop-tickets-comment--unread {
   border-left: 3px solid var(--drop-primary, #1565c0);
   background: #f0f7ff;
 }
-.droptickets-comment--email-out {
+.drop-tickets-comment--email-out {
   border-left: 3px solid #0891b2;
   background: #f0fdfa;
 }
-.droptickets-comment--email-in {
+.drop-tickets-comment--email-in {
   border-left: 3px solid #7c3aed;
   background: #faf5ff;
 }
-.droptickets-comment-email-badge {
+.drop-tickets-comment-email-badge {
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 600;
@@ -1015,17 +1015,17 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-left: 0.5rem;
   vertical-align: middle;
 }
-.droptickets-comment-email-badge--out {
+.drop-tickets-comment-email-badge--out {
   background: #ccfbf1;
   color: #0e7490;
 }
-.droptickets-comment-email-badge--in {
+.drop-tickets-comment-email-badge--in {
   background: #ede9fe;
   color: #6d28d9;
 }
 
 /* Avatar circle */
-.droptickets-comment-avatar {
+.drop-tickets-comment-avatar {
   flex-shrink: 0;
   width: 32px;
   height: 32px;
@@ -1039,20 +1039,20 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-top: 0.1rem;
 }
 
-.droptickets-comment-avatar--0 { background: var(--drop-primary, #1565c0); }
-.droptickets-comment-avatar--1 { background: #2e7d32; }
-.droptickets-comment-avatar--2 { background: #6a1b9a; }
-.droptickets-comment-avatar--3 { background: #e65100; }
-.droptickets-comment-avatar--4 { background: #00695c; }
-.droptickets-comment-avatar--5 { background: #c62828; }
+.drop-tickets-comment-avatar--0 { background: var(--drop-primary, #1565c0); }
+.drop-tickets-comment-avatar--1 { background: #2e7d32; }
+.drop-tickets-comment-avatar--2 { background: #6a1b9a; }
+.drop-tickets-comment-avatar--3 { background: #e65100; }
+.drop-tickets-comment-avatar--4 { background: #00695c; }
+.drop-tickets-comment-avatar--5 { background: #c62828; }
 
 /* Content area */
-.droptickets-comment-content {
+.drop-tickets-comment-content {
   flex: 1;
   min-width: 0;
 }
 
-.droptickets-comment-meta {
+.drop-tickets-comment-meta {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1060,29 +1060,29 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-bottom: 0.4rem;
 }
 
-.droptickets-comment-author {
+.drop-tickets-comment-author {
   font-size: 0.9em;
   font-weight: 700;
   color: var(--drop-text, #222);
 }
 
-.droptickets-comment-date {
+.drop-tickets-comment-date {
   font-size: 0.8em;
   color: var(--drop-text-secondary, #999);
 }
 
-.droptickets-comment-actions {
+.drop-tickets-comment-actions {
   font-size: 0.8em;
   margin-left: auto;
   opacity: 0;
   transition: opacity 0.15s;
 }
 
-.droptickets-comment:hover .droptickets-comment-actions {
+.drop-tickets-comment:hover .drop-tickets-comment-actions {
   opacity: 1;
 }
 
-.droptickets-comment-new {
+.drop-tickets-comment-new {
   display: inline-block;
   font-size: 0.72em;
   font-weight: 700;
@@ -1094,23 +1094,23 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   letter-spacing: 0.04em;
 }
 
-.droptickets-comment-body {
+.drop-tickets-comment-body {
   line-height: 1.6;
 }
 
-.droptickets-comment-body p:last-child {
+.drop-tickets-comment-body p:last-child {
   margin-bottom: 0;
 }
 
 /* Image preview panel shown below the comment textarea while composing */
-.droptickets-comment-img-preview {
+.drop-tickets-comment-img-preview {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
-.droptickets-comment-img-preview img {
+.drop-tickets-comment-img-preview img {
   max-width: 200px;
   max-height: 150px;
   border-radius: 4px;
@@ -1124,27 +1124,27 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
 
 /* Linked tickets: the shared related-list section (drop_suite.css) inside a
    card; only the table is styled here. */
-.droptickets-related-list {
+.drop-tickets-related-list {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 0.75rem;
 }
 
-.droptickets-related-list th,
-.droptickets-related-list td {
+.drop-tickets-related-list th,
+.drop-tickets-related-list td {
   padding: 0.4rem 0.6rem;
   text-align: left;
   font-size: 0.9em;
   border-bottom: 1px solid var(--drop-border, #eee);
 }
 
-.droptickets-related-list th {
+.drop-tickets-related-list th {
   font-weight: 600;
   color: var(--drop-text-secondary, #666);
   border-bottom-width: 2px;
 }
 
-.droptickets-rel-type {
+.drop-tickets-rel-type {
   font-style: italic;
   color: var(--drop-text-secondary, #555);
 }
@@ -1153,12 +1153,12 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
    Watchers sidebar section
    --------------------------------------------------------------------------- */
 
-.droptickets-sidebar-watchers {
+.drop-tickets-sidebar-watchers {
   border-top: 2px solid #cbc7c2;
   padding: 0.75rem 1rem 0.5rem;
 }
 
-.droptickets-sidebar-section-label {
+.drop-tickets-sidebar-section-label {
   font-size: 0.68em;
   font-weight: 700;
   text-transform: uppercase;
@@ -1167,13 +1167,13 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   margin-bottom: 0.5rem;
 }
 
-.droptickets-watchers-compact {
+.drop-tickets-watchers-compact {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
 
-.droptickets-watch-btn {
+.drop-tickets-watch-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -1188,60 +1188,60 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   transition: background 0.1s, border-color 0.1s;
 }
 
-.droptickets-watch-btn:hover {
+.drop-tickets-watch-btn:hover {
   background: #eee;
   border-color: #aaa;
   text-decoration: none;
 }
 
-.droptickets-watch-btn.is-watching {
+.drop-tickets-watch-btn.is-watching {
   background: #e3f2fd;
   border-color: #90caf9;
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-watcher-names {
+.drop-tickets-watcher-names {
   font-size: 0.8em;
   color: #888;
   line-height: 1.3;
 }
 
-.droptickets-watcher-blind {
+.drop-tickets-watcher-blind {
   color: var(--drop-warning, #b26a00);
   white-space: nowrap;
 }
 
-.droptickets-watcher-blind svg {
+.drop-tickets-watcher-blind svg {
   margin-left: 0.15rem;
   vertical-align: -1px;
   fill: currentColor;
 }
 
-.droptickets-watchers-manage {
+.drop-tickets-watchers-manage {
   margin-top: 0.25rem;
 }
 
 /* The summary keeps the theme's colours: themes such as Opera put summaries
    on a tinted bar, where a fixed light grey couldn't be read. */
-.droptickets-watchers-manage summary {
+.drop-tickets-watchers-manage summary {
   font-size: 0.78em;
   cursor: pointer;
   user-select: none;
 }
 
-.droptickets-watchers-manage .form-checkboxes {
+.drop-tickets-watchers-manage .form-checkboxes {
   margin: 0.4rem 0 0.4rem;
 }
 
-.droptickets-watchers-manage .form-item {
+.drop-tickets-watchers-manage .form-item {
   margin: 0.2rem 0;
 }
 
-.droptickets-watchers-manage .form-item label {
+.drop-tickets-watchers-manage .form-item label {
   font-size: 0.85em;
 }
 
-.droptickets-watchers-manage .form-submit {
+.drop-tickets-watchers-manage .form-submit {
   font-size: 0.78em;
   padding: 0.2rem 0.5rem;
 }
@@ -1333,7 +1333,7 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
    Assignee mode badges (Anyone / On Hold)
    --------------------------------------------------------------------------- */
 
-.droptickets-assignee-mode {
+.drop-tickets-assignee-mode {
   display: inline-block;
   padding: 0.1em 0.5em;
   border-radius: 3px;
@@ -1341,12 +1341,12 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   font-weight: 600;
 }
 
-.droptickets-assignee-mode--team {
+.drop-tickets-assignee-mode--team {
   background: #e8f5e9;
   color: #2e7d32;
 }
 
-.droptickets-assignee-mode--on-hold {
+.drop-tickets-assignee-mode--on-hold {
   background: #fff3e0;
   color: #e65100;
 }
@@ -1355,11 +1355,11 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
    Flagged indicator bar
    --------------------------------------------------------------------------- */
 
-.droptickets-flagged-bar {
+.drop-tickets-flagged-bar {
   margin-bottom: 0.75rem;
 }
 
-.droptickets-flagged-indicator {
+.drop-tickets-flagged-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -1373,12 +1373,12 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
   text-decoration: none;
 }
 
-.droptickets-flagged-indicator:hover {
+.drop-tickets-flagged-indicator:hover {
   background: #ffe0b2;
   color: #bf360c;
 }
 
-.droptickets-flagged-indicator svg {
+.drop-tickets-flagged-indicator svg {
   color: #e65100;
 }
 
@@ -1387,55 +1387,55 @@ table tr.droptickets-row--milestone .droptickets-col-title > a {
    Flag column
    --------------------------------------------------------------------------- */
 
-.droptickets-col-flag {
+.drop-tickets-col-flag {
   width: 1.5rem;
   text-align: center;
   padding-right: 0.4rem !important;
 }
 
-a.droptickets-flag-off svg {
+a.drop-tickets-flag-off svg {
   opacity: 0.2;
 }
 
-a.droptickets-flag-off:hover svg {
+a.drop-tickets-flag-off:hover svg {
   opacity: 0.6;
 }
 
-a.droptickets-flag-on svg,
-.droptickets-flag-on svg {
+a.drop-tickets-flag-on svg,
+.drop-tickets-flag-on svg {
   color: #e65100;
   opacity: 1;
 }
 
-.droptickets-flag-rank {
+.drop-tickets-flag-rank {
   font-size: 0.8em;
   color: #999;
   width: 1.5rem;
   text-align: center;
 }
 
-.droptickets-flagged-list td.droptickets-col-title a.droptickets-flag-on {
+.drop-tickets-flagged-list td.drop-tickets-col-title a.drop-tickets-flag-on {
   margin-left: 0.4rem;
   vertical-align: middle;
 }
 
 /* Collapsible ticket body */
-.droptickets-body-inner {
+.drop-tickets-body-inner {
   max-height: 400px;
   overflow-y: auto;
   position: relative;
   transition: max-height 0.3s ease;
 }
 
-.droptickets-body--collapsible.is-expanded .droptickets-body-inner {
+.drop-tickets-body--collapsible.is-expanded .drop-tickets-body-inner {
   max-height: none;
 }
 
-.droptickets-body-fade {
+.drop-tickets-body-fade {
   display: none;
 }
 
-.droptickets-body-toggle {
+.drop-tickets-body-toggle {
   display: block;
   width: 100%;
   margin-top: 0.5rem;
@@ -1449,7 +1449,7 @@ a.droptickets-flag-on svg,
   text-align: center;
 }
 
-.droptickets-body-toggle:hover {
+.drop-tickets-body-toggle:hover {
   background: #f5f5f5;
 }
 
@@ -1461,12 +1461,12 @@ a.droptickets-flag-on svg,
 
 
 /* Kanban controls — constrained width */
-.droptickets-kanban-controls {
+.drop-tickets-kanban-controls {
   max-width: 1600px;
 }
 
 /* Kanban board — centered, uses available space */
-.droptickets-kanban {
+.drop-tickets-kanban {
   display: flex;
   gap: 1rem;
   align-items: flex-start;
@@ -1479,12 +1479,12 @@ a.droptickets-flag-on svg,
   min-height: 200px;
 }
 
-.droptickets-kanban-col {
+.drop-tickets-kanban-col {
   flex: 0 0 var(--drop-kanban-col-width, 240px);
   min-width: 0;
 }
 
-.droptickets-kanban-col-header {
+.drop-tickets-kanban-col-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1492,13 +1492,13 @@ a.droptickets-flag-on svg,
   gap: 0.5rem;
 }
 
-.droptickets-kanban-status-label {
+.drop-tickets-kanban-status-label {
   font-size: 0.78rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em;
 }
 
-.droptickets-kanban-col-count {
+.drop-tickets-kanban-col-count {
   background: #e0e0e0;
   color: #555;
   border-radius: 1rem;
@@ -1508,12 +1508,12 @@ a.droptickets-flag-on svg,
   flex-shrink: 0;
 }
 
-.droptickets-kanban-col-count--over {
+.drop-tickets-kanban-col-count--over {
   background: #fde68a;
   color: #92400e;
 }
 
-.droptickets-kanban-limit-warning {
+.drop-tickets-kanban-limit-warning {
   background: #fef3c7;
   border: 1px solid #f59e0b;
   border-radius: 4px;
@@ -1527,14 +1527,14 @@ a.droptickets-flag-on svg,
   gap: 0.25rem;
 }
 
-.droptickets-kanban-cards {
+.drop-tickets-kanban-cards {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   min-height: 300px;
 }
 
-.droptickets-kanban-card {
+.drop-tickets-kanban-card {
   background: #fff;
   border-radius: 6px;
   border: 1px solid #e0e0e0;
@@ -1543,22 +1543,22 @@ a.droptickets-flag-on svg,
   box-shadow: 0 1px 2px rgba(0,0,0,.04);
 }
 
-.droptickets-kanban-card.drop-priority-critical { border-left-color: #b71c1c !important; }
-.droptickets-kanban-card.drop-priority-high     { border-left-color: #e53935 !important; }
-.droptickets-kanban-card.drop-priority-normal   { border-left-color: #fb8c00 !important; }
-.droptickets-kanban-card.drop-priority-low      { border-left-color: #43a047 !important; }
-.droptickets-kanban-card.drop-priority-none     { border-left-color: #bdbdbd !important; }
+.drop-tickets-kanban-card.drop-priority-critical { border-left-color: #b71c1c !important; }
+.drop-tickets-kanban-card.drop-priority-high     { border-left-color: #e53935 !important; }
+.drop-tickets-kanban-card.drop-priority-normal   { border-left-color: #fb8c00 !important; }
+.drop-tickets-kanban-card.drop-priority-low      { border-left-color: #43a047 !important; }
+.drop-tickets-kanban-card.drop-priority-none     { border-left-color: #bdbdbd !important; }
 
 /* ---------------------------------------------------------------------------
    Priority dot — ticket list
    --------------------------------------------------------------------------- */
 
-.droptickets-col-priority {
+.drop-tickets-col-priority {
   width: 28px;
   text-align: center;
 }
 
-.droptickets-priority-dot {
+.drop-tickets-priority-dot {
   display: inline-block;
   width: 10px;
   height: 10px;
@@ -1566,13 +1566,13 @@ a.droptickets-flag-on svg,
   vertical-align: middle;
 }
 
-.droptickets-priority-dot.drop-priority-critical { background: #b71c1c; }
-.droptickets-priority-dot.drop-priority-high     { background: #e53935; }
-.droptickets-priority-dot.drop-priority-normal   { background: #fb8c00; }
-.droptickets-priority-dot.drop-priority-low      { background: #43a047; }
-.droptickets-priority-dot.drop-priority-none     { background: #bdbdbd; }
+.drop-tickets-priority-dot.drop-priority-critical { background: #b71c1c; }
+.drop-tickets-priority-dot.drop-priority-high     { background: #e53935; }
+.drop-tickets-priority-dot.drop-priority-normal   { background: #fb8c00; }
+.drop-tickets-priority-dot.drop-priority-low      { background: #43a047; }
+.drop-tickets-priority-dot.drop-priority-none     { background: #bdbdbd; }
 
-.droptickets-kanban-card-id {
+.drop-tickets-kanban-card-id {
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -1581,22 +1581,22 @@ a.droptickets-flag-on svg,
   color: #888;
 }
 
-.droptickets-kanban-card-title {
+.drop-tickets-kanban-card-title {
   font-size: 0.88rem;
   line-height: 1.35;
   margin-bottom: 0.4rem;
 }
 
-.droptickets-kanban-card-title a {
+.drop-tickets-kanban-card-title a {
   color: #1a1a1a;
   text-decoration: none;
 }
 
-.droptickets-kanban-card-title a:hover {
+.drop-tickets-kanban-card-title a:hover {
   color: #1a73e8;
 }
 
-.droptickets-kanban-card-meta {
+.drop-tickets-kanban-card-meta {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -1604,11 +1604,11 @@ a.droptickets-flag-on svg,
   font-size: 0.72rem;
 }
 
-.droptickets-kanban-assignee {
+.drop-tickets-kanban-assignee {
   color: #666;
 }
 
-.droptickets-kanban-comments {
+.drop-tickets-kanban-comments {
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
@@ -1621,13 +1621,13 @@ a.droptickets-flag-on svg,
   margin-left: auto;
 }
 
-.droptickets-kanban-flag {
+.drop-tickets-kanban-flag {
   color: #e53935;
   display: inline-flex;
   align-items: center;
 }
 
-.droptickets-kanban-empty {
+.drop-tickets-kanban-empty {
   color: #bbb;
   font-size: 0.82rem;
   font-style: italic;
@@ -1636,14 +1636,14 @@ a.droptickets-flag-on svg,
 }
 
 /* Drag-and-drop states */
-.droptickets-kanban-card[draggable="true"] {
+.drop-tickets-kanban-card[draggable="true"] {
   cursor: grab;
 }
-.droptickets-kanban-card.dt-kanban-dragging {
+.drop-tickets-kanban-card.dt-kanban-dragging {
   opacity: 0.4;
   cursor: grabbing;
 }
-.droptickets-kanban-col.dt-kanban-over .droptickets-kanban-cards {
+.drop-tickets-kanban-col.dt-kanban-over .drop-tickets-kanban-cards {
   background: #e3f2fd;
   border-radius: 4px;
   outline: 2px dashed #1976d2;
@@ -1654,7 +1654,7 @@ a.droptickets-flag-on svg,
    Kanban quick-add button (in column header)
    --------------------------------------------------------------------------- */
 
-.droptickets-kanban-quick-add {
+.drop-tickets-kanban-quick-add {
   background: none;
   border: 1px solid var(--drop-border, #ccc);
   border-radius: 4px;
@@ -1665,7 +1665,7 @@ a.droptickets-flag-on svg,
   padding: 0 0.4rem;
   margin-left: auto;
 }
-.droptickets-kanban-quick-add:hover {
+.drop-tickets-kanban-quick-add:hover {
   background: var(--drop-bg-hover, #f0f0f0);
   color: var(--drop-text, #333);
 }
@@ -1674,7 +1674,7 @@ a.droptickets-flag-on svg,
    Kanban modal overlay
    --------------------------------------------------------------------------- */
 
-.droptickets-modal-overlay {
+.drop-tickets-modal-overlay {
   display: none;
   position: fixed;
   inset: 0;
@@ -1685,11 +1685,11 @@ a.droptickets-flag-on svg,
   padding: 3vh 1rem;
   overflow-y: auto;
 }
-.droptickets-modal-overlay.is-open {
+.drop-tickets-modal-overlay.is-open {
   display: flex;
 }
 
-.droptickets-modal {
+.drop-tickets-modal {
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -1702,36 +1702,36 @@ a.droptickets-flag-on svg,
 }
 
 /* Smaller modal for quick-add */
-.droptickets-modal--add {
+.drop-tickets-modal--add {
   max-width: 520px;
 }
 
 /* Header */
-.droptickets-modal-header {
+.drop-tickets-modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   padding: 1rem 1.25rem 0.75rem;
   border-bottom: 1px solid var(--drop-border, #e0e0e0);
 }
-.droptickets-modal-header-left {
+.drop-tickets-modal-header-left {
   flex: 1;
   min-width: 0;
 }
-.droptickets-modal-label {
+.drop-tickets-modal-label {
   display: block;
   font-size: 0.75rem;
   color: var(--drop-text-muted, #888);
   margin-bottom: 0.15rem;
 }
-.droptickets-modal-title {
+.drop-tickets-modal-title {
   margin: 0;
   font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.3;
   word-break: break-word;
 }
-.droptickets-modal-close {
+.drop-tickets-modal-close {
   background: none;
   border: none;
   font-size: 1.5rem;
@@ -1741,12 +1741,12 @@ a.droptickets-flag-on svg,
   padding: 0 0.25rem;
   margin-left: 0.5rem;
 }
-.droptickets-modal-close:hover {
+.drop-tickets-modal-close:hover {
   color: var(--drop-text, #333);
 }
 
 /* Content area — two-column layout */
-.droptickets-modal-content {
+.drop-tickets-modal-content {
   display: flex;
   gap: 1.25rem;
   padding: 1rem 1.25rem;
@@ -1754,11 +1754,11 @@ a.droptickets-flag-on svg,
   flex: 1;
   min-height: 0;
 }
-.droptickets-modal-main {
+.drop-tickets-modal-main {
   flex: 1;
   min-width: 0;
 }
-.droptickets-modal-sidebar {
+.drop-tickets-modal-sidebar {
   flex: 0 0 160px;
   display: flex;
   flex-direction: column;
@@ -1766,41 +1766,41 @@ a.droptickets-flag-on svg,
 }
 
 /* Quick-add content is single column */
-.droptickets-add-content {
+.drop-tickets-add-content {
   flex-direction: column;
   gap: 0.75rem;
 }
-.droptickets-add-row {
+.drop-tickets-add-row {
   display: flex;
   gap: 0.75rem;
 }
-.droptickets-add-field-half {
+.drop-tickets-add-field-half {
   flex: 1;
 }
-.droptickets-add-body {
+.drop-tickets-add-body {
   resize: vertical;
   min-height: 60px;
   font-family: inherit;
 }
-.droptickets-add-error {
+.drop-tickets-add-error {
   color: #c62828;
   font-size: 0.85rem;
   min-height: 1.2em;
 }
 
 /* Body view/edit */
-.droptickets-modal-body-header {
+.drop-tickets-modal-body-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.5rem;
 }
-.droptickets-modal-body-header h3 {
+.drop-tickets-modal-body-header h3 {
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
 }
-.droptickets-modal-body-edit-btn {
+.drop-tickets-modal-body-edit-btn {
   background: none;
   border: 1px solid var(--drop-border, #ccc);
   border-radius: 4px;
@@ -1809,24 +1809,24 @@ a.droptickets-flag-on svg,
   cursor: pointer;
   color: var(--drop-text-muted, #666);
 }
-.droptickets-modal-body-edit-btn:hover {
+.drop-tickets-modal-body-edit-btn:hover {
   background: var(--drop-bg-hover, #f5f5f5);
   color: var(--drop-text, #333);
 }
-.droptickets-modal-body-content {
+.drop-tickets-modal-body-content {
   font-size: 0.9rem;
   line-height: 1.55;
   overflow-wrap: break-word;
 }
-.droptickets-modal-body-content img {
+.drop-tickets-modal-body-content img {
   max-width: 100%;
   height: auto;
 }
-.droptickets-modal-empty {
+.drop-tickets-modal-empty {
   color: var(--drop-text-muted, #999);
   font-style: italic;
 }
-.droptickets-modal-body-textarea {
+.drop-tickets-modal-body-textarea {
   width: 100%;
   min-height: 160px;
   padding: 0.5rem;
@@ -1837,13 +1837,13 @@ a.droptickets-flag-on svg,
   resize: vertical;
   box-sizing: border-box;
 }
-.droptickets-modal-body-actions {
+.drop-tickets-modal-body-actions {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
-.droptickets-modal-body-save,
-.droptickets-add-submit {
+.drop-tickets-modal-body-save,
+.drop-tickets-add-submit {
   background: #1976d2;
   color: #fff;
   border: none;
@@ -1852,16 +1852,16 @@ a.droptickets-flag-on svg,
   font-size: 0.85rem;
   cursor: pointer;
 }
-.droptickets-modal-body-save:hover,
-.droptickets-add-submit:hover {
+.drop-tickets-modal-body-save:hover,
+.drop-tickets-add-submit:hover {
   background: var(--drop-primary, #1565c0);
 }
-.droptickets-modal-body-save:disabled,
-.droptickets-add-submit:disabled {
+.drop-tickets-modal-body-save:disabled,
+.drop-tickets-add-submit:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.droptickets-modal-body-cancel {
+.drop-tickets-modal-body-cancel {
   background: none;
   border: 1px solid var(--drop-border, #ccc);
   border-radius: 4px;
@@ -1869,12 +1869,12 @@ a.droptickets-flag-on svg,
   font-size: 0.85rem;
   cursor: pointer;
 }
-.droptickets-modal-body-cancel:hover {
+.drop-tickets-modal-body-cancel:hover {
   background: var(--drop-bg-hover, #f5f5f5);
 }
 
 /* Sidebar fields */
-.droptickets-modal-field label {
+.drop-tickets-modal-field label {
   display: block;
   font-size: 0.75rem;
   font-weight: 600;
@@ -1883,9 +1883,9 @@ a.droptickets-flag-on svg,
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
-.droptickets-modal-field select,
-.droptickets-add-title,
-.droptickets-add-body {
+.drop-tickets-modal-field select,
+.drop-tickets-add-title,
+.drop-tickets-add-body {
   width: 100%;
   padding: 0.3rem 0.4rem;
   border: 1px solid var(--drop-border, #ccc);
@@ -1895,7 +1895,7 @@ a.droptickets-flag-on svg,
 }
 
 /* Board checkboxes */
-.droptickets-modal-board-label {
+.drop-tickets-modal-board-label {
   display: block;
   font-size: 0.85rem;
   font-weight: normal;
@@ -1904,12 +1904,12 @@ a.droptickets-flag-on svg,
   cursor: pointer;
   padding: 0.1rem 0;
 }
-.droptickets-modal-board-label input {
+.drop-tickets-modal-board-label input {
   margin-right: 0.3rem;
 }
 
 /* Footer */
-.droptickets-modal-footer {
+.drop-tickets-modal-footer {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -1917,18 +1917,18 @@ a.droptickets-flag-on svg,
   border-top: 1px solid var(--drop-border, #e0e0e0);
   font-size: 0.85rem;
 }
-.droptickets-add-footer {
+.drop-tickets-add-footer {
   justify-content: flex-end;
 }
-.droptickets-modal-comments {
+.drop-tickets-modal-comments {
   color: var(--drop-text-muted, #888);
 }
-.droptickets-modal-last-comment {
+.drop-tickets-modal-last-comment {
   color: var(--drop-text-muted, #888);
   cursor: default;
   border-bottom: 1px dotted var(--drop-text-muted, #888);
 }
-.droptickets-modal-view-link {
+.drop-tickets-modal-view-link {
   margin-left: auto;
   font-weight: 500;
 }
@@ -1936,7 +1936,7 @@ a.droptickets-flag-on svg,
 /* ---------------------------------------------------------------------------
    Comment popover (shared by list + kanban modal)
    --------------------------------------------------------------------------- */
-.droptickets-popover {
+.drop-tickets-popover {
   position: absolute;
   display: none;
   z-index: 10000;
@@ -1951,7 +1951,7 @@ a.droptickets-flag-on svg,
   line-height: 1.4;
   pointer-events: none;
 }
-.droptickets-popover::after {
+.drop-tickets-popover::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1964,13 +1964,13 @@ a.droptickets-flag-on svg,
   border-top: 6px solid #fff;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.08));
 }
-.droptickets-popover.droptickets-popover--below::after {
+.drop-tickets-popover.drop-tickets-popover--below::after {
   top: -6px;
   bottom: auto;
   border-top: none;
   border-bottom: 6px solid #fff;
 }
-.droptickets-popover-count {
+.drop-tickets-popover-count {
   font-weight: 600;
   font-size: 0.74rem;
   color: var(--drop-primary, #1565c0);
@@ -1978,11 +1978,11 @@ a.droptickets-flag-on svg,
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
-.droptickets-popover-body {
+.drop-tickets-popover-body {
   white-space: pre-wrap;
   word-break: break-word;
 }
-.droptickets-popover-meta {
+.drop-tickets-popover-meta {
   margin-top: 0.4rem;
   padding-top: 0.4rem;
   border-top: 1px solid var(--drop-border, #eee);
@@ -1992,19 +1992,19 @@ a.droptickets-flag-on svg,
 
 /* Responsive — stack on narrow screens */
 @media (max-width: 600px) {
-  .droptickets-modal-content {
+  .drop-tickets-modal-content {
     flex-direction: column;
   }
-  .droptickets-modal-sidebar {
+  .drop-tickets-modal-sidebar {
     flex: none;
     flex-direction: row;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
-  .droptickets-modal-sidebar .droptickets-modal-field {
+  .drop-tickets-modal-sidebar .drop-tickets-modal-field {
     flex: 1 1 45%;
   }
-  .droptickets-add-row {
+  .drop-tickets-add-row {
     flex-direction: column;
   }
 }
@@ -2017,7 +2017,7 @@ a.droptickets-flag-on svg,
    Search (within the combined filter row)
    --------------------------------------------------------------------------- */
 
-.droptickets-search-input {
+.drop-tickets-search-input {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--drop-border, #ccc);
   border-radius: 4px;
@@ -2026,7 +2026,7 @@ a.droptickets-flag-on svg,
   color: var(--drop-text, #333);
 }
 
-.droptickets-search-btn {
+.drop-tickets-search-btn {
   display: inline-flex;
   align-items: center;
   padding: 0.3rem 0.5rem;
@@ -2038,12 +2038,12 @@ a.droptickets-flag-on svg,
   line-height: 1;
 }
 
-.droptickets-search-btn:hover {
+.drop-tickets-search-btn:hover {
   background: #1557b0;
 }
 
 /* Resize/download link below image attachments */
-.droptickets-attachment-resize {
+.drop-tickets-attachment-resize {
   margin-top: 0.4em;
   font-size: 0.8em;
 }
@@ -2052,7 +2052,7 @@ a.droptickets-flag-on svg,
    Review / triage
    --------------------------------------------------------------------------- */
 
-.droptickets-review-controls {
+.drop-tickets-review-controls {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2061,17 +2061,17 @@ a.droptickets-flag-on svg,
   color: var(--drop-text-secondary, #666);
 }
 
-.droptickets-review-table {
+.drop-tickets-review-table {
   width: 100%;
 }
 
-.droptickets-review-col-btn {
+.drop-tickets-review-col-btn {
   width: 2.2rem;
   text-align: center;
   padding-right: 0;
 }
 
-.droptickets-review-btn {
+.drop-tickets-review-btn {
   background: none;
   border: none;
   cursor: pointer;
@@ -2081,38 +2081,38 @@ a.droptickets-flag-on svg,
 }
 
 /* Show circle (off), hide checkmark (on) by default */
-.droptickets-review-icon-off {
+.drop-tickets-review-icon-off {
   display: inline-flex;
   color: #bbb;
 }
-.droptickets-review-icon-on {
+.drop-tickets-review-icon-on {
   display: none;
   color: var(--drop-success, #2e7d32);
 }
 
-.droptickets-review-btn:hover .droptickets-review-icon-off {
+.drop-tickets-review-btn:hover .drop-tickets-review-icon-off {
   color: var(--drop-primary, #1565c0);
 }
 
 /* When reviewed: hide circle, show green checkmark */
-.droptickets-review-btn--done .droptickets-review-icon-off {
+.drop-tickets-review-btn--done .drop-tickets-review-icon-off {
   display: none;
 }
-.droptickets-review-btn--done .droptickets-review-icon-on {
+.drop-tickets-review-btn--done .drop-tickets-review-icon-on {
   display: inline-flex;
 }
 
-.droptickets-review-btn--done:hover .droptickets-review-icon-on {
+.drop-tickets-review-btn--done:hover .drop-tickets-review-icon-on {
   color: #c62828;
 }
 
 /* Reviewed rows — clearly de-emphasised */
-tr.droptickets-review-row--done td {
+tr.drop-tickets-review-row--done td {
   opacity: 0.3;
   text-decoration: line-through;
 }
 
-tr.droptickets-review-row--done .droptickets-review-btn {
+tr.drop-tickets-review-row--done .drop-tickets-review-btn {
   text-decoration: none;
   opacity: 1;
 }
@@ -2121,7 +2121,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    Review Mode — Enter/Exit button on review page
    --------------------------------------------------------------------------- */
 
-.droptickets-project-mode-btn {
+.drop-tickets-project-mode-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -2137,19 +2137,19 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   cursor: help;
 }
 
-.droptickets-project-mode-btn:hover {
+.drop-tickets-project-mode-btn:hover {
   background: var(--drop-primary, #1565c0);
   color: #fff;
   text-decoration: none;
 }
 
-.droptickets-project-mode-btn--active {
+.drop-tickets-project-mode-btn--active {
   background: var(--drop-primary, #1565c0);
   color: #fff;
   cursor: default;
 }
 
-.droptickets-project-mode-btn--active:hover {
+.drop-tickets-project-mode-btn--active:hover {
   background: #c62828;
   border-color: #c62828;
   color: #fff;
@@ -2159,7 +2159,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    Project Mode — "Back to [Report]" bar on ticket view pages
    --------------------------------------------------------------------------- */
 
-.droptickets-project-mode-bar {
+.drop-tickets-project-mode-bar {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -2171,7 +2171,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   font-size: 0.88em;
 }
 
-.droptickets-project-mode-back-link {
+.drop-tickets-project-mode-back-link {
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -2180,11 +2180,11 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   text-decoration: none;
 }
 
-.droptickets-project-mode-back-link:hover {
+.drop-tickets-project-mode-back-link:hover {
   text-decoration: underline;
 }
 
-.droptickets-project-mode-label {
+.drop-tickets-project-mode-label {
   font-weight: 700;
   color: #3949ab;
   letter-spacing: 0.02em;
@@ -2192,14 +2192,14 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   font-size: 0.85em;
 }
 
-.droptickets-project-mode-exit {
+.drop-tickets-project-mode-exit {
   margin-left: auto;
   font-size: 0.85em;
   color: var(--drop-text-secondary, #888);
   text-decoration: none;
 }
 
-.droptickets-project-mode-exit:hover {
+.drop-tickets-project-mode-exit:hover {
   color: #c62828;
 }
 
@@ -2207,7 +2207,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    Kanban — Board switcher
    --------------------------------------------------------------------------- */
 
-.droptickets-board-switcher {
+.drop-tickets-board-switcher {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -2215,14 +2215,14 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   flex-wrap: wrap;
 }
 
-.droptickets-board-switcher-label {
+.drop-tickets-board-switcher-label {
   font-size: 0.85em;
   font-weight: 600;
   color: var(--drop-text-secondary, #666);
   margin-right: 0.15rem;
 }
 
-.droptickets-board-pill {
+.drop-tickets-board-pill {
   display: inline-block;
   padding: 0.25em 0.85em;
   border: 1px solid var(--drop-border, #ccc);
@@ -2235,20 +2235,20 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   background: #fff;
 }
 
-.droptickets-board-pill:hover {
+.drop-tickets-board-pill:hover {
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
   text-decoration: none;
 }
 
-.droptickets-board-pill--active {
+.drop-tickets-board-pill--active {
   background: var(--drop-highlight, #e3f2fd);
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
   font-weight: 700;
 }
 
-.droptickets-board-pill--active:hover {
+.drop-tickets-board-pill--active:hover {
   background: #bbdefb;
   border-color: var(--drop-primary, #1565c0);
   color: var(--drop-primary, #1565c0);
@@ -2259,14 +2259,14 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    --------------------------------------------------------------------------- */
 
 
-.droptickets-children-progress {
+.drop-tickets-children-progress {
   font-size: 0.82em;
   font-weight: 400;
   color: var(--drop-text-secondary, #888);
   margin-left: 0.5em;
 }
 
-.droptickets-children-bar {
+.drop-tickets-children-bar {
   height: 6px;
   border-radius: 3px;
   background: var(--drop-border, #e0e0e0);
@@ -2274,20 +2274,20 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   overflow: hidden;
 }
 
-.droptickets-children-bar-fill {
+.drop-tickets-children-bar-fill {
   height: 100%;
   border-radius: 3px;
   background: var(--drop-success, #2e7d32);
   transition: width 0.3s;
 }
 
-.droptickets-children-list {
+.drop-tickets-children-list {
   list-style: none;
   padding: 0;
   margin: 0 0 0.75rem;
 }
 
-.droptickets-child-item {
+.drop-tickets-child-item {
   padding: 0.45rem 0;
   border-bottom: 1px solid var(--drop-border, #eee);
   display: flex;
@@ -2295,22 +2295,22 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   gap: 0.6rem;
 }
 
-.droptickets-child-item:last-child {
+.drop-tickets-child-item:last-child {
   border-bottom: none;
 }
 
-.droptickets-child-item .droptickets-ticket-id {
+.drop-tickets-child-item .drop-tickets-ticket-id {
   flex-shrink: 0;
 }
 
-.droptickets-child-item--done a,
-.droptickets-child-item--closed a,
-.droptickets-related-item--closed a {
+.drop-tickets-child-item--done a,
+.drop-tickets-child-item--closed a,
+.drop-tickets-related-item--closed a {
   text-decoration: line-through;
   color: var(--drop-text-secondary, #888);
 }
 
-.droptickets-child-add {
+.drop-tickets-child-add {
   margin: 0;
   font-size: 0.9em;
 }
@@ -2319,7 +2319,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    Parent ticket indicator on list rows and Kanban cards
    --------------------------------------------------------------------------- */
 
-.droptickets-child-count {
+.drop-tickets-child-count {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -2334,7 +2334,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   white-space: nowrap;
 }
 
-.droptickets-show-children-label {
+.drop-tickets-show-children-label {
   font-size: 0.85em;
   color: var(--drop-text-secondary, #666);
   display: flex;
@@ -2345,22 +2345,22 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   margin-left: 0.25rem;
 }
 
-.droptickets-parent-indicator {
+.drop-tickets-parent-indicator {
   font-size: 0.75em;
   color: var(--drop-text-secondary, #888);
   display: block;
   margin-top: 0.15em;
 }
 
-.droptickets-parent-indicator a {
+.drop-tickets-parent-indicator a {
   color: inherit;
 }
 
-.droptickets-parent-indicator a:hover {
+.drop-tickets-parent-indicator a:hover {
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-kanban-parent {
+.drop-tickets-kanban-parent {
   font-size: 0.72em;
   color: var(--drop-text-secondary, #999);
   margin-top: 0.15em;
@@ -2369,7 +2369,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   text-overflow: ellipsis;
 }
 
-.droptickets-kanban-parent a {
+.drop-tickets-kanban-parent a {
   color: inherit;
 }
 
@@ -2377,7 +2377,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    Kanban top-level toggle
    --------------------------------------------------------------------------- */
 
-.droptickets-kanban-toplevel-toggle {
+.drop-tickets-kanban-toplevel-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -2387,7 +2387,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   user-select: none;
 }
 
-.droptickets-kanban-toplevel-toggle input[type="checkbox"] {
+.drop-tickets-kanban-toplevel-toggle input[type="checkbox"] {
   margin: 0;
   cursor: pointer;
 }
@@ -2397,15 +2397,15 @@ tr.droptickets-review-row--done .droptickets-review-btn {
    --------------------------------------------------------------------------- */
 
 /* Make images in ticket bodies and comments look clickable */
-.droptickets-body-inner img,
-.droptickets-comment-body img {
+.drop-tickets-body-inner img,
+.drop-tickets-comment-body img {
   cursor: zoom-in;
   max-width: 100%;
   height: auto;
 }
 
 /* Lightbox overlay */
-.droptickets-lightbox {
+.drop-tickets-lightbox {
   display: none;
   position: fixed;
   inset: 0;
@@ -2415,12 +2415,12 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   align-items: stretch;
 }
 
-.droptickets-lightbox.is-open {
+.drop-tickets-lightbox.is-open {
   display: flex;
 }
 
 /* Toolbar */
-.droptickets-lightbox-toolbar {
+.drop-tickets-lightbox-toolbar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2429,7 +2429,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   flex-shrink: 0;
 }
 
-.droptickets-lightbox-toolbar button {
+.drop-tickets-lightbox-toolbar button {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 3px;
@@ -2440,11 +2440,11 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   padding: 0.25rem 0.6rem;
 }
 
-.droptickets-lightbox-toolbar button:hover {
+.drop-tickets-lightbox-toolbar button:hover {
   background: rgba(255, 255, 255, 0.3);
 }
 
-.droptickets-lightbox-zoom-level {
+.drop-tickets-lightbox-zoom-level {
   color: rgba(255, 255, 255, 0.75);
   font-size: 0.85rem;
   min-width: 3.5rem;
@@ -2452,14 +2452,14 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 }
 
 /* Push close button to the far right */
-.droptickets-lightbox-close {
+.drop-tickets-lightbox-close {
   margin-left: auto;
   font-size: 1.4rem;
   padding: 0.2rem 0.55rem;
 }
 
 /* Stage — scrollable area that holds the image */
-.droptickets-lightbox-stage {
+.drop-tickets-lightbox-stage {
   flex: 1;
   overflow: auto;
   display: flex;
@@ -2468,7 +2468,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   cursor: zoom-out;
 }
 
-.droptickets-lightbox-stage img {
+.drop-tickets-lightbox-stage img {
   max-width: 92vw;
   max-height: calc(92vh - 3rem);
   object-fit: contain;
@@ -2483,11 +2483,11 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* Small neutral pills in the ticket list Boards column.        */
 /* ============================================================ */
 
-.droptickets-col-boards {
+.drop-tickets-col-boards {
   white-space: normal;
 }
 
-.droptickets-board-tag {
+.drop-tickets-board-tag {
   display: inline-block;
   padding: 0.1rem 0.5rem;
   margin: 0.05rem 0.1rem 0.05rem 0;
@@ -2506,7 +2506,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* Term-driven colored chips for the typed flag system.         */
 /* ============================================================ */
 
-.droptickets-flag-chips {
+.drop-tickets-flag-chips {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.25rem;
@@ -2514,7 +2514,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   line-height: 1;
 }
 
-.droptickets-flag-chip {
+.drop-tickets-flag-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2527,25 +2527,25 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   text-decoration: none;
 }
 
-.droptickets-flag-chip__icon {
+.drop-tickets-flag-chip__icon {
   flex-shrink: 0;
 }
 
-.droptickets-flag-chip__name {
+.drop-tickets-flag-chip__name {
   letter-spacing: 0.01em;
 }
 
 /* Compact size — used on kanban cards and dense ticket listings.
  * Hides the chip name and shrinks padding so the chip is just the icon
  * (or a colored dot if no icon is set). */
-.droptickets-flag-chips--compact .droptickets-flag-chip {
+.drop-tickets-flag-chips--compact .drop-tickets-flag-chip {
   padding: 0.1rem 0.3rem;
   min-width: 0.85rem;
   min-height: 0.85rem;
   font-size: 0.65rem;
 }
 
-.droptickets-flag-chips--compact .droptickets-flag-chip__name {
+.drop-tickets-flag-chips--compact .drop-tickets-flag-chip__name {
   display: none;
 }
 
@@ -2553,7 +2553,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* TICKET DETAIL SIDEBAR — flag picker                          */
 /* ============================================================ */
 
-.droptickets-sidebar-flags {
+.drop-tickets-sidebar-flags {
   margin: 0.75rem 0;
   padding: 0.75rem;
   background: #fafafa;
@@ -2561,7 +2561,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   border-radius: 4px;
 }
 
-.droptickets-sidebar-flags-label {
+.drop-tickets-sidebar-flags-label {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -2570,13 +2570,13 @@ tr.droptickets-review-row--done .droptickets-review-btn {
   margin-bottom: 0.5rem;
 }
 
-.droptickets-sidebar-flags-list {
+.drop-tickets-sidebar-flags-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.droptickets-sidebar-flags-empty {
+.drop-tickets-sidebar-flags-empty {
   font-size: 0.85rem;
   color: #888;
   font-style: italic;
@@ -2585,31 +2585,31 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* Each flag in the picker is a clickable chip wrapper. The chip itself
  * already carries its color. Off-state chips are dimmed via opacity so
  * "set vs unset" reads at a glance without changing the chip color. */
-.droptickets-flag-toggle {
+.drop-tickets-flag-toggle {
   display: inline-block;
   text-decoration: none;
   transition: opacity 0.12s ease, transform 0.12s ease;
 }
 
-.droptickets-flag-toggle--off {
+.drop-tickets-flag-toggle--off {
   opacity: 0.35;
   filter: saturate(0.5);
 }
 
-.droptickets-flag-toggle--off:hover,
-.droptickets-flag-toggle--off:focus {
+.drop-tickets-flag-toggle--off:hover,
+.drop-tickets-flag-toggle--off:focus {
   opacity: 0.7;
   filter: saturate(0.8);
 }
 
-.droptickets-flag-toggle--on {
+.drop-tickets-flag-toggle--on {
   transform: scale(1.0);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
   border-radius: 999px;
 }
 
-.droptickets-flag-toggle--on:hover,
-.droptickets-flag-toggle--on:focus {
+.drop-tickets-flag-toggle--on:hover,
+.drop-tickets-flag-toggle--on:focus {
   transform: scale(1.02);
 }
 
@@ -2617,7 +2617,7 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* FLAGGED PAGE — filter pills                                  */
 /* ============================================================ */
 
-.droptickets-flag-pills {
+.drop-tickets-flag-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -2627,10 +2627,10 @@ tr.droptickets-review-row--done .droptickets-review-btn {
 /* Pills are <a> tags rendered by l(). The theme typically defines
  * a:link / a:visited at higher specificity than a single class, so we have
  * to repeat the link state pseudo-classes to keep our colors winning. */
-.droptickets-flag-pill,
-a.droptickets-flag-pill,
-a.droptickets-flag-pill:link,
-a.droptickets-flag-pill:visited {
+.drop-tickets-flag-pill,
+a.drop-tickets-flag-pill,
+a.drop-tickets-flag-pill:link,
+a.drop-tickets-flag-pill:visited {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -2644,30 +2644,30 @@ a.droptickets-flag-pill:visited {
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-a.droptickets-flag-pill:hover,
-a.droptickets-flag-pill:focus {
+a.drop-tickets-flag-pill:hover,
+a.drop-tickets-flag-pill:focus {
   background: #f5f5f5;
   border-color: #aaa;
   color: #333;
   text-decoration: none;
 }
 
-a.droptickets-flag-pill.droptickets-flag-pill--active,
-a.droptickets-flag-pill.droptickets-flag-pill--active:link,
-a.droptickets-flag-pill.droptickets-flag-pill--active:visited {
+a.drop-tickets-flag-pill.drop-tickets-flag-pill--active,
+a.drop-tickets-flag-pill.drop-tickets-flag-pill--active:link,
+a.drop-tickets-flag-pill.drop-tickets-flag-pill--active:visited {
   background: #333;
   color: #fff;
   border-color: #333;
 }
 
-a.droptickets-flag-pill.droptickets-flag-pill--active:hover,
-a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
+a.drop-tickets-flag-pill.drop-tickets-flag-pill--active:hover,
+a.drop-tickets-flag-pill.drop-tickets-flag-pill--active:focus {
   background: #000;
   border-color: #000;
   color: #fff;
 }
 
-.droptickets-flag-pill-dot {
+.drop-tickets-flag-pill-dot {
   display: inline-block;
   width: 0.6rem;
   height: 0.6rem;
@@ -2675,30 +2675,30 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   flex-shrink: 0;
 }
 
-.droptickets-flag-pill-count {
+.drop-tickets-flag-pill-count {
   font-size: 0.75rem;
   opacity: 0.7;
   margin-left: 0.15rem;
 }
 
-.droptickets-flag-pill--active .droptickets-flag-pill-count {
+.drop-tickets-flag-pill--active .drop-tickets-flag-pill-count {
   opacity: 0.85;
 }
 
 /* Inline tag editor on the single-ticket view. */
-.droptickets-tags-editor.droptickets-saving {
+.drop-tickets-tags-editor.drop-tickets-saving {
   opacity: 0.6;
   pointer-events: none;
 }
 
-.droptickets-tags-editor .droptickets-tags {
+.drop-tickets-tags-editor .drop-tickets-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
   margin-bottom: 0.35rem;
 }
 
-.droptickets-tag-remove {
+.drop-tickets-tag-remove {
   background: none;
   border: 0;
   padding: 0 0.15rem;
@@ -2709,19 +2709,19 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   line-height: 1;
 }
 
-.droptickets-tag-remove:hover,
-.droptickets-tag-remove:focus {
+.drop-tickets-tag-remove:hover,
+.drop-tickets-tag-remove:focus {
   opacity: 1;
   color: var(--drop-danger, #c62828);
 }
 
-.droptickets-tags-input {
+.drop-tickets-tags-input {
   width: 100%;
   box-sizing: border-box;
   font-size: 0.85em;
 }
 
-.droptickets-tags-message:not(:empty) {
+.drop-tickets-tags-message:not(:empty) {
   margin-top: 0.25rem;
   font-size: 0.8em;
   color: var(--drop-danger, #c62828);
@@ -2729,7 +2729,7 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
 
 /* Rich comment editor: the format field stays in the page (Backdrop needs it
    to attach the editor) but there is only one format, so hide the box. */
-.droptickets-format-hidden {
+.drop-tickets-format-hidden {
   display: none;
 }
 
@@ -2737,24 +2737,24 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
    Comment box: who will be notified
    --------------------------------------------------------------------------- */
 
-.droptickets-notify-preview {
+.drop-tickets-notify-preview {
   font-size: 0.85em;
   color: var(--drop-text-secondary, #555555);
   margin: 0.25rem 0 0.75rem;
 }
 
-.droptickets-notify-preview-blind {
+.drop-tickets-notify-preview-blind {
   color: var(--drop-warning, #b26a00);
 }
 
 /* Document links (Google Docs and other web pages) on a ticket */
-.droptickets-documents {
+.drop-tickets-documents {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.droptickets-documents .droptickets-document {
+.drop-tickets-documents .drop-tickets-document {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2762,12 +2762,12 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   padding: 0.3rem 0;
 }
 
-.droptickets-documents .droptickets-document + .droptickets-document {
+.drop-tickets-documents .drop-tickets-document + .drop-tickets-document {
   border-top: 1px solid #ece9e5;
 }
 
-.droptickets-documents .droptickets-document > a,
-.droptickets-documents .droptickets-document > a:visited {
+.drop-tickets-documents .drop-tickets-document > a,
+.drop-tickets-documents .drop-tickets-document > a:visited {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -2778,22 +2778,22 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-documents .droptickets-document > a:hover .droptickets-document-title {
+.drop-tickets-documents .drop-tickets-document > a:hover .drop-tickets-document-title {
   text-decoration: underline;
 }
 
-.droptickets-document-icon {
+.drop-tickets-document-icon {
   flex-shrink: 0;
   fill: currentColor;
 }
 
-.droptickets-document-type {
+.drop-tickets-document-type {
   color: #666;
   font-size: 0.85em;
 }
 
 /* Documents card: header, add row, remove buttons */
-.droptickets-documents-header {
+.drop-tickets-documents-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2801,80 +2801,80 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   margin-bottom: 0.5rem;
 }
 
-.droptickets-documents-title {
+.drop-tickets-documents-title {
   margin: 0;
   font-size: 0.95em;
   font-weight: 700;
 }
 
-.droptickets-documents-count {
+.drop-tickets-documents-count {
   font-weight: 400;
   color: #666;
 }
 
-.droptickets-documents-empty {
+.drop-tickets-documents-empty {
   margin: 0;
   color: #666;
   font-size: 0.9em;
 }
 
-.droptickets-documents-add {
+.drop-tickets-documents-add {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid #ece9e5;
 }
 
-.droptickets-documents-add[hidden] {
+.drop-tickets-documents-add[hidden] {
   display: none;
 }
 
-.droptickets-documents-fields {
+.drop-tickets-documents-fields {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
-.droptickets-documents-fields .droptickets-documents-url {
+.drop-tickets-documents-fields .drop-tickets-documents-url {
   flex: 2 1 16rem;
   min-width: 0;
   margin: 0;
 }
 
-.droptickets-documents-fields .droptickets-documents-name {
+.drop-tickets-documents-fields .drop-tickets-documents-name {
   flex: 1 1 9rem;
   min-width: 0;
   margin: 0;
 }
 
-.droptickets-documents-fields .button,
-.droptickets-documents-fields .button-secondary {
+.drop-tickets-documents-fields .button,
+.drop-tickets-documents-fields .button-secondary {
   margin: 0;
 }
 
-.droptickets-documents-help,
-.droptickets-documents-message {
+.drop-tickets-documents-help,
+.drop-tickets-documents-message {
   margin: 0.4rem 0 0;
   font-size: 0.85em;
   color: #666;
 }
 
-.droptickets-documents-message:empty {
+.drop-tickets-documents-message:empty {
   display: none;
 }
 
-.droptickets-documents-message {
+.drop-tickets-documents-message {
   color: #b00020;
 }
 
-.droptickets-documents-card.droptickets-saving {
+.drop-tickets-documents-card.drop-tickets-saving {
   opacity: 0.6;
   pointer-events: none;
 }
 
 /* Always visible, so it can be found (and is not an invisible tap target on
    a touch screen); stronger on hover and focus. */
-.droptickets-document-remove {
+.drop-tickets-document-remove {
   margin-left: auto;
   background: none;
   border: 0;
@@ -2886,24 +2886,24 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   opacity: 0.55;
 }
 
-.droptickets-document:hover .droptickets-document-remove,
-.droptickets-document-remove:focus {
+.drop-tickets-document:hover .drop-tickets-document-remove,
+.drop-tickets-document-remove:focus {
   opacity: 1;
 }
 
-.droptickets-document-remove:hover {
+.drop-tickets-document-remove:hover {
   color: #b00020;
 }
 
 @media (hover: none) {
-  .droptickets-document-remove {
+  .drop-tickets-document-remove {
     opacity: 1;
     padding: 0.25rem 0.6rem;
   }
 }
 
 /* "Removed ... Undo" line under the list */
-.droptickets-documents-undo {
+.drop-tickets-documents-undo {
   margin: 0.5rem 0 0;
   padding: 0.35rem 0.6rem;
   background: #f5f3f0;
@@ -2911,11 +2911,11 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   font-size: 0.9em;
 }
 
-.droptickets-documents-undo[hidden] {
+.drop-tickets-documents-undo[hidden] {
   display: none;
 }
 
-.droptickets-documents-undo-button {
+.drop-tickets-documents-undo-button {
   background: none;
   border: 0;
   padding: 0;
@@ -2925,7 +2925,7 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-documents-undo-button:hover {
+.drop-tickets-documents-undo-button:hover {
   text-decoration: underline;
 }
 
@@ -2933,7 +2933,7 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
    Milestones: chip, progress bar, panel on the milestone's page
    --------------------------------------------------------------------------- */
 
-.droptickets-milestone-chip {
+.drop-tickets-milestone-chip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -2949,7 +2949,7 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   white-space: nowrap;
 }
 
-.droptickets-overdue-flag {
+.drop-tickets-overdue-flag {
   display: inline-flex;
   align-items: center;
   margin-left: 4px;
@@ -2957,14 +2957,14 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   vertical-align: middle;
 }
 
-.droptickets-progress {
+.drop-tickets-progress {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   min-width: 10rem;
 }
 
-.droptickets-progress-track {
+.drop-tickets-progress-track {
   flex: 1;
   height: 8px;
   border-radius: 4px;
@@ -2972,75 +2972,75 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
   overflow: hidden;
 }
 
-.droptickets-progress-fill {
+.drop-tickets-progress-fill {
   height: 100%;
   border-radius: 4px;
   background: var(--drop-success, #2e7d32);
 }
 
-.droptickets-progress--overdue .droptickets-progress-fill {
+.drop-tickets-progress--overdue .drop-tickets-progress-fill {
   background: var(--drop-danger, #c62828);
 }
 
-.droptickets-progress-label {
+.drop-tickets-progress-label {
   flex-shrink: 0;
   font-size: 0.85em;
   color: var(--drop-text-secondary, #555555);
   white-space: nowrap;
 }
 
-.droptickets-progress-pct {
+.drop-tickets-progress-pct {
   font-weight: 600;
   color: var(--drop-text, #222222);
   margin-left: 0.25em;
 }
 
-.droptickets-milestone-panel-head {
+.drop-tickets-milestone-panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.droptickets-milestone-panel-head .droptickets-section-heading {
+.drop-tickets-milestone-panel-head .drop-tickets-section-heading {
   flex: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
 }
 
-.droptickets-milestone-due {
+.drop-tickets-milestone-due {
   font-size: 0.9em;
   color: var(--drop-text-secondary, #555555);
   white-space: nowrap;
 }
 
-.droptickets-milestone-due--overdue {
+.drop-tickets-milestone-due--overdue {
   color: var(--drop-overdue-color, #c62828);
   font-weight: 600;
 }
 
-.droptickets-milestone-due--none {
+.drop-tickets-milestone-due--none {
   color: var(--drop-text-muted, #888888);
   font-style: italic;
 }
 
-.droptickets-milestone-note {
+.drop-tickets-milestone-note {
   margin: 0.6rem 0 0;
   font-size: 0.9em;
   color: var(--drop-text-secondary, #555555);
 }
 
-.droptickets-milestone-add {
+.drop-tickets-milestone-add {
   margin: 0.6rem 0 0;
 }
 
 /* The shared section's title, count and top padding inside a card. */
-.droptickets-linked > .drop-section-accordion {
+.drop-tickets-linked > .drop-section-accordion {
   margin-bottom: 0;
 }
 
-.droptickets-linked .drop-section-summary {
+.drop-tickets-linked .drop-section-summary {
   padding-top: 0;
 }
 
@@ -3048,14 +3048,14 @@ a.droptickets-flag-pill.droptickets-flag-pill--active:focus {
    Overview: summary tiles and milestone progress table
    --------------------------------------------------------------------------- */
 
-.droptickets-overview-tiles {
+.drop-tickets-overview-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.75rem;
   margin: 0 0 1.5rem;
 }
 
-a.droptickets-tile {
+a.drop-tickets-tile {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -3067,13 +3067,13 @@ a.droptickets-tile {
   text-decoration: none;
 }
 
-a.droptickets-tile:hover,
-a.droptickets-tile:focus {
+a.drop-tickets-tile:hover,
+a.drop-tickets-tile:focus {
   background: var(--drop-bg-hover, #f0f0f0);
   text-decoration: none;
 }
 
-.droptickets-tile-label {
+.drop-tickets-tile-label {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
@@ -3081,73 +3081,73 @@ a.droptickets-tile:focus {
   color: var(--drop-text-secondary, #555555);
 }
 
-.droptickets-tile-count {
+.drop-tickets-tile-count {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
 }
 
-.droptickets-tile-note {
+.drop-tickets-tile-note {
   font-size: 0.8em;
   color: var(--drop-text-muted, #888888);
 }
 
-.droptickets-tile--milestones .droptickets-tile-count {
+.drop-tickets-tile--milestones .drop-tickets-tile-count {
   color: var(--drop-primary, #1565c0);
 }
 
-.droptickets-tile--finished .droptickets-tile-count {
+.drop-tickets-tile--finished .drop-tickets-tile-count {
   color: var(--drop-success, #2e7d32);
 }
 
-.droptickets-tile--alert .droptickets-tile-count,
-.droptickets-tile--alert .droptickets-tile-label {
+.drop-tickets-tile--alert .drop-tickets-tile-count,
+.drop-tickets-tile--alert .drop-tickets-tile-label {
   color: var(--drop-danger, #c62828);
 }
 
-.droptickets-overview-heading {
+.drop-tickets-overview-heading {
   font-size: 1.1em;
   margin: 0 0 0.5rem;
 }
 
-table.droptickets-overview-milestones {
+table.drop-tickets-overview-milestones {
   width: 100%;
   border-collapse: collapse;
 }
 
-table.droptickets-overview-milestones td {
+table.drop-tickets-overview-milestones td {
   padding: 0.45rem 0.6rem;
   vertical-align: middle;
 }
 
-.droptickets-overview-col-progress {
+.drop-tickets-overview-col-progress {
   width: 45%;
 }
 
-.droptickets-overview-col-due {
+.drop-tickets-overview-col-due {
   width: 8rem;
   white-space: nowrap;
 }
 
-.droptickets-overview-project {
+.drop-tickets-overview-project {
   display: block;
   font-size: 0.8em;
   color: var(--drop-text-muted, #888888);
 }
 
-.droptickets-overview-more {
+.drop-tickets-overview-more {
   margin: 0.5rem 0 0;
   font-size: 0.9em;
 }
 
 /* Dashboard blocks: My tickets and Notifications. */
-.droptickets-my-list {
+.drop-tickets-my-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.droptickets-my-item {
+.drop-tickets-my-item {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -3156,34 +3156,34 @@ table.droptickets-overview-milestones td {
   border-bottom: 1px solid var(--drop-border, #e0e0e0);
 }
 
-.droptickets-my-item:last-child {
+.drop-tickets-my-item:last-child {
   border-bottom: 0;
 }
 
-.droptickets-my-title {
+.drop-tickets-my-title {
   flex: 1 1 14rem;
   min-width: 0;
 }
 
-.droptickets-my-meta {
+.drop-tickets-my-meta {
   display: inline-flex;
   gap: 0.6rem;
   font-size: 0.85em;
   color: var(--drop-text-muted, #888888);
 }
 
-.droptickets-my-due--overdue {
+.drop-tickets-my-due--overdue {
   color: var(--drop-danger, #c62828);
   font-weight: 600;
 }
 
-.droptickets-my-done {
+.drop-tickets-my-done {
   font-size: 0.85em;
 }
 
 /* Inline type select and due date input on the ticket view page */
-.droptickets-type-inline-select,
-.droptickets-due-input {
+.drop-tickets-type-inline-select,
+.drop-tickets-due-input {
   appearance: auto;
   border: 1px solid #ddd;
   border-radius: 3px;
@@ -3193,18 +3193,18 @@ table.droptickets-overview-milestones td {
   max-width: 100%;
 }
 
-.droptickets-type-inline-select {
+.drop-tickets-type-inline-select {
   cursor: pointer;
 }
 
-.droptickets-type-inline-select:focus,
-.droptickets-due-input:focus {
+.drop-tickets-type-inline-select:focus,
+.drop-tickets-due-input:focus {
   outline: 2px solid #90caf9;
   outline-offset: 1px;
 }
 
-.droptickets-type-inline-select.droptickets-saving,
-.droptickets-due-input.droptickets-saving {
+.drop-tickets-type-inline-select.drop-tickets-saving,
+.drop-tickets-due-input.drop-tickets-saving {
   opacity: 0.6;
   cursor: wait;
 }

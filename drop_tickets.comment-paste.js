@@ -9,11 +9,11 @@
 (function ($) {
   Backdrop.behaviors.dropticketCommentImagePaste = {
     attach: function (context, settings) {
-      var uploadUrl   = settings.droptickets && settings.droptickets.uploadUrl;
-      var uploadToken = settings.droptickets && settings.droptickets.uploadToken;
+      var uploadUrl   = settings.drop_tickets && settings.drop_tickets.uploadUrl;
+      var uploadToken = settings.drop_tickets && settings.drop_tickets.uploadToken;
       if (!uploadUrl) { return; }
 
-      $('textarea.droptickets-comment-body', context)
+      $('textarea.drop-tickets-comment-body', context)
         .once('image-paste')
         .on('paste', function (e) {
           var clipboardData = e.originalEvent.clipboardData || window.clipboardData;
@@ -72,9 +72,9 @@
    * Scans the textarea value for all <img> tags and renders thumbnails.
    */
   function addImagePreview($textarea, newUrl) {
-    var $preview = $textarea.siblings('.droptickets-comment-img-preview');
+    var $preview = $textarea.siblings('.drop-tickets-comment-img-preview');
     if (!$preview.length) {
-      $preview = $('<div class="droptickets-comment-img-preview"></div>').insertAfter($textarea);
+      $preview = $('<div class="drop-tickets-comment-img-preview"></div>').insertAfter($textarea);
     }
 
     // Parse all img srcs from the current textarea value.

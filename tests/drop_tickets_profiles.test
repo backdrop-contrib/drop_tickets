@@ -10,7 +10,7 @@
 class DropTicketsProfilesTest extends BackdropWebTestCase {
 
   public function setUp() {
-    parent::setUp('droptickets', 'drop_teams', 'image');
+    parent::setUp('drop_tickets', 'drop_teams', 'image');
     module_load_include('inc', 'drop_suite', 'drop_suite.profiles');
     _drop_suite_profiles_set(TRUE);
   }
@@ -19,7 +19,7 @@ class DropTicketsProfilesTest extends BackdropWebTestCase {
    * A comment's author links to their profile for people who can open it.
    */
   public function testAuthorLink() {
-    $author = $this->backdropCreateUser(array('access droptickets', 'access drop team'));
+    $author = $this->backdropCreateUser(array('access drop_tickets', 'access drop team'));
     $ticket = entity_create('drop_ticket', array(
       'pid' => $this->createProject('Website')->pid,
       'title' => 'Test ticket',
@@ -35,12 +35,12 @@ class DropTicketsProfilesTest extends BackdropWebTestCase {
     $comment->body_format = 'plain_text';
     $comment->save();
 
-    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access drop team')));
+    $this->backdropLogin($this->backdropCreateUser(array('access drop_tickets', 'access drop team')));
     $this->backdropGet('drop/tickets/' . $ticket->tid);
     $this->clickLink($author->name);
     $this->assertUrl('drop/directory/' . $author->uid);
 
-    $this->backdropLogin($this->backdropCreateUser(array('access droptickets')));
+    $this->backdropLogin($this->backdropCreateUser(array('access drop_tickets')));
     $this->backdropGet('drop/tickets/' . $ticket->tid);
     $this->assertText($author->name);
     $this->assertNoLink($author->name, 'Without the Directory the name is plain text.');
