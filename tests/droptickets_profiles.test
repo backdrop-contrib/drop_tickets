@@ -1,0 +1,78 @@
+<?php
+/**
+ * @file
+ * Tests Drop Tickets and Drop Teams together with colleague profiles.
+ */
+
+/**
+ * Tests names in tickets that link to profiles, and projects on a profile.
+ */
+class DropTicketsProfilesTest extends BackdropWebTestCase {
+
+  public function setUp() {
+    parent::setUp('droptickets', 'drop_teams', 'image');
+    module_load_include('inc', 'drop_suite', 'drop_suite.profiles');
+    _drop_suite_profiles_set(TRUE);
+  }
+
+  /**
+   * A comment's author links to their profile for people who can open it.
+   */
+  public function testAuthorLink() {
+    $author = $this->backdropCreateUser(array('access droptickets', 'access drop team'));
+    $ticket = entity_create('drop_ticket', array(
+      'pid' => $this->createProject('Website')->pid,
+      'title' => 'Test ticket',
+      'body' => '',
+      'status' => 'open',
+      'type' => 'task',
+    ));
+    $ticket->save();
+    $comment = new DropTicketComment();
+    $comment->tid = $ticket->tid;
+    $comment->uid = $author->uid;
+    $comment->body = 'Hello';
+    $comment->body_format = 'plain_text';
+    $comment->save();
+
+    $this->backdropLogin($this->backdropCreateUser(array('access droptickets', 'access drop team')));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->clickLink($author->name);
+    $this->assertUrl('drop/directory/' . $author->uid);
+
+    $this->backdropLogin($this->backdropCreateUser(array('access droptickets')));
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertText($author->name);
+    $this->assertNoLink($author->name, 'Without the Directory the name is plain text.');
+  }
+
+  /**
+   * A profile lists projects, but not ones hidden from the viewer.
+   */
+  public function testProjects() {
+    config_set('drop_teams.settings', 'enabled', TRUE);
+    config_set('drop_teams.settings', 'mode', 'privacy');
+    $permissions = array('access drop team', 'access projects');
+    $ana = $this->backdropCreateUser($permissions);
+    $ben = $this->backdropCreateUser($permissions);
+    $shared = $this->createProject('Shared project');
+    $private = $this->createProject('Private project');
+    drop_teams_set_members('project', $shared->pid, array($ana->uid => 'member', $ben->uid => 'member'));
+    drop_teams_set_members('project', $private->pid, array($ana->uid => 'member'));
+
+    $this->backdropLogin($ben);
+    $this->backdropGet('drop/directory/' . $ana->uid);
+    $this->assertLink('Shared project');
+    $this->assertNoText('Private project', 'A project hidden from the viewer is not named.');
+  }
+
+  /**
+   * Creates and saves a project.
+   */
+  protected function createProject($name) {
+    $project = entity_create('drop_project', array('name' => $name, 'active' => 1, 'uid' => 1));
+    $project->save();
+    return $project;
+  }
+
+}
