@@ -4526,7 +4526,7 @@ function droptickets_drop_crm_contact_view_alter(&$output, $contact) {
     '#weight'   => 30,
     '#prefix'   => drop_crm_accordion_prefix(
       t('Open Tickets'),
-      l(t('+ Add ticket'), 'drop/tickets/add', array('attributes' => array('class' => array('drop-section-add'))))
+      l(t('Add ticket'), 'drop/tickets/add', array('attributes' => array('class' => array('drop-section-add'))))
     ),
     '#suffix'   => drop_crm_accordion_suffix(),
     '#attached' => array(
