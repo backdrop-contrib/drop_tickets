@@ -4344,7 +4344,8 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
   public function testSettingAndAccountForm() {
     $this->backdropLogin($this->member);
     $this->backdropGet('user/' . $this->member->uid . '/edit');
-    $this->assertNoText(t('Email me about ticket notifications'), 'No email choice while the site setting is off.');
+    // Checked by field, not label: Drop Suite's My settings page relabels it.
+    $this->assertNoFieldByName('droptickets_email_mode', NULL, 'No email choice while the site setting is off.');
 
     $admin = $this->backdropCreateUser(array('administer droptickets', 'access droptickets'));
     $this->backdropLogin($admin);
@@ -4353,7 +4354,7 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
 
     $this->backdropLogin($this->member);
     $this->backdropGet('user/' . $this->member->uid . '/edit');
-    $this->assertText(t('Email me about ticket notifications'), 'The account page offers the email choice.');
+    $this->assertFieldByName('droptickets_email_mode', NULL, 'The account page offers the email choice.');
     $this->assertFieldChecked('edit-droptickets-email-mode-each', 'Every notification is the default.');
     $this->backdropPost(NULL, array('droptickets_email_mode' => 'digest'), t('Save'));
     backdrop_static_reset('droptickets_email_mode');
@@ -4388,6 +4389,16 @@ class DropTicketsEmailTest extends DropTicketsTestBase {
     $mails = $this->memberMails();
     $mail = end($mails);
     $this->assertTrue(strpos($mail['body'], 'You got this email because you are watching this ticket.') !== FALSE, 'A watcher is told they are watching.');
+  }
+
+  /**
+   * A pasted image shows as "[Image]" in the email, not as nothing.
+   */
+  public function testImagesAreNamedInExcerpts() {
+    module_load_include('inc', 'droptickets', 'droptickets.email');
+    $this->assertEqual(droptickets_email_excerpt('<p><img src="/files/inline-images/shot.png"></p>'), '[Image]', 'A screenshot-only comment says it has an image.');
+    $this->assertEqual(droptickets_email_excerpt('<p>See this:</p><p><img src="/files/inline-images/shot.png" alt="Login error &amp; code"></p>'), "See this:\n\n[Image: Login error & code]", 'An image with alt text is named.');
+    $this->assertEqual(droptickets_email_excerpt('<p>No pictures.</p>'), 'No pictures.', 'Text without images is unchanged.');
   }
 }
 

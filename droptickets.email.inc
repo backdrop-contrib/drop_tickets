@@ -251,6 +251,11 @@ function droptickets_email_reason($type) {
 /**
  * Turns comment or ticket HTML into a short plain-text excerpt.
  *
+ * Images are not sent (pasted screenshots can show private things, and the
+ * email is plain text), but the excerpt says where one was: "[Image]", or
+ * "[Image: alt text]". Otherwise a comment that is only a screenshot would
+ * arrive empty.
+ *
  * @param string $html
  *   The body HTML.
  *
@@ -261,6 +266,11 @@ function droptickets_email_excerpt($html) {
   if (trim((string) $html) === '') {
     return '';
   }
+  $html = preg_replace_callback('~<img\b[^>]*>~i', function ($match) {
+    $alt = preg_match('~\salt\s*=\s*"([^"]*)"~i', $match[0], $found) ? trim(decode_entities($found[1])) : '';
+    $label = $alt !== '' ? t('Image: @alt', array('@alt' => $alt)) : t('Image');
+    return ' [' . $label . '] ';
+  }, (string) $html);
   $text = trim(backdrop_html_to_text($html));
   return truncate_utf8($text, 600, TRUE, TRUE);
 }
