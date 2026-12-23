@@ -545,7 +545,7 @@ function _drop_tickets_ensure_tags_field() {
     taxonomy_vocabulary_save($vocab);
   }
 
-  // Base field (shared with droptasks, drop_crm, etc.).
+  // Base field (shared with drop_tasks, drop_crm, etc.).
   if (!field_info_field('field_drop_tags')) {
     field_create_field(array(
       'field_name'  => 'field_drop_tags',
@@ -907,9 +907,9 @@ function drop_tickets_install() {
   if ($role) {
     $wanted = array(
       'access drop_tickets',
-      'access droptasks',
-      'access droptime',
-      'access dropbridge',
+      'access drop_tasks',
+      'access drop_time',
+      'access drop_bridge',
     );
     $defined = array_keys(user_permission_get_modules());
     $permissions = array_values(array_intersect($wanted, $defined));
@@ -1877,9 +1877,9 @@ function drop_tickets_update_1032() {
   }
   user_role_grant_permissions('team_member', array(
     'access drop_tickets',
-    'access droptasks',
-    'access droptime',
-    'access dropbridge',
+    'access drop_tasks',
+    'access drop_time',
+    'access drop_bridge',
   ));
 }
 
@@ -1888,7 +1888,7 @@ function drop_tickets_update_1032() {
  *
  * Supersedes update 1032. `user_role_grant_permissions()` silently drops the
  * entire list if any permission in it is undefined by an enabled module, so
- * on a site with only drop_tickets enabled (not droptasks/droptime/dropbridge)
+ * on a site with only drop_tickets enabled (not drop_tasks/drop_time/drop_bridge)
  * the 1032 grant produced zero permissions. Filter to currently-defined
  * permissions and grant only those.
  */
@@ -1898,9 +1898,9 @@ function drop_tickets_update_1033() {
   }
   $wanted = array(
     'access drop_tickets',
-    'access droptasks',
-    'access droptime',
-    'access dropbridge',
+    'access drop_tasks',
+    'access drop_time',
+    'access drop_bridge',
   );
   $defined = array_keys(user_permission_get_modules());
   $permissions = array_values(array_intersect($wanted, $defined));
@@ -2061,7 +2061,7 @@ function drop_tickets_update_1039() {
 function drop_tickets_update_1040() {
   $config = config('drop_tickets.settings');
   if ($config->get('triage_pid') === NULL) {
-    $pid = module_exists('dropbridge') ? (int) config_get('dropbridge.inbound', 'default_pid') : 0;
+    $pid = module_exists('drop_bridge') ? (int) config_get('drop_bridge.inbound', 'default_pid') : 0;
     $config->set('triage_pid', $pid);
     $config->save();
     return t('Triage project set to project @pid. Check it on the ticket settings page.', array('@pid' => $pid));

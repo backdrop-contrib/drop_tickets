@@ -4633,7 +4633,7 @@ class DropTicketsPersonalGoalTest extends DropTicketsTestBase {
   }
 
   public function setUp() {
-    parent::setUp('drop_tickets', 'dropstrategic');
+    parent::setUp('drop_tickets', 'drop_strategic');
   }
 
   /**

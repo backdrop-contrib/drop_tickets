@@ -2,71 +2,54 @@
 /**
  * @file
  * Moves a site from the old droptickets module to drop_tickets.
+ *
+ * The work is done by drop_suite.rename.inc in Drop Suite, which also explains
+ * why there is a function here for every old update.
  */
+
+/**
+ * Loads Drop Suite's rename functions.
+ */
+function _droptickets_load_rename() {
+  $path = backdrop_get_path('module', 'drop_suite');
+  if (!$path || !is_file(BACKDROP_ROOT . '/' . $path . '/drop_suite.rename.inc')) {
+    throw new Exception('Drop Tickets needs a newer version of Drop Suite. Update Drop Suite, then run database updates again.');
+  }
+  require_once BACKDROP_ROOT . '/' . $path . '/drop_suite.rename.inc';
+}
 
 /**
  * Implements hook_requirements().
  */
 function droptickets_requirements($phase) {
-  $requirements = array();
-  $t = get_t();
-  if ($phase === 'install') {
-    $requirements['droptickets'] = array(
-      'title' => $t('Drop Tickets upgrade'),
-      'description' => $t('This module only upgrades sites that used the old "droptickets" module. Enable Drop Tickets (drop_tickets) instead.'),
-      'severity' => REQUIREMENT_ERROR,
-    );
-  }
-  elseif ($phase === 'runtime') {
-    $requirements['droptickets'] = array(
-      'title' => $t('Drop Tickets'),
-      'value' => $t('Upgrade not finished'),
-      'description' => $t('Tickets are unavailable until the <a href="@url">database updates</a> have run. They move this site from "droptickets" to "drop_tickets".', array('@url' => base_path() . 'core/update.php')),
-      'severity' => REQUIREMENT_ERROR,
-    );
-  }
-  return $requirements;
+  _droptickets_load_rename();
+  return drop_suite_rename_old_requirements('droptickets', 'drop_tickets', $phase);
 }
 
 /**
- * Runs one update for a site that still has the old module.
- *
- * The first pending update moves the site to drop_tickets. Then drop_tickets
- * runs its own update with the same number, so a site that is several versions
- * behind catches up in one go.
- *
- * There is a function here for every update the old module had. Before core
- * runs updates, it sets a module's schema version to just before the first
- * pending one. With only update 1049 here, a site at 1040 would be marked as
- * 1048 and would never run the updates in between.
- *
- * @param int $number
- *   The update number.
- * @param array $sandbox
- *   The update's sandbox.
- *
- * @return string|null
- *   The message to show, if any.
+ * Runs one update, moving the site first if that hasn't happened yet.
  */
 function _droptickets_run_update($number, &$sandbox) {
-  $message = _droptickets_move_site();
-  $function = 'drop_tickets_update_' . $number;
-  if ($number <= 1048 && function_exists($function)) {
-    $result = $function($sandbox);
-    if (!isset($sandbox['#finished']) || $sandbox['#finished'] >= 1) {
-      backdrop_set_installed_schema_version('drop_tickets', $number);
-    }
-    $message = trim($message . ' ' . (is_string($result) ? $result : ''));
-  }
-  if ($number === 1049) {
-    // An update in between may have rescanned modules and listed the old name
-    // again. Remove it, so it doesn't look installed.
-    db_delete('system')
-      ->condition('type', 'module')
-      ->condition('name', 'droptickets')
-      ->execute();
-  }
-  return $message ? $message : NULL;
+  _droptickets_load_rename();
+  return drop_suite_rename_update(array(
+    'old' => 'droptickets',
+    'new' => 'drop_tickets',
+    'last' => 1049,
+    'permissions' => array(
+      'administer droptickets',
+      'access droptickets',
+      'flag droptickets',
+      'done droptickets',
+      'close droptickets',
+      'delete droptickets',
+    ),
+    'tables' => array(
+      'droptickets_comment_read',
+    ),
+    'strings' => array(
+      'droptickets_documents',
+    ),
+  ), $number, $sandbox);
 }
 
 /**
@@ -406,209 +389,8 @@ function droptickets_update_1048(&$sandbox) {
 }
 
 /**
- * Move this site from droptickets to drop_tickets. Tickets and URLs don't change.
+ * Move this site from droptickets to drop_tickets. Its data and page addresses don't change.
  */
 function droptickets_update_1049(&$sandbox) {
   return _droptickets_run_update(1049, $sandbox);
-}
-
-/**
- * Moves the site from droptickets to drop_tickets, unless that is done already.
- *
- * Every step can run twice, and the module switch is last, so a run that stops
- * halfway can be started again.
- *
- * @return string
- *   A message for the person running updates, or an empty string if the site
- *   had already moved.
- */
-function _droptickets_move_site() {
-  // Rescan so {system} has a row for the new module.
-  $modules = system_rebuild_module_data();
-  if (!isset($modules['drop_tickets'])) {
-    throw new BackdropUpdateException('The drop_tickets module was not found.');
-  }
-
-  $rows = db_query("SELECT name, status, schema_version, weight, bootstrap FROM {system} WHERE type = 'module' AND name IN ('droptickets', 'drop_tickets')")->fetchAllAssoc('name');
-  if ((int) $rows['drop_tickets']->schema_version !== SCHEMA_UNINSTALLED) {
-    // The switch removes the old settings, so with those gone this is a later
-    // step of an upgrade that has already moved the site.
-    if (!config_get_names_with_prefix('droptickets.')) {
-      return '';
-    }
-    throw new BackdropUpdateException('Both droptickets and drop_tickets are installed, so the settings were not moved. Restore the backup from before drop_tickets was enabled, then run database updates.');
-  }
-
-  $changed = _droptickets_move_config();
-  _droptickets_move_state();
-
-  db_update('file_usage')
-    ->fields(array('module' => 'drop_tickets'))
-    ->condition('module', 'droptickets')
-    ->execute();
-
-  if (db_table_exists('droptickets_comment_read') && !db_table_exists('drop_tickets_comment_read')) {
-    db_rename_table('droptickets_comment_read', 'drop_tickets_comment_read');
-  }
-
-  _droptickets_switch_module($rows['droptickets']);
-
-  return t('Moved this site from droptickets to drop_tickets (@count configuration files updated).', array('@count' => $changed));
-}
-
-/**
- * Carries configuration over to the new names.
- *
- * @return int
- *   How many configuration files changed.
- */
-function _droptickets_move_config() {
-  $changed = 0;
-
-  // The module's own files. The old one is deleted only after the new one is
-  // written.
-  foreach (config_get_names_with_prefix('droptickets.') as $old_name) {
-    $new_name = 'drop_tickets.' . substr($old_name, strlen('droptickets.'));
-    $data = config($old_name)->get();
-    unset($data['_config_name']);
-    $new = config($new_name);
-    $new->setData($data);
-    $new->save();
-    config($old_name)->delete();
-    $changed++;
-  }
-
-  // Everything else that mentions the module: role permissions, layout blocks,
-  // field formatters and access rules. The list of modules is changed when the
-  // module is switched.
-  foreach (config_get_names_with_prefix('') as $name) {
-    if ($name === 'system.extensions') {
-      continue;
-    }
-    $config = config($name);
-    $data = $config->get();
-    if (!is_array($data)) {
-      continue;
-    }
-    $renamed = _droptickets_rename_in_array($data);
-    if ($renamed !== $data) {
-      $config->setData($renamed);
-      $config->save();
-      $changed++;
-    }
-  }
-
-  // Forget copies loaded before the move. Otherwise a later update that saves
-  // a role or a layout would write the old names back.
-  backdrop_static_reset('user_roles');
-  backdrop_static_reset('user_access');
-  layout_reset_caches();
-  field_info_cache_clear();
-  return $changed;
-}
-
-/**
- * Renames droptickets identifiers in configuration values and keys.
- *
- * Only whole identifiers change ("droptickets", "droptickets:my_tickets",
- * "droptickets_documents") and permission names ("access droptickets"), so text
- * that people wrote is left alone.
- *
- * @param array $data
- *   Configuration data.
- *
- * @return array
- *   The same data with the new names, in the same order.
- */
-function _droptickets_rename_in_array(array $data) {
-  $result = array();
-  foreach ($data as $key => $value) {
-    if (is_string($key)) {
-      $key = _droptickets_rename_string($key);
-    }
-    if (is_array($value)) {
-      $value = _droptickets_rename_in_array($value);
-    }
-    elseif (is_string($value)) {
-      $value = _droptickets_rename_string($value);
-    }
-    $result[$key] = $value;
-  }
-  return $result;
-}
-
-/**
- * Renames one droptickets identifier or permission name.
- *
- * @param string $string
- *   A configuration key or value.
- *
- * @return string
- *   The new name, or the string unchanged when it is something else.
- */
-function _droptickets_rename_string($string) {
-  if (preg_match('/^droptickets(?:[:_.][\w:.]+)?$/', $string)
-    || preg_match('/^(?:access|administer|flag|done|close|delete) droptickets$/', $string)) {
-    return str_replace('droptickets', 'drop_tickets', $string);
-  }
-  return $string;
-}
-
-/**
- * Carries saved state over: ticket counters and each person's display choices.
- */
-function _droptickets_move_state() {
-  $names = db_query("SELECT name FROM {state} WHERE name LIKE :prefix", array(':prefix' => db_like('droptickets') . '%'))->fetchCol();
-  foreach ($names as $name) {
-    state_set('drop_tickets' . substr($name, strlen('droptickets')), state_get($name));
-    state_del($name);
-  }
-}
-
-/**
- * Puts drop_tickets in the old module's place in the list of modules.
- *
- * This doesn't use module_enable(), because that would run install hooks and
- * other modules' "module enabled" hooks, which can grant permissions again that
- * a Site Architect has removed.
- *
- * @param object $old
- *   The old module's status, schema_version, weight and bootstrap values.
- */
-function _droptickets_switch_module($old) {
-  db_update('system')
-    ->fields(array(
-      'status' => $old->status,
-      'schema_version' => $old->schema_version,
-      'weight' => $old->weight,
-      'bootstrap' => $old->bootstrap,
-    ))
-    ->condition('type', 'module')
-    ->condition('name', 'drop_tickets')
-    ->execute();
-  db_delete('system')
-    ->condition('type', 'module')
-    ->condition('name', 'droptickets')
-    ->execute();
-
-  // Keep the module's position in the list, which is also the load order.
-  $config = config('system.extensions');
-  $extensions = array();
-  foreach ((array) $config->get('modules') as $name => $status) {
-    $extensions[$name === 'droptickets' ? 'drop_tickets' : $name] = $status;
-  }
-  $config->set('modules', $extensions);
-  $config->save();
-
-  if ($old->status) {
-    backdrop_load('module', 'drop_tickets');
-    module_load_install('drop_tickets');
-  }
-  system_list_reset();
-  module_list(TRUE);
-  module_implements_reset();
-  backdrop_static_reset('backdrop_autoload');
-  backdrop_get_schema(NULL, TRUE);
-  entity_info_cache_clear();
-  field_info_cache_clear();
 }

@@ -813,7 +813,7 @@ function drop_tickets_list_page() {
   // Unverified tickets badge — only shown when inbound email is enabled and
   // there is at least one ticket awaiting review.
   $unverified_badge = '';
-  if (config_get('dropbridge.inbound', 'enabled')) {
+  if (config_get('drop_bridge.inbound', 'enabled')) {
     $unverified_count = db_query("SELECT COUNT(*) FROM {drop_ticket} WHERE is_verified = 0")->fetchField();
     if ($unverified_count > 0) {
       $unverified_badge = ' <a href="' . url('drop/tickets/unverified') . '" class="drop-tickets-unverified-badge" title="' . t('Tickets from unrecognized senders awaiting review') . '">'
@@ -2895,9 +2895,9 @@ function drop_tickets_ticket_view(DropTicket $ticket) {
   elseif ($tag_html) {
     $meta_items[t('Tags')] = $tag_html;
   }
-  if (module_exists('dropstrategic') && !empty($ticket->goal_id)) {
+  if (module_exists('drop_strategic') && !empty($ticket->goal_id)) {
     $goal = drop_goal_strategic_load($ticket->goal_id);
-    if ($goal && dropstrategic_goal_access('view', $goal)) {
+    if ($goal && drop_strategic_goal_access('view', $goal)) {
       $type_label_goal = $goal->type === 'team' ? t('Organisation') : t('Personal');
       $meta_items[t('Goal')] = l('[' . $type_label_goal . '] ' . $goal->title, 'drop/strategic/' . $goal->gid);
     }
@@ -3391,7 +3391,7 @@ function drop_tickets_ticket_view(DropTicket $ticket) {
     $output['fields']['#weight'] = 5;
   }
 
-  // Allow other modules to append sections or actions (e.g. dropemail).
+  // Allow other modules to append sections or actions (e.g. drop_email).
   backdrop_alter('drop_tickets_ticket_view', $output, $ticket);
 
   return $output;
@@ -3599,7 +3599,7 @@ function drop_tickets_react_ajax($entity_type, $entity_id) {
 // ---------------------------------------------------------------------------
 
 /**
- * Page callback: mark a ticket as done (for DropBridge).
+ * Page callback: mark a ticket as done (for Drop Bridge).
  */
 function drop_tickets_ticket_mark_done(DropTicket $ticket) {
   if (!empty($ticket->merged_into_tid)) {
