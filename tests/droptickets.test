@@ -4645,7 +4645,8 @@ class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
   }
 
   /**
-   * "+ Add child ticket" returns to the parent.
+   * "Add child ticket" opens in a modal, and without JavaScript returns to
+   * the parent.
    */
   public function testAddChildReturnsToParent() {
     $parent = $this->createTestTicket($this->createTestProject(), array('title' => 'Parent ticket'));
@@ -4653,8 +4654,10 @@ class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
     $this->backdropGet('drop/tickets/' . $parent->tid);
     $href = $this->linkHref('//a[contains(@href, "parent_tid")]');
     $this->assertTrue(strpos($href, 'destination=drop/tickets/' . $parent->tid) !== FALSE, 'The child link carries the parent as destination.');
+    $this->assertTrue((bool) $this->xpath('//summary//a[contains(@class, "drop-section-add") and contains(@class, "use-ajax") and contains(@href, "parent_tid")]'), 'The child link is a button in the Linked tickets header that opens a modal.');
+    $this->assertFalse((bool) $this->xpath('//details[contains(@class, "drop-section-accordion") and @open]//span[contains(@class, "drop-section-title") and contains(., "Linked tickets")]'), 'An ordinary ticket with no links keeps Linked tickets collapsed.');
 
-    $this->clickLink(t('+ Add child ticket'));
+    $this->clickLink(t('Add child ticket'));
     $this->backdropPost(NULL, array(
       'title'       => 'Child from parent',
       'type'        => 'task',
@@ -4662,6 +4665,18 @@ class DropTicketsReturnAfterActionTest extends DropTicketsTestBase {
     ), t('Add ticket'));
     $this->assertTrue(preg_match('@drop/tickets/' . $parent->tid . '(\?|$)@', $this->getUrl()) === 1, 'Adding a child returns to the parent.');
     $this->assertLink('Child from parent', 0, 'The message links the new child.');
+  }
+
+  /**
+   * A new milestone offers "Add child ticket" in its progress panel, and its
+   * Linked tickets section is open.
+   */
+  public function testMilestoneOffersAddChild() {
+    $milestone = $this->createTestTicket($this->createTestProject(), array('title' => 'A milestone', 'type' => 'milestone'));
+    $this->backdropLogin($this->adminUser);
+    $this->backdropGet('drop/tickets/' . $milestone->tid);
+    $this->assertTrue((bool) $this->xpath('//p[contains(@class, "droptickets-milestone-add")]/a[contains(@href, "parent_tid=' . $milestone->tid . '")]'), 'The progress panel has an Add child ticket button.');
+    $this->assertTrue((bool) $this->xpath('//details[contains(@class, "drop-section-accordion") and @open]//span[contains(@class, "drop-section-title") and contains(., "Linked tickets")]'), 'A milestone opens its Linked tickets section.');
   }
 
   /**

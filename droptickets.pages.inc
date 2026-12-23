@@ -88,6 +88,28 @@ function _droptickets_overdue_flag($ticket) {
 }
 
 /**
+ * Returns the "Add child ticket" button for a ticket page.
+ *
+ * It opens the add form in a modal (drop/tickets/add is a modal path); saving
+ * reloads the parent's page, where the child shows under Linked tickets.
+ * Without JavaScript the link opens the form and returns to the parent.
+ *
+ * @param DropTicket $ticket
+ *   The parent ticket.
+ *
+ * @return string
+ *   HTML for the link, styled as a small outline button.
+ */
+function _droptickets_add_child_link(DropTicket $ticket) {
+  $options = drop_suite_return_link_options(array(
+    'query'      => array('parent_tid' => $ticket->tid),
+    'attributes' => array('class' => array('drop-section-add', 'droptickets-add-child')),
+  ));
+  drop_suite_modal_link_options('drop/tickets/add', $options);
+  return l(t('Add child ticket'), 'drop/tickets/add', $options);
+}
+
+/**
  * Renders the progress panel at the top of a milestone's page.
  *
  * @param DropTicket $ticket
@@ -123,6 +145,9 @@ function _droptickets_milestone_panel(DropTicket $ticket) {
   $html .= droptickets_progress_bar($finished, $total, $overdue);
   if (!$total) {
     $html .= '<p class="droptickets-milestone-note">' . t('Add child tickets for the work this milestone needs. Its progress counts them as they are marked Done or Closed.') . '</p>';
+    if (droptickets_ticket_access('create')) {
+      $html .= '<p class="droptickets-milestone-add">' . _droptickets_add_child_link($ticket) . '</p>';
+    }
   }
   elseif ($finished === $total && !$is_finished) {
     $html .= '<p class="droptickets-milestone-note">' . t('All tickets in this milestone are finished. Set its status to Done or Closed when the goal is met.') . '</p>';
@@ -1904,7 +1929,7 @@ function _droptickets_documents_card_html(DropTicket $ticket, array $documents) 
     . '<h3 class="droptickets-documents-title">' . t('Documents')
     . ' <span class="droptickets-documents-count">(' . count($documents) . ')</span></h3>';
   if ($can_update) {
-    $html .= '<button type="button" class="droptickets-documents-toggle" aria-expanded="false">' . t('+ Add document') . '</button>';
+    $html .= '<button type="button" class="drop-section-add droptickets-documents-toggle" aria-expanded="false">' . t('Add document') . '</button>';
   }
   $html .= '</div>';
 
@@ -3050,24 +3075,25 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $rows .= _droptickets_linked_ticket_row($related_tickets[$rel->related_tid], $link_projects, $rel->rel_label, $status_options, $done_statuses, $remove);
   }
 
-  $count_parts = array();
-  if ($parent_item) {
-    $count_parts[] = t('1 parent');
+  // The shared related-list section (see the style guide, "Related lists on
+  // entity pages"). The Add buttons sit in its header, so they show even when
+  // the section is collapsed. A milestone is always open: adding its child
+  // tickets is the point of the page.
+  $linked_count = ($parent_item ? 1 : 0) + $total_count + $related_count;
+  $add_links = array();
+  if ($can_create) {
+    $add_links[] = _droptickets_add_child_link($ticket);
   }
-  if ($total_count) {
-    $count_parts[] = format_plural($total_count, '1 child', '@count children');
+  if ($can_update) {
+    $relate_options = droptickets_ticket_report_link_options(droptickets_ticket_report_return());
+    $relate_options['attributes']['class'][] = 'drop-section-add';
+    $add_links[] = l(t('Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate', $relate_options);
   }
-  if ($related_count) {
-    $count_parts[] = format_plural($related_count, '1 related', '@count related');
-  }
-  $linked_label = $count_parts ? implode(', ', $count_parts) : t('No linked tickets');
+  $add_html = $add_links ? '<span class="drop-section-add-group">' . implode(' ', $add_links) . '</span>' : '';
+  $open = $rows || $ticket->type === 'milestone';
 
-  // The hierarchy and related classes are kept so the existing card CSS applies.
-  $main .= '<details class="droptickets-card droptickets-hierarchy droptickets-related droptickets-linked"' . ($rows ? ' open' : '') . '>';
-  $main .= '<summary class="droptickets-hierarchy-summary">'
-    . '<span class="droptickets-hierarchy-left"><span class="droptickets-parent-ticket-label">' . t('Linked Tickets') . '</span></span>'
-    . '<span class="droptickets-hierarchy-right"><span class="droptickets-hierarchy-child-count">' . check_plain($linked_label) . '</span></span>'
-    . '</summary>';
+  $main .= '<div class="droptickets-card droptickets-linked">';
+  $main .= drop_suite_section_prefix(t('Linked tickets'), $add_html, $open, $linked_count);
 
   if ($total_count > 0) {
     $done_count   = count(array_filter($children, function($c) use ($done_statuses) {
@@ -3083,21 +3109,10 @@ function droptickets_ticket_view(DropTicket $ticket) {
     $main .= '<tbody>' . $rows . '</tbody></table>';
   }
   else {
-    $main .= '<p class="droptickets-empty">' . t('No linked tickets.') . '</p>';
+    $main .= '<p class="droptickets-empty">' . t('No linked tickets yet. A child ticket is part of the work on this one; a related ticket is linked to it in another way, such as blocking or duplicating it.') . '</p>';
   }
-
-  $add_links = array();
-  if ($can_create) {
-    // Back to this parent after adding (the child shows under Linked tickets).
-    $add_links[] = l(t('+ Add child ticket'), 'drop/tickets/add', drop_suite_return_link_options(array('query' => array('parent_tid' => $ticket->tid))));
-  }
-  if ($can_update) {
-    $add_links[] = l(t('+ Add related ticket'), 'drop/tickets/' . $ticket->tid . '/relate', droptickets_ticket_report_link_options(droptickets_ticket_report_return()));
-  }
-  if ($add_links) {
-    $main .= '<p class="droptickets-related-add">' . implode(' &nbsp;&middot;&nbsp; ', $add_links) . '</p>';
-  }
-  $main .= '</details>';
+  $main .= drop_suite_section_suffix();
+  $main .= '</div>';
 
   // Comments + activity events — unified timeline.
   $comment_order = config_get('droptickets.settings', 'comment_order') ?: 'asc';
