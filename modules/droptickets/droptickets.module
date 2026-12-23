@@ -1,0 +1,10 @@
+<?php
+/**
+ * @file
+ * Stand-in for the old droptickets module, which is now drop_tickets.
+ *
+ * Backdrop runs update hooks only for modules that are already enabled, and on
+ * an existing site that is "droptickets". This hidden module keeps the old name
+ * findable so its one update can hand the site over to drop_tickets. It does
+ * nothing else, and nobody needs to enable it.
+ */

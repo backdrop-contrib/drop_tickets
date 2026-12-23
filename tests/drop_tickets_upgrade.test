@@ -1,0 +1,194 @@
+<?php
+/**
+ * @file
+ * Tests moving a site from the old droptickets module to drop_tickets.
+ */
+
+/**
+ * Turns the test site back into a droptickets site, then upgrades it.
+ */
+class DropTicketsUpgradeTest extends BackdropWebTestCase {
+
+  protected $profile = 'testing';
+
+  public function setUp() {
+    parent::setUp('drop_tickets');
+    require_once BACKDROP_ROOT . '/core/includes/install.inc';
+    require_once BACKDROP_ROOT . '/core/includes/update.inc';
+    require_once BACKDROP_ROOT . '/' . backdrop_get_path('module', 'drop_tickets') . '/modules/droptickets/droptickets.install';
+  }
+
+  /**
+   * Gives everything its old name, as on a site that hasn't upgraded.
+   *
+   * @param int $schema_version
+   *   The last update the old module ran.
+   */
+  protected function makeOldSite($schema_version) {
+    foreach (array('settings', 'statuses') as $name) {
+      $data = config('drop_tickets.' . $name)->get();
+      config('droptickets.' . $name)->setData($data)->save();
+      config('drop_tickets.' . $name)->delete();
+    }
+    $role = config('user.role.team_member');
+    $role->set('permissions', array('access droptickets', 'close droptickets', 'access content'));
+    $role->save();
+    config('droptest.layout')->setData(array(
+      'content' => array(
+        'uuid-1' => array(
+          'plugin' => 'droptickets:my_tickets',
+          'data' => array(
+            'module' => 'droptickets',
+            'delta' => 'my_tickets',
+            'title' => 'About droptickets',
+          ),
+        ),
+      ),
+      'formatter' => 'droptickets_documents',
+    ))->save();
+
+    state_set('droptickets_unassigned_counter', 41);
+    state_set('droptickets.project_mode.1', array('pid' => 7));
+    db_insert('file_usage')
+      ->fields(array('fid' => 9001, 'module' => 'droptickets', 'type' => 'drop_ticket', 'id' => 5, 'count' => 1))
+      ->execute();
+    db_rename_table('drop_tickets_comment_read', 'droptickets_comment_read');
+
+    $weight = db_query("SELECT weight FROM {system} WHERE name = 'drop_tickets'")->fetchField();
+    db_update('system')
+      ->fields(array('status' => 0, 'schema_version' => SCHEMA_UNINSTALLED))
+      ->condition('name', 'drop_tickets')
+      ->execute();
+    system_rebuild_module_data();
+    db_update('system')
+      ->fields(array('status' => 1, 'schema_version' => $schema_version, 'weight' => $weight))
+      ->condition('name', 'droptickets')
+      ->execute();
+    $config = config('system.extensions');
+    $modules = array();
+    foreach ($config->get('modules') as $name => $status) {
+      $modules[$name === 'drop_tickets' ? 'droptickets' : $name] = $status;
+    }
+    $config->set('modules', $modules);
+    $config->save();
+    system_list_reset();
+    module_list(TRUE);
+    module_implements_reset();
+  }
+
+  /**
+   * Tests that the update keeps tickets and carries everything else over.
+   */
+  public function testUpgrade() {
+    config_set('drop_tickets.settings', 'stale_days', 23);
+    $ticket = entity_create('drop_ticket', array('title' => 'Kept through the upgrade', 'uid' => 1));
+    $ticket->save();
+    $this->makeOldSite(1040);
+    $this->assertFalse(module_exists('drop_tickets'), 'The test site starts with the old module.');
+    $this->assertTrue(module_exists('droptickets'), 'The old module is enabled before the upgrade.');
+
+    // Run what core runs for a site at 1040. Core first sets the version to
+    // just before the first pending update.
+    backdrop_set_installed_schema_version('droptickets', 1040);
+    // Roles are cached in memory, and one of the updates saves them.
+    backdrop_static_reset('user_roles');
+    user_roles();
+    for ($number = 1041; $number <= 1049; $number++) {
+      $sandbox = array();
+      $function = 'droptickets_update_' . $number;
+      $function($sandbox);
+      if ($number === 1041) {
+        $version = db_query("SELECT schema_version FROM {system} WHERE name = 'drop_tickets'")->fetchField();
+        $this->assertEqual($version, 1041, 'The first pending update moves the site and runs only itself.');
+      }
+    }
+
+    // Modules.
+    $row = db_query("SELECT status, schema_version FROM {system} WHERE name = 'drop_tickets'")->fetchObject();
+    $this->assertEqual($row->status, 1, 'Drop Tickets is enabled.');
+    $this->assertEqual($row->schema_version, 1048, 'The updates the old site was missing have run.');
+    $this->assertFalse(module_exists('droptickets'), 'The old module is gone.');
+    $extensions = config_get('system.extensions', 'modules');
+    $this->assertTrue(!empty($extensions['drop_tickets']) && !isset($extensions['droptickets']), 'The list of modules has the new name only.');
+
+    // Configuration.
+    $this->assertEqual(config('drop_tickets.settings')->get('stale_days'), 23, 'Settings are carried over.');
+    $this->assertTrue(config('drop_tickets.statuses')->get('statuses'), 'Statuses are carried over.');
+    $this->assertFalse(config_get_names_with_prefix('droptickets.'), 'The old configuration files are gone.');
+    $permissions = config('user.role.team_member')->get('permissions');
+    // Update 1045, one of the updates this site was missing, grants the last one.
+    $expected = array('access drop_tickets', 'close drop_tickets', 'access content', 'use text format drop_comment_rich');
+    $this->assertIdentical($permissions, $expected, 'The role keeps its permissions and gets no others from the move.');
+    $layout = config('droptest.layout')->get();
+    $this->assertEqual($layout['content']['uuid-1']['plugin'], 'drop_tickets:my_tickets', 'Layout blocks point to the new module.');
+    $this->assertEqual($layout['content']['uuid-1']['data']['module'], 'drop_tickets', 'Layout block settings point to the new module.');
+    $this->assertEqual($layout['content']['uuid-1']['data']['title'], 'About droptickets', 'Text that people wrote is left alone.');
+    $this->assertEqual($layout['formatter'], 'drop_tickets_documents', 'Field formatters point to the new module.');
+
+    user_role_grant_permissions('team_member', array('access content'));
+    $this->assertIdentical(config('user.role.team_member')->get('permissions'), $expected, 'Saving a role afterwards does not bring the old names back.');
+
+    // Data.
+    $this->assertEqual(state_get('drop_tickets_unassigned_counter'), 41, 'The ticket counter is carried over.');
+    $this->assertEqual(state_get('drop_tickets.project_mode.1'), array('pid' => 7), 'Personal display choices are carried over.');
+    $this->assertNull(state_get('droptickets_unassigned_counter'), 'The old state is gone.');
+    $this->assertEqual(db_query("SELECT module FROM {file_usage} WHERE fid = 9001")->fetchField(), 'drop_tickets', 'Attachments belong to the new module.');
+    $this->assertTrue(db_table_exists('drop_tickets_comment_read'), 'The read marks table has its new name.');
+    $loaded = entity_load('drop_ticket', $ticket->tid, array(), TRUE);
+    $this->assertEqual($loaded->title, 'Kept through the upgrade', 'The ticket is still there.');
+
+    // The site works.
+    backdrop_flush_all_caches();
+    $account = $this->backdropCreateUser(array('access drop_tickets'));
+    $this->backdropLogin($account);
+    $this->backdropGet('drop/tickets/' . $ticket->tid);
+    $this->assertResponse(200);
+    $this->assertText('Kept through the upgrade');
+  }
+
+  /**
+   * Tests that the old name has every update the new module inherited.
+   *
+   * A missing number would make core skip updates on older sites.
+   */
+  public function testEveryUpdateNumberExists() {
+    module_load_install('drop_tickets');
+    foreach (backdrop_get_schema_versions('drop_tickets') as $number) {
+      if ($number <= 1048) {
+        $this->assertTrue(function_exists('droptickets_update_' . $number), format_string('The old name has update @number.', array('@number' => $number)));
+      }
+    }
+  }
+
+  /**
+   * Tests that the update refuses to run over an installed drop_tickets.
+   */
+  public function testBothInstalled() {
+    $this->makeOldSite(1048);
+    db_update('system')
+      ->fields(array('schema_version' => 1048))
+      ->condition('name', 'drop_tickets')
+      ->execute();
+    try {
+      $sandbox = array();
+      droptickets_update_1049($sandbox);
+      $this->fail('The update should stop when both modules are installed.');
+    }
+    catch (BackdropUpdateException $e) {
+      $this->pass('The update stops when both modules are installed.');
+    }
+    $this->assertTrue(config_get_names_with_prefix('droptickets.'), 'Nothing was moved.');
+  }
+
+  /**
+   * Tests that Drop Tickets can't be enabled beside the old module.
+   */
+  public function testInstallBlocked() {
+    module_load_install('drop_tickets');
+    $this->assertFalse(drop_tickets_requirements('install'), 'A new site can enable Drop Tickets.');
+    $this->makeOldSite(1048);
+    $requirements = drop_tickets_requirements('install');
+    $this->assertEqual($requirements['drop_tickets_old_module']['severity'], REQUIREMENT_ERROR, 'A site with the old module is told to run updates instead.');
+  }
+
+}

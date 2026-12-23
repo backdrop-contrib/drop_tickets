@@ -1,0 +1,614 @@
+<?php
+/**
+ * @file
+ * Moves a site from the old droptickets module to drop_tickets.
+ */
+
+/**
+ * Implements hook_requirements().
+ */
+function droptickets_requirements($phase) {
+  $requirements = array();
+  $t = get_t();
+  if ($phase === 'install') {
+    $requirements['droptickets'] = array(
+      'title' => $t('Drop Tickets upgrade'),
+      'description' => $t('This module only upgrades sites that used the old "droptickets" module. Enable Drop Tickets (drop_tickets) instead.'),
+      'severity' => REQUIREMENT_ERROR,
+    );
+  }
+  elseif ($phase === 'runtime') {
+    $requirements['droptickets'] = array(
+      'title' => $t('Drop Tickets'),
+      'value' => $t('Upgrade not finished'),
+      'description' => $t('Tickets are unavailable until the <a href="@url">database updates</a> have run. They move this site from "droptickets" to "drop_tickets".', array('@url' => base_path() . 'core/update.php')),
+      'severity' => REQUIREMENT_ERROR,
+    );
+  }
+  return $requirements;
+}
+
+/**
+ * Runs one update for a site that still has the old module.
+ *
+ * The first pending update moves the site to drop_tickets. Then drop_tickets
+ * runs its own update with the same number, so a site that is several versions
+ * behind catches up in one go.
+ *
+ * There is a function here for every update the old module had. Before core
+ * runs updates, it sets a module's schema version to just before the first
+ * pending one. With only update 1049 here, a site at 1040 would be marked as
+ * 1048 and would never run the updates in between.
+ *
+ * @param int $number
+ *   The update number.
+ * @param array $sandbox
+ *   The update's sandbox.
+ *
+ * @return string|null
+ *   The message to show, if any.
+ */
+function _droptickets_run_update($number, &$sandbox) {
+  $message = _droptickets_move_site();
+  $function = 'drop_tickets_update_' . $number;
+  if ($number <= 1048 && function_exists($function)) {
+    $result = $function($sandbox);
+    if (!isset($sandbox['#finished']) || $sandbox['#finished'] >= 1) {
+      backdrop_set_installed_schema_version('drop_tickets', $number);
+    }
+    $message = trim($message . ' ' . (is_string($result) ? $result : ''));
+  }
+  if ($number === 1049) {
+    // An update in between may have rescanned modules and listed the old name
+    // again. Remove it, so it doesn't look installed.
+    db_delete('system')
+      ->condition('type', 'module')
+      ->condition('name', 'droptickets')
+      ->execute();
+  }
+  return $message ? $message : NULL;
+}
+
+/**
+ * Drop Tickets update 1001.
+ */
+function droptickets_update_1001(&$sandbox) {
+  return _droptickets_run_update(1001, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1002.
+ */
+function droptickets_update_1002(&$sandbox) {
+  return _droptickets_run_update(1002, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1003.
+ */
+function droptickets_update_1003(&$sandbox) {
+  return _droptickets_run_update(1003, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1004.
+ */
+function droptickets_update_1004(&$sandbox) {
+  return _droptickets_run_update(1004, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1005.
+ */
+function droptickets_update_1005(&$sandbox) {
+  return _droptickets_run_update(1005, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1006.
+ */
+function droptickets_update_1006(&$sandbox) {
+  return _droptickets_run_update(1006, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1007.
+ */
+function droptickets_update_1007(&$sandbox) {
+  return _droptickets_run_update(1007, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1008.
+ */
+function droptickets_update_1008(&$sandbox) {
+  return _droptickets_run_update(1008, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1009.
+ */
+function droptickets_update_1009(&$sandbox) {
+  return _droptickets_run_update(1009, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1010.
+ */
+function droptickets_update_1010(&$sandbox) {
+  return _droptickets_run_update(1010, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1011.
+ */
+function droptickets_update_1011(&$sandbox) {
+  return _droptickets_run_update(1011, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1012.
+ */
+function droptickets_update_1012(&$sandbox) {
+  return _droptickets_run_update(1012, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1013.
+ */
+function droptickets_update_1013(&$sandbox) {
+  return _droptickets_run_update(1013, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1014.
+ */
+function droptickets_update_1014(&$sandbox) {
+  return _droptickets_run_update(1014, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1015.
+ */
+function droptickets_update_1015(&$sandbox) {
+  return _droptickets_run_update(1015, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1016.
+ */
+function droptickets_update_1016(&$sandbox) {
+  return _droptickets_run_update(1016, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1017.
+ */
+function droptickets_update_1017(&$sandbox) {
+  return _droptickets_run_update(1017, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1018.
+ */
+function droptickets_update_1018(&$sandbox) {
+  return _droptickets_run_update(1018, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1019.
+ */
+function droptickets_update_1019(&$sandbox) {
+  return _droptickets_run_update(1019, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1020.
+ */
+function droptickets_update_1020(&$sandbox) {
+  return _droptickets_run_update(1020, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1021.
+ */
+function droptickets_update_1021(&$sandbox) {
+  return _droptickets_run_update(1021, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1022.
+ */
+function droptickets_update_1022(&$sandbox) {
+  return _droptickets_run_update(1022, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1023.
+ */
+function droptickets_update_1023(&$sandbox) {
+  return _droptickets_run_update(1023, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1024.
+ */
+function droptickets_update_1024(&$sandbox) {
+  return _droptickets_run_update(1024, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1025.
+ */
+function droptickets_update_1025(&$sandbox) {
+  return _droptickets_run_update(1025, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1026.
+ */
+function droptickets_update_1026(&$sandbox) {
+  return _droptickets_run_update(1026, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1027.
+ */
+function droptickets_update_1027(&$sandbox) {
+  return _droptickets_run_update(1027, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1028.
+ */
+function droptickets_update_1028(&$sandbox) {
+  return _droptickets_run_update(1028, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1029.
+ */
+function droptickets_update_1029(&$sandbox) {
+  return _droptickets_run_update(1029, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1030.
+ */
+function droptickets_update_1030(&$sandbox) {
+  return _droptickets_run_update(1030, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1031.
+ */
+function droptickets_update_1031(&$sandbox) {
+  return _droptickets_run_update(1031, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1032.
+ */
+function droptickets_update_1032(&$sandbox) {
+  return _droptickets_run_update(1032, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1033.
+ */
+function droptickets_update_1033(&$sandbox) {
+  return _droptickets_run_update(1033, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1034.
+ */
+function droptickets_update_1034(&$sandbox) {
+  return _droptickets_run_update(1034, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1035.
+ */
+function droptickets_update_1035(&$sandbox) {
+  return _droptickets_run_update(1035, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1036.
+ */
+function droptickets_update_1036(&$sandbox) {
+  return _droptickets_run_update(1036, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1037.
+ */
+function droptickets_update_1037(&$sandbox) {
+  return _droptickets_run_update(1037, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1038.
+ */
+function droptickets_update_1038(&$sandbox) {
+  return _droptickets_run_update(1038, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1039.
+ */
+function droptickets_update_1039(&$sandbox) {
+  return _droptickets_run_update(1039, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1040.
+ */
+function droptickets_update_1040(&$sandbox) {
+  return _droptickets_run_update(1040, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1041.
+ */
+function droptickets_update_1041(&$sandbox) {
+  return _droptickets_run_update(1041, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1042.
+ */
+function droptickets_update_1042(&$sandbox) {
+  return _droptickets_run_update(1042, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1043.
+ */
+function droptickets_update_1043(&$sandbox) {
+  return _droptickets_run_update(1043, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1044.
+ */
+function droptickets_update_1044(&$sandbox) {
+  return _droptickets_run_update(1044, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1045.
+ */
+function droptickets_update_1045(&$sandbox) {
+  return _droptickets_run_update(1045, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1046.
+ */
+function droptickets_update_1046(&$sandbox) {
+  return _droptickets_run_update(1046, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1047.
+ */
+function droptickets_update_1047(&$sandbox) {
+  return _droptickets_run_update(1047, $sandbox);
+}
+
+/**
+ * Drop Tickets update 1048.
+ */
+function droptickets_update_1048(&$sandbox) {
+  return _droptickets_run_update(1048, $sandbox);
+}
+
+/**
+ * Move this site from droptickets to drop_tickets. Tickets and URLs don't change.
+ */
+function droptickets_update_1049(&$sandbox) {
+  return _droptickets_run_update(1049, $sandbox);
+}
+
+/**
+ * Moves the site from droptickets to drop_tickets, unless that is done already.
+ *
+ * Every step can run twice, and the module switch is last, so a run that stops
+ * halfway can be started again.
+ *
+ * @return string
+ *   A message for the person running updates, or an empty string if the site
+ *   had already moved.
+ */
+function _droptickets_move_site() {
+  // Rescan so {system} has a row for the new module.
+  $modules = system_rebuild_module_data();
+  if (!isset($modules['drop_tickets'])) {
+    throw new BackdropUpdateException('The drop_tickets module was not found.');
+  }
+
+  $rows = db_query("SELECT name, status, schema_version, weight, bootstrap FROM {system} WHERE type = 'module' AND name IN ('droptickets', 'drop_tickets')")->fetchAllAssoc('name');
+  if ((int) $rows['drop_tickets']->schema_version !== SCHEMA_UNINSTALLED) {
+    // The switch removes the old settings, so with those gone this is a later
+    // step of an upgrade that has already moved the site.
+    if (!config_get_names_with_prefix('droptickets.')) {
+      return '';
+    }
+    throw new BackdropUpdateException('Both droptickets and drop_tickets are installed, so the settings were not moved. Restore the backup from before drop_tickets was enabled, then run database updates.');
+  }
+
+  $changed = _droptickets_move_config();
+  _droptickets_move_state();
+
+  db_update('file_usage')
+    ->fields(array('module' => 'drop_tickets'))
+    ->condition('module', 'droptickets')
+    ->execute();
+
+  if (db_table_exists('droptickets_comment_read') && !db_table_exists('drop_tickets_comment_read')) {
+    db_rename_table('droptickets_comment_read', 'drop_tickets_comment_read');
+  }
+
+  _droptickets_switch_module($rows['droptickets']);
+
+  return t('Moved this site from droptickets to drop_tickets (@count configuration files updated).', array('@count' => $changed));
+}
+
+/**
+ * Carries configuration over to the new names.
+ *
+ * @return int
+ *   How many configuration files changed.
+ */
+function _droptickets_move_config() {
+  $changed = 0;
+
+  // The module's own files. The old one is deleted only after the new one is
+  // written.
+  foreach (config_get_names_with_prefix('droptickets.') as $old_name) {
+    $new_name = 'drop_tickets.' . substr($old_name, strlen('droptickets.'));
+    $data = config($old_name)->get();
+    unset($data['_config_name']);
+    $new = config($new_name);
+    $new->setData($data);
+    $new->save();
+    config($old_name)->delete();
+    $changed++;
+  }
+
+  // Everything else that mentions the module: role permissions, layout blocks,
+  // field formatters and access rules. The list of modules is changed when the
+  // module is switched.
+  foreach (config_get_names_with_prefix('') as $name) {
+    if ($name === 'system.extensions') {
+      continue;
+    }
+    $config = config($name);
+    $data = $config->get();
+    if (!is_array($data)) {
+      continue;
+    }
+    $renamed = _droptickets_rename_in_array($data);
+    if ($renamed !== $data) {
+      $config->setData($renamed);
+      $config->save();
+      $changed++;
+    }
+  }
+
+  // Forget copies loaded before the move. Otherwise a later update that saves
+  // a role or a layout would write the old names back.
+  backdrop_static_reset('user_roles');
+  backdrop_static_reset('user_access');
+  layout_reset_caches();
+  field_info_cache_clear();
+  return $changed;
+}
+
+/**
+ * Renames droptickets identifiers in configuration values and keys.
+ *
+ * Only whole identifiers change ("droptickets", "droptickets:my_tickets",
+ * "droptickets_documents") and permission names ("access droptickets"), so text
+ * that people wrote is left alone.
+ *
+ * @param array $data
+ *   Configuration data.
+ *
+ * @return array
+ *   The same data with the new names, in the same order.
+ */
+function _droptickets_rename_in_array(array $data) {
+  $result = array();
+  foreach ($data as $key => $value) {
+    if (is_string($key)) {
+      $key = _droptickets_rename_string($key);
+    }
+    if (is_array($value)) {
+      $value = _droptickets_rename_in_array($value);
+    }
+    elseif (is_string($value)) {
+      $value = _droptickets_rename_string($value);
+    }
+    $result[$key] = $value;
+  }
+  return $result;
+}
+
+/**
+ * Renames one droptickets identifier or permission name.
+ *
+ * @param string $string
+ *   A configuration key or value.
+ *
+ * @return string
+ *   The new name, or the string unchanged when it is something else.
+ */
+function _droptickets_rename_string($string) {
+  if (preg_match('/^droptickets(?:[:_.][\w:.]+)?$/', $string)
+    || preg_match('/^(?:access|administer|flag|done|close|delete) droptickets$/', $string)) {
+    return str_replace('droptickets', 'drop_tickets', $string);
+  }
+  return $string;
+}
+
+/**
+ * Carries saved state over: ticket counters and each person's display choices.
+ */
+function _droptickets_move_state() {
+  $names = db_query("SELECT name FROM {state} WHERE name LIKE :prefix", array(':prefix' => db_like('droptickets') . '%'))->fetchCol();
+  foreach ($names as $name) {
+    state_set('drop_tickets' . substr($name, strlen('droptickets')), state_get($name));
+    state_del($name);
+  }
+}
+
+/**
+ * Puts drop_tickets in the old module's place in the list of modules.
+ *
+ * This doesn't use module_enable(), because that would run install hooks and
+ * other modules' "module enabled" hooks, which can grant permissions again that
+ * a Site Architect has removed.
+ *
+ * @param object $old
+ *   The old module's status, schema_version, weight and bootstrap values.
+ */
+function _droptickets_switch_module($old) {
+  db_update('system')
+    ->fields(array(
+      'status' => $old->status,
+      'schema_version' => $old->schema_version,
+      'weight' => $old->weight,
+      'bootstrap' => $old->bootstrap,
+    ))
+    ->condition('type', 'module')
+    ->condition('name', 'drop_tickets')
+    ->execute();
+  db_delete('system')
+    ->condition('type', 'module')
+    ->condition('name', 'droptickets')
+    ->execute();
+
+  // Keep the module's position in the list, which is also the load order.
+  $config = config('system.extensions');
+  $extensions = array();
+  foreach ((array) $config->get('modules') as $name => $status) {
+    $extensions[$name === 'droptickets' ? 'drop_tickets' : $name] = $status;
+  }
+  $config->set('modules', $extensions);
+  $config->save();
+
+  if ($old->status) {
+    backdrop_load('module', 'drop_tickets');
+    module_load_install('drop_tickets');
+  }
+  system_list_reset();
+  module_list(TRUE);
+  module_implements_reset();
+  backdrop_static_reset('backdrop_autoload');
+  backdrop_get_schema(NULL, TRUE);
+  entity_info_cache_clear();
+  field_info_cache_clear();
+}
