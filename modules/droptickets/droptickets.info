@@ -1,5 +1,6 @@
 name = Drop Tickets upgrade (droptickets)
 description = Moves sites from the old "droptickets" module to Drop Tickets (drop_tickets) when database updates run. Never needs to be enabled by hand.
 package = Drop Suite
+type = module
 backdrop = 1.x
 hidden = TRUE

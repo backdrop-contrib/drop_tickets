@@ -373,10 +373,10 @@ function drop_tickets_ticket_form($form, &$form_state, $ticket = NULL, $kind = N
     '#access'            => !$is_milestone,
   );
 
-  // Goal link — only shown when dropstrategic is enabled.
-  if (module_exists('dropstrategic')) {
+  // Goal link — only shown when drop_strategic is enabled.
+  if (module_exists('drop_strategic')) {
     $goal_options = array(0 => t('— No goal —'));
-    // Other people's personal goals are left out (dropstrategic's query tag).
+    // Other people's personal goals are left out (drop_strategic's query tag).
     $goals = db_select('drop_strategic_goal', 'g')
       ->fields('g', array('gid', 'title', 'type'))
       ->condition('g.status', 'active')

@@ -701,7 +701,7 @@ function drop_tickets_menu() {
     'type'             => MENU_CALLBACK,
   );
 
-  // Mark ticket done (for DropBridge).
+  // Mark ticket done (for Drop Bridge).
   $items['drop/tickets/%drop_ticket/done'] = array(
     'page callback'    => 'drop_tickets_ticket_mark_done',
     'page arguments'   => array(2),
@@ -2001,7 +2001,7 @@ function drop_tickets_notify_watchers($tid, $type, $actor_uid, $tcid = NULL, &$r
 /**
  * Returns the allowed reactions as code => emoji character.
  *
- * Thin forwarder around drop_suite_reaction_emojis() so drop_tickets, dropupdates
+ * Thin forwarder around drop_suite_reaction_emojis() so drop_tickets, drop_updates
  * and any other Drop Suite consumer share a single palette.
  */
 function drop_tickets_reaction_emojis() {
