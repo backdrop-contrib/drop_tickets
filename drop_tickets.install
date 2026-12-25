@@ -886,36 +886,38 @@ function drop_tickets_install() {
   // Create the Documents (links to Google Docs and other web pages) field.
   _drop_tickets_ensure_documents_field();
 
-  // Create the Team Member role if it doesn't already exist.
-  $role = user_role_load_by_name('team_member');
-  if (!$role) {
+  // Drop Suite adds the Colleague role. Create it only if it was deleted.
+  // Don't use user_role_load_by_name(): that core function never returns the
+  // role.
+  if (!user_role_load('team_member')) {
     $role = new stdClass();
     $role->name   = 'team_member';
     $role->label  = 'Colleague';
-    $role->weight = 3;
+    $role->weight = 2;
     user_role_save($role);
-    $role = user_role_load_by_name('team_member');
   }
 
-  // Grant permissions to the Team Member role.
-  // Two gotchas:
-  //  1. user_role_grant_permissions() takes a role machine name, not a rid —
-  //     Backdrop 1.x roles are identified by name. Passing rid silently no-ops.
-  //  2. If ANY permission in the list is undefined (i.e. the providing module
-  //     isn't enabled), the entire grant silently drops — including the valid
-  //     ones. Filter to defined permissions before calling.
-  if ($role) {
-    $wanted = array(
-      'access drop_tickets',
-      'access drop_tasks',
-      'access drop_time',
-      'access drop_bridge',
-    );
-    $defined = array_keys(user_permission_get_modules());
-    $permissions = array_values(array_intersect($wanted, $defined));
-    if ($permissions) {
-      user_role_grant_permissions($role->name, $permissions);
-    }
+  // Grant permissions to the Colleague role, only those that exist: some belong
+  // to modules that may not be enabled.
+  $wanted = array(
+    'access drop_tickets',
+    'done drop_tickets',
+    'access drop_tasks',
+    'access drop_time',
+    'access drop_bridge',
+  );
+  $defined = array_keys(user_permission_get_modules());
+  $permissions = array_values(array_intersect($wanted, $defined));
+  user_role_grant_permissions('team_member', $permissions);
+
+  // Project Managers (a role Drop Suite adds) can do all of that, and manage
+  // tickets.
+  if (user_role_load('project_manager')) {
+    user_role_grant_permissions('project_manager', array_merge($permissions, array(
+      'flag drop_tickets',
+      'close drop_tickets',
+      'delete drop_tickets',
+    )));
   }
 
   drop_suite_grant_admin_permissions('drop_tickets');
@@ -2147,7 +2149,7 @@ function _drop_tickets_ensure_rich_comment_format() {
       $config->save();
     }
   }
-  foreach (array('administrator', 'team_member') as $role_name) {
+  foreach (array('administrator', 'team_member', 'project_manager') as $role_name) {
     if (user_role_load($role_name)) {
       user_role_grant_permissions($role_name, array('use text format drop_comment_rich'));
     }

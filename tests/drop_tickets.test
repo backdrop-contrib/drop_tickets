@@ -409,6 +409,23 @@ class DropTicketsAccessTest extends DropTicketsTestBase {
   }
 
   /**
+   * Install gives the default roles their ticket permissions.
+   */
+  public function testDefaultRolePermissions() {
+    $work = array('access drop_tickets', 'done drop_tickets');
+    $manage = array('flag drop_tickets', 'close drop_tickets', 'delete drop_tickets');
+
+    $colleague = user_role_load('team_member')->permissions;
+    $this->assertEqual(array(), array_diff($work, $colleague), 'Colleague can use tickets and mark them done.');
+    $this->assertEqual(array(), array_intersect($manage, $colleague), 'Colleague cannot flag, close or delete tickets.');
+
+    $manager = user_role_load('project_manager')->permissions;
+    $this->assertEqual(array(), array_diff(array_merge($work, $manage), $manager), 'Project Manager can also flag, close and delete tickets.');
+    $this->assertFalse(in_array('administer drop_tickets', $manager), 'Project Manager cannot change the ticket settings.');
+    $this->assertNotEqual('', user_role_load('team_member')->description, 'Installing Drop Tickets keeps the Colleague description.');
+  }
+
+  /**
    * Tests that anonymous people are denied access to the ticket list.
    */
   public function testAnonymousBlocked() {
