@@ -1,7 +1,8 @@
 # Drop Tickets
 
-Lightweight ticket tracking for small organizations. Per-project ticket numbering,
-kanban board, watcher notifications, and Slack integration.
+Drop Tickets is an extension of [Drop Suite](https://github.com/backdrop-contrib/drop_suite) for [Backdrop CMS](https://backdropcms.org). It adds lightweight ticket tracking for small organizations: per-project ticket numbering, a kanban board, watcher notifications and Slack integration.
+
+**There is no release yet, but I hope to have one soon.** Feedback is welcome and appreciated. To my knowledge, I'm the only one using Drop Tickets with real data right now. If you want to make real use of it before there is a release, please let me know in the issue queue. That will speed things along.
 
 ## Features
 
@@ -38,16 +39,18 @@ kanban board, watcher notifications, and Slack integration.
 
 - **Watchers** — per-ticket subscriber list
 - **Bell icon** with unread count badge
+- **Emoji reactions** notify the author in the bell, at most once per person per ticket every 5 minutes
 - **Notification page** listing tickets with unread activity
 - **Auto-purge** via cron with configurable lifetime
 - **Email** (off by default; Drop Tickets settings, Notifications) — notifications are also emailed: assignments, @mentions and activity on watched tickets. Each person chooses on their account page: every notification (the default), one digest a day, or none. Notifications already read in the bell and reactions are not emailed. Every-notification emails go out at the end of the request (after the page is sent); cron sends leftovers and the daily digests, so the site needs cron running at least daily. Code: `drop_tickets.email.inc`.
 
 ### Slack integration
 
+Built in and optional. It is off until you add a Slack webhook URL in `drop/tickets/settings`.
+
 - New ticket notifications with project and assignee info
 - Reassignment notifications on ticket update
 - Silence checkbox on create form (when webhook is configured)
-- Emoji reaction notifications (throttled: 1 per actor per ticket per 5 min)
 
 ### Project Mode
 
