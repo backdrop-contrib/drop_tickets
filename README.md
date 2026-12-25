@@ -2,7 +2,7 @@
 
 Drop Tickets is an extension of [Drop Suite](https://github.com/backdrop-contrib/drop_suite) for [Backdrop CMS](https://backdropcms.org). It adds lightweight ticket tracking for small organizations: per-project ticket numbering, a kanban board, watcher notifications and Slack integration.
 
-**There is no release yet, but I hope to have one soon.** Feedback is welcome and appreciated. To my knowledge, I'm the only one using Drop Tickets with real data right now. If you want to make real use of it before there is a release, please let me know in the issue queue. That will speed things along.
+**There is no release yet, but I hope to have one soon.** Feedback is welcome and appreciated, especially in the [Discussions section](https://github.com/backdrop-contrib/drop_tickets/discussions) on GitHub. To my knowledge, I'm the only one using Drop Tickets with real data right now. If you want to make real use of it before there is a release, please let me know there. That will speed things along.
 
 ## Features
 
@@ -133,9 +133,10 @@ After upgrading, change these yourself if the site has them:
 
 The hidden module in `modules/droptickets` runs this upgrade. Leave it in place, and don't enable it.
 
-## Issues
+## Issues and feedback
 
-Bugs and feature requests can be reported in the project's issue queue on GitHub.
+- Report bugs and request features in the [issue queue](https://github.com/backdrop-contrib/drop_tickets/issues).
+- Share feedback, questions and ideas in [Discussions](https://github.com/backdrop-contrib/drop_tickets/discussions).
 
 ## Current maintainers
 
